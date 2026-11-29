@@ -839,10 +839,10 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 
 :is(#projectGrid, #projectModalFront) .project-card-top .project-card-title{font-size:9px!important}
 
-/* Signature du recto : Aldrich uniquement sur « vant-gard », A et E inchangés. */
+/* Signature du recto : A et E conservent leur taille d’origine ; Aldrich uniquement sur « vant-gard ». */
 :is(#projectGrid, #projectModalFront) .inspiration-card-brand .brand-name{
   font-family:Georgia,"Times New Roman",serif!important;
-  font-size:12px!important;
+  font-size:14px!important;
   font-weight:700!important;
   letter-spacing:-.45px!important;
 }
@@ -857,7 +857,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
   font-family:Georgia,"Times New Roman",serif!important;
 }
 @media(max-width:620px){
-  :is(#projectGrid, #projectModalFront) .inspiration-card-brand .brand-name,
+  :is(#projectGrid, #projectModalFront) .inspiration-card-brand .brand-name{font-size:12px!important;}
   :is(#projectGrid, #projectModalFront) .inspiration-card-brand .brand-middle{font-size:10px!important;}
 }
 </style>
