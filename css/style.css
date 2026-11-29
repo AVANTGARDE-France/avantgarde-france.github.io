@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Aldrich&display=swap');
+
 /* =========================================================
    AVANT-GARDE — STYLE PRINCIPAL
    css/style.css
@@ -178,7 +180,7 @@ a {
     text-decoration: none;
     display: flex;
     align-items: center;
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: "Aldrich", sans-serif;
     font-size: 28px;
     font-weight: bold;
     letter-spacing: -1.2px;
