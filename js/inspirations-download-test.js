@@ -46,6 +46,22 @@
     statusNode.classList.add("visible");
   };
 
+  const showDownloadLink = downloadUrl => {
+    if (!statusNode) return;
+    statusNode.replaceChildren();
+    const message = document.createElement("span");
+    message.textContent = "Le MP4 a été extrait. ";
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Appuie ici pour télécharger la vidéo";
+    link.style.cssText = "display:inline-block;margin:8px 0;padding:10px 14px;border-radius:8px;background:#07152d;color:#f0d58a;font-weight:700;text-decoration:underline";
+    link.setAttribute("aria-label", "Télécharger le fichier MP4");
+    statusNode.append(message, link);
+    statusNode.classList.add("visible");
+  };
+
   async function extractMp4(videoUrl) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60000);
@@ -125,13 +141,11 @@
 
     try {
       const downloadUrl = await extractMp4(videoUrl);
-      status("MP4 prêt. Safari va ouvrir le téléchargement ; choisis Enregistrer dans Fichiers si demandé.");
-      button.textContent = "Téléchargement…";
-
-      // Ne pas récupérer le fichier dans le JavaScript : le flux MP4 va
-      // directement du service GenDownload vers le navigateur du téléphone.
-      // Aucun octet vidéo ne transite par GitHub Pages ou Supabase.
-      window.location.assign(downloadUrl);
+      // Safari iOS peut ignorer une navigation déclenchée après un await.
+      // Afficher le lien permet un vrai geste utilisateur sur l'URL de stream
+      // fournie par GenDownload (réponse attachment), sans proxy vidéo local.
+      showDownloadLink(downloadUrl);
+      button.textContent = "MP4 extrait";
     } catch (error) {
       console.error("[Avant-gardE mobile MP4]", error);
       status(error?.message || "Échec de l’extraction MP4.");
