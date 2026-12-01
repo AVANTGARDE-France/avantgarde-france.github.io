@@ -62,14 +62,17 @@
         return Promise.resolve();
       }));
       const { toCanvas } = await import("https://esm.sh/html-to-image@1.11.11");
-      const canvas = await toCanvas(clone, {
-        width: 360, height: 450, pixelRatio: 1,
-        backgroundColor: "#07152d",
-        cacheBust: true,
-        skipAutoScale: true
-      });
-      if (!canvas.width || !canvas.height) throw new Error("La capture de la carte est vide.");
-      return { canvas, host };
+      const capture = async () => {
+        const canvas = await toCanvas(clone, {
+          width: 360, height: 450, pixelRatio: 1,
+          backgroundColor: "#07152d",
+          cacheBust: false,
+          skipAutoScale: true
+        });
+        if (!canvas.width || !canvas.height) throw new Error("La capture de la carte est vide.");
+        return canvas;
+      };
+      return { capture, host };
     } catch (error) {
       host.remove();
       throw error;
@@ -85,7 +88,8 @@
     }
     const mimeType = supportedMime();
     if (!mimeType) throw new Error("Safari ne propose aucun format vidéo MediaRecorder reconnu (MP4/WebM).");
-    const { canvas: firstFrame, host } = await snapshotCard();
+    const { capture, host } = await snapshotCard();
+    const firstFrame = await capture();
     const output = document.createElement("canvas");
     output.width = 720;
     output.height = 900;
@@ -111,10 +115,9 @@
       host.remove();
       status("Capture iPhone en cours… " + frameCount + " images.");
       while (performance.now() - started < 3000) {
-        const frameCapture = await snapshotCard();
+        const frame = await capture();
         context.clearRect(0, 0, output.width, output.height);
-        context.drawImage(frameCapture.canvas, 0, 0, output.width, output.height);
-        frameCapture.host.remove();
+        context.drawImage(frame, 0, 0, output.width, output.height);
         frameCount++;
         status("Capture iPhone en cours… " + frameCount + " images.");
         await wait(100);
