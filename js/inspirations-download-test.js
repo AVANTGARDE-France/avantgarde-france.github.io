@@ -1,20 +1,37 @@
-/* AVANT-GARDE — ÉTAPE 1 : EXTRACTION YOUTUBE VIA NOTUBE
-   Aucun moteur de décoration ni de partage n'est lancé ici.
-   Le bouton ouvre NoTube et copie l'URL de la vidéo pour la convertir en MP4.
+/* AVANT-GARDE — TEST MOBILE : EXTRACTION YOUTUBE VIA GENDOWNLOAD
+   Module autonome : extraction puis téléchargement direct du MP4 sur le téléphone.
+   Ne lance aucun moteur de décoration ou de partage et ne modifie aucun autre module.
 */
 (() => {
   "use strict";
+
   const button = document.getElementById("inspirationDownloadTestButton");
   const modal = document.getElementById("projectModal");
   const source = document.getElementById("projectModalFront");
   const statusNode = document.getElementById("inspirationShareStatus");
+  const EXTRACT_API = "https://gendownload.com/api/extract";
+
   if (!button || !modal || !source) return;
 
-  const refreshVisibility = () => {
-    const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
-    const url = media?.dataset.inspirationMediaUrl || "";
-    button.hidden = !/(?:youtube\.com|youtu\.be)/i.test(url);
+  const isYouTubeUrl = value => {
+    try {
+      const host = new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
+      return host === "youtube.com" || host === "m.youtube.com" ||
+        host === "youtu.be" || host.endsWith(".youtube.com");
+    } catch (_) {
+      return false;
+    }
   };
+
+  const getVideoUrl = () => {
+    const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
+    return media?.dataset.inspirationMediaUrl || "";
+  };
+
+  const refreshVisibility = () => {
+    button.hidden = !isYouTubeUrl(getVideoUrl());
+  };
+
   new MutationObserver(refreshVisibility).observe(source, {
     childList: true, subtree: true, attributes: true
   });
@@ -29,49 +46,105 @@
     statusNode.classList.add("visible");
   };
 
+  async function extractMp4(videoUrl) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    let response;
+    try {
+      response = await fetch(EXTRACT_API, {
+        method: "POST",
+        mode: "cors",
+        credentials: "omit",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({ url: videoUrl }),
+        signal: controller.signal
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        throw new Error("L’extraction a dépassé une minute. Réessaie.");
+      }
+      throw new Error("Le service d’extraction n’a pas répondu (réseau ou autorisation CORS).");
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      let detail = "";
+      try {
+        const payload = await response.json();
+        detail = payload?.error || payload?.message || payload?.detail || "";
+      } catch (_) {}
+      throw new Error(
+        "GenDownload n’a pas pu extraire cette vidéo (HTTP " +
+        response.status + ")" + (detail ? " : " + detail : ".")
+      );
+    }
+
+    const data = await response.json();
+    if (!Array.isArray(data.formats)) {
+      throw new Error(data?.error || data?.message || "Aucun format vidéo n’a été retourné.");
+    }
+
+    const mp4s = data.formats.filter(format =>
+      format?.type === "video" &&
+      String(format.ext || "").toLowerCase() === "mp4" &&
+      typeof format.url === "string" &&
+      format.url
+    );
+    if (!mp4s.length) throw new Error("Aucun fichier MP4 n’est proposé pour cette vidéo.");
+
+    const quality = format => {
+      const match = String(format.label || "").match(/(\d{3,4})p?/i);
+      return match ? Number(match[1]) : 0;
+    };
+    mp4s.sort((a, b) => quality(b) - quality(a));
+    return new URL(mp4s[0].url, "https://gendownload.com").href;
+  }
+
   button.addEventListener("click", async () => {
+    if (button.disabled) return;
+
     if (!modal.classList.contains("open") || modal.dataset.cardStage !== "VERSO") {
       status("Retourne la carte pour afficher son verso, puis relance l’extraction.");
       return;
     }
-    const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
-    const videoUrl = media?.dataset.inspirationMediaUrl || "";
-    if (!/(?:youtube\.com|youtu\.be)/i.test(videoUrl)) {
+
+    const videoUrl = getVideoUrl();
+    if (!isYouTubeUrl(videoUrl)) {
       status("Cette carte ne contient pas de lien YouTube reconnu.");
       return;
     }
 
-    // Open synchronously from the click so Safari does not block the new tab.
-    const tab = window.open("https://notube.video/", "_blank", "noopener");
-    if (!tab) {
-      status("Safari a bloqué l’ouverture de NoTube. Autorise les fenêtres surgissantes pour ce site, puis réessaie.");
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Extraction…";
+    status("Extraction du MP4 en cours…");
+
+    try {
+      const downloadUrl = await extractMp4(videoUrl);
+      status("MP4 prêt. Safari va ouvrir le téléchargement ; choisis Enregistrer dans Fichiers si demandé.");
+      button.textContent = "Téléchargement…";
+
+      // Ne pas récupérer le fichier dans le JavaScript : le flux MP4 va
+      // directement du service GenDownload vers le navigateur du téléphone.
+      // Aucun octet vidéo ne transite par GitHub Pages ou Supabase.
+      window.location.assign(downloadUrl);
+    } catch (error) {
+      console.error("[Avant-gardE mobile MP4]", error);
+      status(error?.message || "Échec de l’extraction MP4.");
+      button.textContent = "Réessayer";
+      button.disabled = false;
       return;
     }
 
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(videoUrl);
-      copied = true;
-    } catch (error) {
-      // Clipboard access may be unavailable in some browser contexts.
-      const field = document.createElement("textarea");
-      field.value = videoUrl;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      document.body.appendChild(field);
-      field.select();
-      try { copied = document.execCommand("copy"); } catch (_) {}
-      field.remove();
-    }
-
-    if (copied) {
-      status("NoTube est ouvert et le lien YouTube est copié. Dans NoTube, colle le lien, choisis MP4, puis lance la conversion et le téléchargement.");
-    } else {
-      status("NoTube est ouvert. Copie ce lien YouTube depuis la carte et colle-le dans NoTube : " + videoUrl);
-    }
-    button.textContent = "NoTube ouvert";
-    setTimeout(() => { button.textContent = "Extraire MP4"; }, 4000);
+    // Le navigateur peut quitter la page pour gérer la réponse de téléchargement.
+    setTimeout(() => {
+      button.textContent = originalLabel || "Extraire MP4";
+      button.disabled = false;
+    }, 5000);
   });
 
   button.textContent = "Extraire MP4";
