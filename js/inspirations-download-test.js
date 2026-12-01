@@ -58,7 +58,7 @@
     try {
       const videoShare = await import("./inspirations-video-share.js?v=20261201-1");
       let sourceFile = null;
-      const isYoutube = /(?:youtube\\.com|youtu\\.be)/i.test(new URL(mediaUrl, location.href).hostname);
+      const isYoutube = /(?:youtube\.com|youtu\.be)/i.test(new URL(mediaUrl, location.href).hostname);
       if (isYoutube) {
         status("Extraction du MP4 YouTube…");
         const result = await videoShare.prepareYouTubeDownload(mediaUrl, message => {
