@@ -13,7 +13,7 @@
   const refreshVisibility = () => {
     const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
     const url = media?.dataset.inspirationMediaUrl || "";
-    button.hidden = !/(?:youtube\\.com|youtu\\.be)/i.test(url);
+    button.hidden = !/(?:youtube\.com|youtu\.be)/i.test(url);
   };
   new MutationObserver(refreshVisibility).observe(source, {
     childList: true, subtree: true, attributes: true
@@ -36,7 +36,7 @@
     }
     const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
     const videoUrl = media?.dataset.inspirationMediaUrl || "";
-    if (!/(?:youtube\\.com|youtu\\.be)/i.test(videoUrl)) {
+    if (!/(?:youtube\.com|youtu\.be)/i.test(videoUrl)) {
       status("Cette carte ne contient pas de lien YouTube reconnu.");
       return;
     }
