@@ -1,6 +1,6 @@
-/* AVANT-GARDE — TEST ISOLÉ DU TÉLÉCHARGEMENT MP4
-   Ce bouton teste le moteur vidéo sans déclencher le partage,
-   la copie du verso, l'authentification ou l'ouverture des réseaux sociaux.
+/* AVANT-GARDE — ÉTAPE 1 : EXTRACTION YOUTUBE VIA NOTUBE
+   Aucun moteur de décoration ni de partage n'est lancé ici.
+   Le bouton ouvre NoTube et copie l'URL de la vidéo pour la convertir en MP4.
 */
 (() => {
   "use strict";
@@ -10,108 +10,69 @@
   const statusNode = document.getElementById("inspirationShareStatus");
   if (!button || !modal || !source) return;
 
-  let busy = false;
   const refreshVisibility = () => {
-    const hasVideo = !!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
-    button.hidden = !hasVideo;
+    const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
+    const url = media?.dataset.inspirationMediaUrl || "";
+    button.hidden = !/(?:youtube\\.com|youtu\\.be)/i.test(url);
   };
-  new MutationObserver(refreshVisibility).observe(source, { childList: true, subtree: true, attributes: true });
-  new MutationObserver(refreshVisibility).observe(modal, { attributes: true, attributeFilter: ["class", "data-card-stage"] });
+  new MutationObserver(refreshVisibility).observe(source, {
+    childList: true, subtree: true, attributes: true
+  });
+  new MutationObserver(refreshVisibility).observe(modal, {
+    attributes: true, attributeFilter: ["class", "data-card-stage"]
+  });
   refreshVisibility();
+
   const status = message => {
     if (!statusNode) return;
     statusNode.textContent = message;
     statusNode.classList.add("visible");
   };
-  const download = (blob, title) => {
-    const name = String(title || "inspiration")
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9_-]+/gi, "-").replace(/^-|-$/g, "")
-      .slice(0, 55) || "inspiration";
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "avantgarde-test-" + name + ".mp4";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 120000);
-  };
 
   button.addEventListener("click", async () => {
-    if (busy) return;
     if (!modal.classList.contains("open") || modal.dataset.cardStage !== "VERSO") {
-      status("Ouvre le verso d’une carte Inspiration avant de lancer le test.");
+      status("Retourne la carte pour afficher son verso, puis relance l’extraction.");
       return;
     }
-    const mediaWrap = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
-    const mediaUrl = mediaWrap?.dataset.inspirationMediaUrl || "";
-    if (!mediaUrl) {
-      status("Cette carte ne contient pas de vidéo MP4 à tester.");
+    const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
+    const videoUrl = media?.dataset.inspirationMediaUrl || "";
+    if (!/(?:youtube\\.com|youtu\\.be)/i.test(videoUrl)) {
+      status("Cette carte ne contient pas de lien YouTube reconnu.");
       return;
     }
 
-    busy = true;
-    button.disabled = true;
-    const originalLabel = button.textContent;
-    button.textContent = "Préparation…";
+    // Open synchronously from the click so Safari does not block the new tab.
+    const tab = window.open("https://notube.video/", "_blank", "noopener");
+    if (!tab) {
+      status("Safari a bloqué l’ouverture de NoTube. Autorise les fenêtres surgissantes pour ce site, puis réessaie.");
+      return;
+    }
+
+    let copied = false;
     try {
-      const videoShare = await import("./inspirations-video-share.js?v=20261201-1");
-      let sourceFile = null;
-      const isYoutube = /(?:youtube\.com|youtu\.be)/i.test(new URL(mediaUrl, location.href).hostname);
-      if (isYoutube) {
-        status("Extraction du MP4 YouTube…");
-        const result = await videoShare.prepareYouTubeDownload(mediaUrl, message => {
-          button.textContent = message.length > 22 ? "Extraction…" : message;
-        });
-        const link = document.createElement("a");
-        link.href = result.url;
-        link.target = "_blank";
-        link.rel = "noopener";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        const picker = document.createElement("input");
-        picker.type = "file";
-        picker.accept = "video/mp4,.mp4,.m4v";
-        picker.hidden = true;
-        document.body.appendChild(picker);
-        sourceFile = await new Promise(resolve => {
-          picker.addEventListener("change", () => resolve(picker.files?.[0] || null), { once: true });
-          status("Télécharge le MP4 proposé, puis sélectionne-le dans la fenêtre de fichier.");
-          button.textContent = "Choisir MP4";
-          picker.click();
-        });
-        picker.remove();
-        if (!sourceFile) {
-          status("Test annulé : aucun fichier MP4 sélectionné.");
-          return;
-        }
-      }
-
-      const blob = await videoShare.generateVideoShare({
-        source,
-        mediaUrl,
-        sourceFile,
-        onProgress: message => {
-          button.textContent = message.startsWith("Création du MP4 ")
-            ? message.replace("Création du MP4 ", "Test ")
-            : message.length > 24 ? "Test en cours…" : message;
-        }
-      });
-      download(blob, document.getElementById("projectModalTitle")?.textContent?.trim());
-      status("Test terminé : le fichier MP4 a été envoyé dans les téléchargements. Aucun partage n’a été lancé.");
-      button.textContent = "Test réussi";
+      await navigator.clipboard.writeText(videoUrl);
+      copied = true;
     } catch (error) {
-      console.error("[Test téléchargement Avant-gardE]", error);
-      status("Échec du test : " + (error?.message || "erreur inconnue"));
-      button.textContent = "Réessayer";
-    } finally {
-      busy = false;
-      button.disabled = false;
-      if (button.textContent === "Préparation…" || button.textContent === "Choisir MP4") {
-        button.textContent = originalLabel;
-      }
+      // Clipboard access may be unavailable in some browser contexts.
+      const field = document.createElement("textarea");
+      field.value = videoUrl;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      try { copied = document.execCommand("copy"); } catch (_) {}
+      field.remove();
     }
+
+    if (copied) {
+      status("NoTube est ouvert et le lien YouTube est copié. Dans NoTube, colle le lien, choisis MP4, puis lance la conversion et le téléchargement.");
+    } else {
+      status("NoTube est ouvert. Copie ce lien YouTube depuis la carte et colle-le dans NoTube : " + videoUrl);
+    }
+    button.textContent = "NoTube ouvert";
+    setTimeout(() => { button.textContent = "Extraire MP4"; }, 4000);
   });
+
+  button.textContent = "Extraire MP4";
 })();
