@@ -1,152 +1,354 @@
-/* AVANT-GARDE — TEST MOBILE : ARGONFETCH (MP4 AVEC AUDIO)
-   Module expérimental autonome.
-   Ne modifie pas le moteur de partage ordinateur ni les décorations existantes.
-   ArgonFetch assemble les pistes distantes et renvoie un seul flux MP4.
+/* AVANT-GARDE — EXPORT MOBILE EXPÉRIMENTAL
+   Chaîne mobile isolée :
+   1) extraction des pistes par GenDownload ;
+   2) récupération temporaire des flux dans la mémoire du navigateur ;
+   3) multiplexage MP4 local (Mediabunny) ;
+   4) proposition d'un seul MP4 à télécharger.
+
+   Aucun fichier vidéo n'est hébergé sur GitHub Pages ou Supabase.
+   Ne touche pas au partage ordinateur ni à inspirations-video-share.js.
 */
 (() => {
   "use strict";
 
   const button = document.getElementById("inspirationDownloadTestButton");
   const modal = document.getElementById("projectModal");
-  const source = document.getElementById("projectModalFront");
+  const cardFront = document.getElementById("projectModalFront");
   const statusNode = document.getElementById("inspirationShareStatus");
-  const API_BASE = "https://app.argonfetch.dev";
 
-  if (!button || !modal || !source) return;
+  const GEN_API = "https://gendownload.com/api/extract";
+  const MEDIABUNNY_URL = "https://cdn.jsdelivr.net/npm/mediabunny/+esm";
+  const MAX_TRACK_BYTES = 450 * 1024 * 1024;
 
-  const isYouTubeUrl = value => {
+  if (!button || !modal || !cardFront) return;
+
+  const originalButtonLabel = button.textContent || "Test MP4";
+
+  function isYouTubeUrl(value) {
     try {
-      const host = new URL(value).hostname.replace(/^www\\./i, "").toLowerCase();
+      const host = new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
       return host === "youtube.com" || host === "m.youtube.com" ||
         host === "youtu.be" || host.endsWith(".youtube.com");
-    } catch (_) { return false; }
-  };
+    } catch (_) {
+      return false;
+    }
+  }
 
-  const getVideoUrl = () => {
-    const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
+  function getVideoUrl() {
+    const media = cardFront.querySelector(
+      ".project-card-image-wrap[data-inspiration-media-url]"
+    );
     return media?.dataset.inspirationMediaUrl || "";
-  };
+  }
 
-  const refreshVisibility = () => { button.hidden = !isYouTubeUrl(getVideoUrl()); };
-  new MutationObserver(refreshVisibility).observe(source, {childList:true,subtree:true,attributes:true});
-  new MutationObserver(refreshVisibility).observe(modal, {attributes:true,attributeFilter:["class","data-card-stage"]});
+  function refreshVisibility() {
+    button.hidden = !isYouTubeUrl(getVideoUrl());
+  }
+
+  new MutationObserver(refreshVisibility).observe(cardFront, {
+    childList: true, subtree: true, attributes: true
+  });
+  new MutationObserver(refreshVisibility).observe(modal, {
+    attributes: true, attributeFilter: ["class", "data-card-stage"]
+  });
   refreshVisibility();
 
   let timer = null;
   let startedAt = 0;
-  const elapsed = () => {
-    const seconds = Math.floor((Date.now()-startedAt)/1000);
-    return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
-  };
-  const stopTimer = () => { if(timer) clearInterval(timer); timer=null; };
-  const status = message => {
+
+  function elapsed() {
+    const seconds = Math.floor((Date.now() - startedAt) / 1000);
+    return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" +
+      String(seconds % 60).padStart(2, "0");
+  }
+
+  function stopTimer() {
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  function setStatus(message) {
     stopTimer();
-    if(!statusNode) return;
-    statusNode.textContent=message;
+    if (!statusNode) return;
+    statusNode.replaceChildren(document.createTextNode(message));
     statusNode.classList.add("visible");
-  };
-  const showProgress = () => {
-    if(!statusNode) return;
+  }
+
+  function startTimer(label) {
     stopTimer();
-    startedAt=Date.now();
-    const update=()=>{
-      statusNode.textContent="Préparation du MP4 avec son… "+elapsed()+
-        " écoulées. Le service assemble les pistes ; cela peut prendre plusieurs minutes.";
+    startedAt = Date.now();
+    const update = () => {
+      if (!statusNode) return;
+      statusNode.textContent = label + " " + elapsed() +
+        " écoulées. Garde cette page ouverte pendant la préparation.";
       statusNode.classList.add("visible");
     };
     update();
-    timer=setInterval(update,1000);
-  };
-
-  function findCombinedRenditions(root) {
-    const found=[];
-    const seen=new Set();
-    const walk=value=>{
-      if(!value || typeof value!=="object" || seen.has(value)) return;
-      seen.add(value);
-      if(Array.isArray(value)){ value.forEach(walk); return; }
-      const ext=String(value.fileExtension||value.ext||"").toLowerCase();
-      const mime=String(value.mimeType||value.contentType||"").toLowerCase();
-      const type=String(value.type||"").toLowerCase();
-      const isVideo=type==="video" || mime.includes("video/") || ext===".mp4" || ext==="mp4";
-      if(isVideo && (value.urlType==="Combined" || typeof value.downloadUrl==="string" || value.urlType==="combined")) {
-        found.push(value);
-      }
-      Object.values(value).forEach(walk);
-    };
-    walk(root);
-    return found;
+    timer = setInterval(update, 1000);
   }
 
-  async function resolveCombinedMp4(videoUrl) {
-    const endpoint=API_BASE+"/api/Fetch/GetResource?url="+encodeURIComponent(videoUrl);
-    const response=await fetch(endpoint,{method:"GET",mode:"cors",credentials:"omit",headers:{Accept:"application/json"}});
-    if(!response.ok) throw new Error("ArgonFetch répond HTTP "+response.status+".");
-    const data=await response.json();
-    const candidates=findCombinedRenditions(data);
-    const usable=candidates.map(item=>{
-      if(item.downloadUrl) return item.downloadUrl;
-      if(item.key && (item.urlType==="Combined" || item.urlType==="combined"))
-        return API_BASE+"/api/Stream/Combined/"+encodeURIComponent(item.key);
-      return null;
-    }).filter(Boolean);
-    if(!usable.length) {
-      throw new Error("ArgonFetch n’a renvoyé aucun format vidéo MP4 assemblé (audio + image).");
+  function getFormatUrl(format) {
+    return format?.url || format?.downloadUrl || format?.download_url ||
+      format?.link || "";
+  }
+
+  function selectTracks(payload) {
+    const formats = Array.isArray(payload?.formats) ? payload.formats : [];
+    const videos = formats.filter(item => {
+      const type = String(item?.type || "").toLowerCase();
+      const ext = String(item?.ext || item?.extension || "").toLowerCase().replace(/^\./, "");
+      const label = String(item?.label || item?.quality || "").toLowerCase();
+      return type === "video" && (ext === "mp4" || label.includes("mp4"));
+    });
+    const audios = formats.filter(item => {
+      const type = String(item?.type || "").toLowerCase();
+      return type === "audio";
+    });
+
+    // Préfère la meilleure vidéo MP4 proposée, sans supposer un nom de qualité.
+    const video = videos.sort((a, b) =>
+      (Number(b.filesize) || 0) - (Number(a.filesize) || 0)
+    )[0];
+    const audio = audios.sort((a, b) =>
+      (Number(b.filesize) || 0) - (Number(a.filesize) || 0)
+    )[0];
+
+    if (!video || !audio || !getFormatUrl(video) || !getFormatUrl(audio)) {
+      throw new Error(
+        "GenDownload n'a pas fourni une piste vidéo MP4 et une piste audio séparées. " +
+        "Aucun fichier n'a été téléchargé."
+      );
     }
-    return usable[0];
+    return { video, audio };
   }
 
-  const showDownloadLink=url=>{
-    if(!statusNode) return;
+  async function extractWithGenDownload(videoUrl) {
+    const response = await fetch(GEN_API, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ url: videoUrl })
+    });
+
+    if (!response.ok) {
+      throw new Error("Échec de l'extraction GenDownload (HTTP " + response.status + ").");
+    }
+    const payload = await response.json();
+    return selectTracks(payload);
+  }
+
+  async function fetchTrack(format, label) {
+    const url = getFormatUrl(format);
+    const response = await fetch(url, {
+      method: "GET",
+      mode: "cors",
+      credentials: "omit"
+    });
+
+    if (!response.ok) {
+      throw new Error("Téléchargement de la piste " + label +
+        " impossible (HTTP " + response.status + ").");
+    }
+
+    const blob = await response.blob();
+    if (!blob.size) throw new Error("La piste " + label + " reçue est vide.");
+    if (blob.size > MAX_TRACK_BYTES) {
+      throw new Error("La piste " + label + " dépasse la limite de sécurité de 450 Mo.");
+    }
+    return blob;
+  }
+
+  async function muxTracks(videoBlob, audioBlob) {
+    const mb = await import(MEDIABUNNY_URL);
+    const {
+      Input, ALL_FORMATS, BlobSource, EncodedPacketSink,
+      EncodedVideoPacketSource, EncodedAudioPacketSource,
+      Output, Mp4OutputFormat, BufferTarget
+    } = mb;
+
+    if (!Input || !EncodedPacketSink || !EncodedVideoPacketSource ||
+        !EncodedAudioPacketSource || !Output || !Mp4OutputFormat || !BufferTarget) {
+      throw new Error("La bibliothèque de multiplexage n'a pas pu être initialisée.");
+    }
+
+    const videoInput = new Input({
+      formats: ALL_FORMATS,
+      source: new BlobSource(videoBlob)
+    });
+    const audioInput = new Input({
+      formats: ALL_FORMATS,
+      source: new BlobSource(audioBlob)
+    });
+
+    try {
+      const videoTrack = await videoInput.getPrimaryVideoTrack();
+      const audioTrack = await audioInput.getPrimaryAudioTrack();
+
+      if (!videoTrack) throw new Error("La piste vidéo extraite n'est pas lisible.");
+      if (!audioTrack) throw new Error("La piste audio extraite n'est pas lisible.");
+
+      const videoCodec = await videoTrack.getCodec();
+      const audioCodec = await audioTrack.getCodec();
+      const videoConfig = await videoTrack.getDecoderConfig();
+      const audioConfig = await audioTrack.getDecoderConfig();
+
+      if (!videoCodec || !audioCodec || !videoConfig || !audioConfig) {
+        throw new Error(
+          "Le codec des pistes n'est pas compatible avec le multiplexage MP4 local."
+        );
+      }
+
+      const target = new BufferTarget();
+      const output = new Output({
+        format: new Mp4OutputFormat(),
+        target
+      });
+
+      const videoSource = new EncodedVideoPacketSource(videoCodec);
+      const audioSource = new EncodedAudioPacketSource(audioCodec);
+
+      output.addVideoTrack(videoSource);
+      output.addAudioTrack(audioSource);
+      await output.start();
+
+      const videoSink = new EncodedPacketSink(videoTrack);
+      const audioSink = new EncodedPacketSink(audioTrack);
+
+      let firstVideoPacket = true;
+      let firstAudioPacket = true;
+
+      // Les deux pistes sont lues en parallèle pour conserver leur synchronisation
+      // et éviter de bloquer le tampon de multiplexage.
+      await Promise.all([
+        (async () => {
+          for await (const packet of videoSink.packets()) {
+            if (firstVideoPacket) {
+              await videoSource.add(packet, { decoderConfig: videoConfig });
+              firstVideoPacket = false;
+            } else {
+              await videoSource.add(packet);
+            }
+          }
+          videoSource.close();
+        })(),
+        (async () => {
+          for await (const packet of audioSink.packets()) {
+            if (firstAudioPacket) {
+              await audioSource.add(packet, { decoderConfig: audioConfig });
+              firstAudioPacket = false;
+            } else {
+              await audioSource.add(packet);
+            }
+          }
+          audioSource.close();
+        })()
+      ]);
+
+      if (firstVideoPacket || firstAudioPacket) {
+        throw new Error("Une des pistes extraites ne contient aucun paquet média.");
+      }
+
+      await output.finalize();
+      const buffer = target.buffer;
+      if (!buffer || !buffer.byteLength) {
+        throw new Error("Le MP4 final est vide.");
+      }
+      return new Blob([buffer], { type: "video/mp4" });
+    } finally {
+      videoInput.dispose();
+      audioInput.dispose();
+    }
+  }
+
+  function showFinalDownload(blob, duration) {
+    if (!statusNode) return;
+
+    const url = URL.createObjectURL(blob);
     statusNode.replaceChildren();
-    const intro=document.createElement("div");
-    intro.textContent="Le MP4 avec son est prêt. ";
-    const link=document.createElement("a");
-    link.href=url;
-    link.target="_blank";
-    link.rel="noopener";
-    link.textContent="Télécharger le MP4";
-    link.style.cssText="display:inline-block;margin:8px 0;padding:11px 16px;border-radius:8px;background:#07152d;color:#f0d58a;font-weight:700;text-decoration:underline";
-    statusNode.append(intro,link);
-    statusNode.classList.add("visible");
-  };
 
-  button.addEventListener("click",async()=>{
-    if(button.disabled) return;
-    if(!modal.classList.contains("open") || modal.dataset.cardStage!=="VERSO"){
-      status("Retourne la carte sur son verso avant de lancer le test mobile.");
+    const message = document.createElement("div");
+    message.textContent = "Le MP4 avec image et son est prêt (" +
+      (blob.size / 1024 / 1024).toFixed(1) + " Mo). ";
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "avant-garde-inspiration.mp4";
+    link.textContent = "Télécharger le MP4";
+    link.style.cssText =
+      "display:inline-block;margin:8px 0;padding:11px 16px;border-radius:8px;" +
+      "background:#d6ad55;color:#07152d;font-weight:700;text-decoration:none";
+
+    const note = document.createElement("div");
+    note.style.cssText = "font-size:11px;opacity:.85;margin-top:5px";
+    note.textContent = "Préparé en " + duration +
+      ". Les pistes intermédiaires sont restées temporaires dans le navigateur.";
+
+    statusNode.append(message, link, note);
+    statusNode.classList.add("visible");
+  }
+
+  button.addEventListener("click", async () => {
+    if (button.disabled) return;
+
+    if (!modal.classList.contains("open") ||
+        modal.dataset.cardStage !== "VERSO") {
+      setStatus("Retourne la carte sur son verso avant de lancer le téléchargement.");
       return;
     }
-    const videoUrl=getVideoUrl();
-    if(!isYouTubeUrl(videoUrl)){
-      status("Cette carte ne contient pas de lien YouTube reconnu.");
+
+    const videoUrl = getVideoUrl();
+    if (!isYouTubeUrl(videoUrl)) {
+      setStatus("Cette carte ne contient pas de lien YouTube reconnu.");
       return;
     }
-    const original=button.textContent;
-    button.disabled=true;
-    button.textContent="Assemblage…";
-    showProgress();
-    try{
-      const downloadUrl=await resolveCombinedMp4(videoUrl);
-      const duration=elapsed();
+
+    button.disabled = true;
+    button.textContent = "Extraction…";
+
+    let videoBlob = null;
+    let audioBlob = null;
+
+    try {
+      startTimer("Extraction des pistes vidéo et audio en cours…");
+      const tracks = await extractWithGenDownload(videoUrl);
+
+      button.textContent = "Récupération…";
+      startTimer("Récupération temporaire des deux pistes en cours…");
+      [videoBlob, audioBlob] = await Promise.all([
+        fetchTrack(tracks.video, "vidéo"),
+        fetchTrack(tracks.audio, "audio")
+      ]);
+
+      button.textContent = "Multiplexage…";
+      startTimer("Assemblage local du MP4 avec son en cours…");
+
+      const finalBlob = await muxTracks(videoBlob, audioBlob);
+      const duration = elapsed();
       stopTimer();
-      showDownloadLink(downloadUrl);
-      if(statusNode){
-        const note=document.createElement("div");
-        note.style.cssText="font-size:13px;opacity:.85;margin-top:6px";
-        note.textContent="MP4 assemblé en "+duration+". Le lien ouvre le téléchargement direct depuis ArgonFetch ; aucun fichier vidéo ne transite par GitHub ou Supabase.";
-        statusNode.appendChild(note);
-      }
-      button.textContent="MP4 avec son prêt";
-    }catch(error){
-      console.error("[Avant-gardE mobile ArgonFetch]",error);
-      status(error?.message||"Impossible de préparer le MP4.");
-      button.textContent="Réessayer";
-      button.disabled=false;
+      showFinalDownload(finalBlob, duration);
+      button.textContent = "MP4 prêt";
+    } catch (error) {
+      console.error("[Avant-gardE export mobile]", error);
+      const message = error?.message || "Erreur inconnue pendant la préparation du MP4.";
+      setStatus(message);
+      button.textContent = "Réessayer";
+      button.disabled = false;
       return;
+    } finally {
+      // Les Blob sources intermédiaires ne sont pas téléchargés sur l'appareil.
+      videoBlob = null;
+      audioBlob = null;
     }
-    setTimeout(()=>{button.textContent=original||"Tester le MP4";button.disabled=false;},5000);
+
+    setTimeout(() => {
+      button.textContent = originalButtonLabel;
+      button.disabled = false;
+    }, 5000);
   });
 
-  button.textContent="Tester MP4 avec son";
+  button.textContent = "Télécharger MP4 avec son";
 })();
