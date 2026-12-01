@@ -11,6 +11,13 @@
   if (!button || !modal || !source) return;
 
   let busy = false;
+  const refreshVisibility = () => {
+    const hasVideo = !!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
+    button.hidden = !hasVideo;
+  };
+  new MutationObserver(refreshVisibility).observe(source, { childList: true, subtree: true, attributes: true });
+  new MutationObserver(refreshVisibility).observe(modal, { attributes: true, attributeFilter: ["class", "data-card-stage"] });
+  refreshVisibility();
   const status = message => {
     if (!statusNode) return;
     statusNode.textContent = message;
