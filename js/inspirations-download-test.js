@@ -18,7 +18,7 @@
   };
   const download = (blob, title) => {
     const name = String(title || "inspiration")
-      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9_-]+/gi, "-").replace(/^-|-$/g, "")
       .slice(0, 55) || "inspiration";
     const url = URL.createObjectURL(blob);
