@@ -63,7 +63,7 @@
       if (!statusNode) return;
       statusNode.textContent = label + " " +
         formatElapsed(Date.now() - startedAt) +
-        " écoulées. Garde cette page ouverte.";
+        ". Garde cette page ouverte.";
       statusNode.classList.add("visible");
     };
     update();
@@ -263,11 +263,11 @@
     let audioBlob = null;
     try {
       button.textContent = "Extraction…";
-      showProgress("Extraction GenDownload en cours…");
+      showProgress("Extraction");
       const tracks = await extractTracks(videoUrl);
 
       button.textContent = "Téléchargement des pistes…";
-      showProgress("Récupération temporaire de la vidéo et du son…");
+      showProgress("Téléchargement quelques minutes");
       [videoBlob, audioBlob] = await Promise.all([
         fetchTrack(tracks.video, "vidéo"),
         fetchTrack(tracks.audio, "audio")
