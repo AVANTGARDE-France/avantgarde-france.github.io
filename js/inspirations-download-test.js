@@ -40,7 +40,37 @@
   });
   refreshVisibility();
 
+  let progressTimer = null;
+  let extractionStartedAt = 0;
+
+  const formatElapsed = milliseconds => {
+    const total = Math.floor(milliseconds / 1000);
+    return String(Math.floor(total / 60)).padStart(2, "0") + ":" +
+      String(total % 60).padStart(2, "0");
+  };
+
+  const stopProgressTimer = () => {
+    if (progressTimer) clearInterval(progressTimer);
+    progressTimer = null;
+  };
+
+  const showExtractionProgress = () => {
+    if (!statusNode) return;
+    stopProgressTimer();
+    extractionStartedAt = Date.now();
+    const update = () => {
+      const elapsed = Date.now() - extractionStartedAt;
+      statusNode.textContent =
+        "Extraction de la vidéo en cours… " + formatElapsed(elapsed) +
+        " écoulées. Cela peut prendre jusqu’à 3 minutes selon la vidéo et le service.";
+      statusNode.classList.add("visible");
+    };
+    update();
+    progressTimer = setInterval(update, 1000);
+  };
+
   const status = message => {
+    stopProgressTimer();
     if (!statusNode) return;
     statusNode.textContent = message;
     statusNode.classList.add("visible");
@@ -137,14 +167,23 @@
     const originalLabel = button.textContent;
     button.disabled = true;
     button.textContent = "Extraction…";
-    status("Extraction du MP4 en cours…");
+    showExtractionProgress();
 
     try {
       const downloadUrl = await extractMp4(videoUrl);
+      const elapsed = formatElapsed(Date.now() - extractionStartedAt);
+      stopProgressTimer();
       // Safari iOS peut ignorer une navigation déclenchée après un await.
       // Afficher le lien permet un vrai geste utilisateur sur l'URL de stream
       // fournie par GenDownload (réponse attachment), sans proxy vidéo local.
       showDownloadLink(downloadUrl);
+      if (statusNode) {
+        const note = document.createElement("div");
+        note.textContent = "Extraction terminée en " + elapsed +
+          ". Le téléchargement démarre lorsque tu appuies sur le lien. Safari gère ensuite sa propre progression.";
+        note.style.cssText = "margin-top:6px;font-size:13px;opacity:.85";
+        statusNode.appendChild(note);
+      }
       button.textContent = "MP4 extrait";
     } catch (error) {
       console.error("[Avant-gardE mobile MP4]", error);
