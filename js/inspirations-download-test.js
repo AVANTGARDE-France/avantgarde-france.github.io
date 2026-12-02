@@ -128,8 +128,8 @@
       .replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,40)||"avant-garde";
   }
 
-  async function diagnoseStream(track,label){
-    showStatus("Vérification du flux "+label+"…");
+  async function diagnoseStream(track,label,resultNode){
+    resultNode.textContent="Vérification du flux "+label+"…";
     try{
       const response=await fetch(track.url,{method:"HEAD",mode:"cors",credentials:"omit",cache:"no-store"});
       const headers=response.headers;
@@ -138,17 +138,16 @@
       const ranges=headers.get("accept-ranges");
       const type=headers.get("content-type");
       const status=response.status;
-      showStatus(
+      resultNode.textContent=
         "Diagnostic "+label+" — HTTP "+status+
         "\\nTaille annoncée : "+(length?formatBytes(Number(length)):"non fournie")+
         "\\nType : "+(type||"non fourni")+
         "\\nContent-Disposition : "+(disposition||"non fourni")+
         "\\nAccept-Ranges : "+(ranges||"non fourni")+
-        "\\nAucun fichier n’a été téléchargé par ce diagnostic."
-      );
+        "\\nAucun fichier n’a été téléchargé par ce diagnostic.";
     }catch(error){
       console.warn("[Avant-gardE stream diagnostic]",label,error);
-      showStatus("Diagnostic "+label+" impossible depuis le navigateur (CORS ou HEAD non autorisé). Cela ne prouve pas que le flux est en panne. Le lien de téléchargement direct reste inchangé.");
+      resultNode.textContent="Diagnostic "+label+" impossible depuis le navigateur (CORS ou HEAD non autorisé). Cela ne prouve pas que le flux est en panne. Le lien de téléchargement direct reste inchangé.";
     }
   }
   function formatBytes(bytes){
@@ -185,14 +184,17 @@
     });
     const diagnostics=document.createElement("div");
     diagnostics.style.cssText="display:flex;flex-direction:column;gap:8px;margin:10px 0";
+    const diagnosticResult=document.createElement("p");
+    diagnosticResult.style.cssText="font-size:12px;line-height:1.5;white-space:pre-line";
     downloads.forEach((item,index)=>{
       const check=document.createElement("button");
       check.type="button";
       check.textContent="Vérifier le flux "+(index===0?"vidéo":"audio");
       check.style.cssText="padding:9px 12px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit";
-      check.addEventListener("click",()=>diagnoseStream(item.track,index===0?"vidéo":"audio"));
+      check.addEventListener("click",()=>diagnoseStream(item.track,index===0?"vidéo":"audio",diagnosticResult));
       diagnostics.appendChild(check);
     });
+    diagnostics.appendChild(diagnosticResult);
     const hint=document.createElement("p");
     hint.textContent="Si le téléchargement reste à 0 octet ou « en attente », annule-le : cela signifie que le serveur GenDownload ne délivre pas le fichier à Safari. La page ne peut pas contourner ce blocage sans autorisation CORS ou serveur intermédiaire, et nous n’utiliserons pas le site Avant-gardE comme relais de téléchargement.";
     hint.style.cssText="font-size:13px;line-height:1.5";
