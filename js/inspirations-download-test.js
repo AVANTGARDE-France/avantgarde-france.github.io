@@ -128,36 +128,38 @@
       .replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,40)||"avant-garde";
   }
 
-  function showTrackDownloads(tracks){
-    stopTimer();
+
+  function waitSeconds(seconds,label){
+    return new Promise(resolve=>{
+      stopTimer();
+      const duration=Math.max(1,Math.ceil(seconds));
+      const deadline=Date.now()+duration*1000;
+      const update=()=>{
+        const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+        statusNode.textContent=label+" "+formatTime(left);
+        statusNode.classList.add("visible");
+        if(left===0){stopTimer();resolve()}
+      };
+      update();
+      timer=setInterval(update,1000);
+    });
+  }
+
+  function triggerNativeDownload(track,filename){
+    const link=document.createElement("a");
+    link.href=track.url;
+    link.rel="noopener";
+    link.download="";
+    link.style.display="none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  function showFilePicker(){
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Télécharge les deux pistes séparément. Chaque lien ouvre directement le flux GenDownload dans Safari ; attends que le premier téléchargement démarre avant de lancer le second.";
-    const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
-    const downloads=[
-      {track:tracks.video,filename:title+"-video."+fileExtension(tracks.video,"mp4"),label:"Télécharger la piste vidéo"},
-      {track:tracks.audio,filename:title+"-audio."+fileExtension(tracks.audio,"m4a"),label:"Télécharger la piste audio"}
-    ];
-    const links=document.createElement("div");
-    links.style.cssText="display:flex;flex-direction:column;gap:10px;margin:12px 0";
-    downloads.forEach((item,index)=>{
-      const link=document.createElement("a");
-      link.href=item.track.url;
-      link.target="_blank";
-      link.rel="noopener noreferrer";
-      link.textContent=item.label;
-      link.style.cssText="display:block;padding:13px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
-      link.addEventListener("click",()=>{
-        const seconds=estimatedDownloadSeconds(item.track);
-        const detectedSize=formatTrackSize(item.track);
-        countdownDownload("Téléchargement "+(index===0?"vidéo":"audio")+" ("+detectedSize+")",seconds,
-          "Temps écoulé. Vérifie dans Fichiers / Téléchargements si le fichier est complet. Si le téléchargement est toujours bloqué, annule-le.");
-      });
-      links.appendChild(link);
-    });
-    const hint=document.createElement("p");
-    hint.textContent="Si le téléchargement reste à 0 octet ou « en attente », annule-le : cela signifie que le serveur GenDownload ne délivre pas le fichier à Safari. La page ne peut pas contourner ce blocage sans autorisation CORS ou serveur intermédiaire, et nous n’utiliserons pas le site Avant-gardE comme relais de téléchargement.";
-    hint.style.cssText="font-size:13px;line-height:1.5";
+    intro.textContent="Les deux demandes de téléchargement ont été déclenchées. Vérifie que les deux fichiers sont bien terminés dans Téléchargements, puis sélectionne-les ici pour l'assemblage.";
     const pickerLabel=document.createElement("label");
     pickerLabel.textContent="Sélectionner les deux fichiers téléchargés";
     pickerLabel.style.cssText="display:block;margin:12px 0 6px;font-weight:700";
@@ -165,7 +167,7 @@
     input.type="file";input.multiple=true;input.accept="video/*,audio/*,.mp4,.m4a,.webm,.mp3,.aac,.opus";
     input.style.cssText="display:block;width:100%;padding:10px 0;color:inherit";
     const assemble=document.createElement("button");
-    assemble.type="button";assemble.textContent="Assembler les deux fichiers en MP4";
+    assemble.type="button";assemble.textContent="Assembler et décorer la vidéo";
     assemble.disabled=true;
     assemble.style.cssText="margin-top:10px;padding:12px 16px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
     const selection=document.createElement("p");
@@ -175,23 +177,74 @@
       chosen=Array.from(input.files||[]);
       assemble.disabled=chosen.length!==2;
       selection.textContent=chosen.length===2
-        ?"2 fichiers sélectionnés. Vérifie qu’il s’agit bien de la vidéo et de l’audio."
+        ?"2 fichiers sélectionnés. Vérifie qu'il s'agit bien de la vidéo et de l'audio."
         :chosen.length+" fichier(s) sélectionné(s) — sélectionne exactement les deux pistes.";
     });
     assemble.addEventListener("click",async()=>{
       if(chosen.length!==2)return;
       assemble.disabled=true;input.disabled=true;
       try{
-        showStatus("Assemblage local en cours… Garde cette page ouverte.");
-        const result=await muxSelectedFiles(chosen);
-        stopTimer();showFinalFile(result);
+        showStatus("Assemblage local des pistes en MP4…");
+        const muxed=await muxSelectedFiles(chosen);
+        showStatus("Ajout des décorations HTML de la carte…");
+        const finalBlob=await decorateMp4(muxed);
+        showFinalFile(finalBlob);
       }catch(error){
-        console.error("[Avant-gardE mux local]",error);
-        showStatus(error?.message||"Impossible d’assembler les fichiers.");
+        console.error("[Avant-gardE mobile export]",error);
+        showStatus(error?.message||"Impossible de finaliser la vidéo.");
+        assemble.disabled=false;input.disabled=false;
       }
     });
-    statusNode.append(intro,links,hint,pickerLabel,input,selection,assemble);
+    statusNode.append(intro,pickerLabel,input,selection,assemble);
     statusNode.classList.add("visible");
+  }
+
+  async function decorateMp4(muxedBlob){
+    const exporter=await import("./inspirations-video-share.js");
+    if(typeof exporter.generateVideoShare!=="function")
+      throw new Error("Le moteur de décoration HTML est indisponible.");
+    if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
+      throw new Error("Ce navigateur ne prend pas en charge l'encodage vidéo nécessaire aux décorations HTML.");
+    const file=new File([muxedBlob],"avant-garde-source.mp4",{type:"video/mp4"});
+    const url=URL.createObjectURL(file);
+    try{
+      return await exporter.generateVideoShare({
+        source,
+        mediaUrl:url,
+        sourceFile:file,
+        onProgress:message=>showStatus(message)
+      });
+    }finally{
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function showTrackDownloads(tracks){
+    stopTimer();
+    const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
+    const videoName=title+"-video."+fileExtension(tracks.video,"mp4");
+    const audioName=title+"-audio."+fileExtension(tracks.audio,"m4a");
+    statusNode.replaceChildren();
+    const intro=document.createElement("p");
+    intro.textContent="Extraction terminée. Les téléchargements vont se lancer automatiquement, l'un après l'autre. Accepte chaque demande de Safari. Ne ferme pas cette page.";
+    const note=document.createElement("p");
+    note.style.cssText="font-size:12px;line-height:1.45;opacity:.9";
+    note.textContent="Les durées affichées sont calculées à partir de la taille annoncée par GenDownload (30 Mo par minute). Safari ne transmet pas à cette page la confirmation de fin réelle du téléchargement.";
+    statusNode.append(intro,note);
+    statusNode.classList.add("visible");
+
+    await waitSeconds(20,"Autorisation vidéo dans");
+    triggerNativeDownload(tracks.video,videoName);
+    const videoSeconds=estimatedDownloadSeconds(tracks.video);
+    await waitSeconds(videoSeconds,"Téléchargement vidéo ("+formatTrackSize(tracks.video)+") — fin estimée dans");
+
+    await waitSeconds(20,"Autorisation audio dans");
+    triggerNativeDownload(tracks.audio,audioName);
+    const audioSeconds=estimatedDownloadSeconds(tracks.audio);
+    await waitSeconds(audioSeconds,"Téléchargement audio ("+formatTrackSize(tracks.audio)+") — fin estimée dans");
+
+    stopTimer();
+    showFilePicker();
   }
 
   async function muxSelectedFiles(files){
@@ -258,7 +311,7 @@
       countdown("Extraction",15,"Extraction : le délai est dépassé, GenDownload travaille toujours…");
       const tracks=await extractTracks(videoUrl);
       button.textContent="Téléchargement…";
-      showTrackDownloads(tracks);
+      await showTrackDownloads(tracks);
       button.textContent="Choisir les fichiers";
     }catch(error){
       console.error("[Avant-gardE mobile extraction]",error);
