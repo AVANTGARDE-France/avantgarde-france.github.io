@@ -132,7 +132,7 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Sur iPhone, lance chaque téléchargement séparément : touche d’abord la vidéo, attends que Safari l’ait réellement démarrée, puis touche l’audio. Ne lance pas les deux en même temps.";
+    intro.textContent="Extraction terminée. Télécharge les deux pistes séparément. Chaque lien ouvre directement le flux GenDownload dans Safari ; attends que le premier téléchargement démarre avant de lancer le second.";
     const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
     const downloads=[
       {track:tracks.video,filename:title+"-video."+fileExtension(tracks.video,"mp4"),label:"Télécharger la piste vidéo"},
@@ -143,8 +143,8 @@
     downloads.forEach((item,index)=>{
       const link=document.createElement("a");
       link.href=item.track.url;
-      link.download=item.filename;
-      link.rel="noopener";
+      link.target="_blank";
+      link.rel="noopener noreferrer";
       link.textContent=item.label;
       link.style.cssText="display:block;padding:13px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
       link.addEventListener("click",()=>{
