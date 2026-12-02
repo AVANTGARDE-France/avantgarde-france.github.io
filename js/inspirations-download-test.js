@@ -1,21 +1,19 @@
-/* AVANT-GARDE — TEST MOBILE : EXTRACTION GENDOWNLOAD + MULTIPLEXAGE
-   Étape 1 : conserve l'appel GenDownload déjà validé.
-   Étape 2 : récupère les deux pistes en mémoire et les assemble en MP4.
-   Aucun fichier intermédiaire n'est enregistré dans Téléchargements.
-   Module isolé : ne modifie pas le partage ordinateur ni les décorations.
+/* AVANT-GARDE — EXPORT MOBILE MULTI-TELEPHONES
+   1. GenDownload extrait les pistes.
+   2. Le navigateur télécharge les deux pistes via leurs liens directs (pas de fetch CORS).
+   3. L'utilisateur sélectionne les deux fichiers depuis Fichiers / Téléchargements.
+   4. Mediabunny effectue le multiplexage local et produit un MP4.
+   Module de test isolé : ne modifie pas le partage ordinateur.
 */
 (() => {
   "use strict";
-
   const button = document.getElementById("inspirationDownloadTestButton");
   const modal = document.getElementById("projectModal");
   const source = document.getElementById("projectModalFront");
   const statusNode = document.getElementById("inspirationShareStatus");
   const EXTRACT_API = "https://gendownload.com/api/extract";
   const MEDIABUNNY_URL = "https://cdn.jsdelivr.net/npm/mediabunny/+esm";
-  const MAX_TRACK_BYTES = 350 * 1024 * 1024;
-
-  if (!button || !modal || !source) return;
+  if (!button || !modal || !source || !statusNode) return;
 
   const isYouTubeUrl = value => {
     try {
@@ -24,277 +22,196 @@
         host === "youtu.be" || host.endsWith(".youtube.com");
     } catch (_) { return false; }
   };
-
-  const getVideoUrl = () => {
-    const media = source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
-    return media?.dataset.inspirationMediaUrl || "";
-  };
-
+  const getVideoUrl = () => source.querySelector(
+    ".project-card-image-wrap[data-inspiration-media-url]"
+  )?.dataset.inspirationMediaUrl || "";
   const refreshVisibility = () => { button.hidden = !isYouTubeUrl(getVideoUrl()); };
-  new MutationObserver(refreshVisibility).observe(source, {
-    childList: true, subtree: true, attributes: true
-  });
-  new MutationObserver(refreshVisibility).observe(modal, {
-    attributes: true, attributeFilter: ["class", "data-card-stage"]
-  });
+  new MutationObserver(refreshVisibility).observe(source,{childList:true,subtree:true,attributes:true});
+  new MutationObserver(refreshVisibility).observe(modal,{attributes:true,attributeFilter:["class","data-card-stage"]});
   refreshVisibility();
 
-  let progressTimer = null;
-  let startedAt = 0;
-  const formatElapsed = ms => {
-    const total = Math.floor(ms / 1000);
-    return String(Math.floor(total / 60)).padStart(2, "0") + ":" +
-      String(total % 60).padStart(2, "0");
-  };
-  const stopTimer = () => {
-    if (progressTimer) clearInterval(progressTimer);
-    progressTimer = null;
-  };
-  const status = message => {
-    stopTimer();
-    if (!statusNode) return;
-    statusNode.textContent = message;
+  let timer = null;
+  let startTime = 0;
+  function stopTimer(){if(timer)clearInterval(timer);timer=null}
+  function showStatus(message){
+    stopTimer();statusNode.replaceChildren(document.createTextNode(message));
     statusNode.classList.add("visible");
-  };
-  const showProgress = label => {
-    stopTimer();
-    startedAt = Date.now();
-    const update = () => {
-      if (!statusNode) return;
-      statusNode.textContent = label + " " +
-        formatElapsed(Date.now() - startedAt) +
-        ". Garde cette page ouverte.";
-      statusNode.classList.add("visible");
-    };
-    update();
-    progressTimer = setInterval(update, 1000);
-  };
+  }
+  function progress(label){
+    stopTimer();startTime=Date.now();
+    const update=()=>{statusNode.textContent=label+" "+formatTime(Date.now()-startTime)+". Garde cette page ouverte.";statusNode.classList.add("visible")};
+    update();timer=setInterval(update,1000);
+  }
+  function formatTime(ms){
+    const sec=Math.floor(ms/1000);
+    return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+  }
 
-  // Même endpoint, même POST et même lecture JSON que l'extracteur validé.
-  async function extractTracks(videoUrl) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
+  async function extractTracks(videoUrl){
     let response;
-    try {
-      response = await fetch(EXTRACT_API, {
-        method: "POST",
-        mode: "cors",
-        credentials: "omit",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({ url: videoUrl }),
-        signal: controller.signal
+    try{
+      response=await fetch(EXTRACT_API,{
+        method:"POST",mode:"cors",credentials:"omit",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({url:videoUrl})
       });
-    } catch (error) {
-      if (error?.name === "AbortError") {
-        throw new Error("L’extraction a dépassé une minute. Réessaie.");
-      }
-      throw new Error("GenDownload n’a pas répondu (réseau ou autorisation CORS).");
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    if (!response.ok) {
-      let detail = "";
-      try {
-        const payload = await response.json();
-        detail = payload?.error || payload?.message || payload?.detail || "";
-      } catch (_) {}
-      throw new Error("GenDownload : erreur HTTP " + response.status +
-        (detail ? " — " + detail : "."));
-    }
-
-    const data = await response.json();
-    if (!Array.isArray(data.formats)) {
-      throw new Error(data?.error || data?.message || "Aucun format retourné par GenDownload.");
-    }
-
-    const mp4s = data.formats.filter(format =>
-      format?.type === "video" &&
-      String(format.ext || "").toLowerCase() === "mp4" &&
-      typeof format.url === "string" && format.url
-    );
-    const audios = data.formats.filter(format =>
-      format?.type === "audio" &&
-      typeof format.url === "string" && format.url
-    );
-
-    if (!mp4s.length) throw new Error("GenDownload ne propose aucun flux vidéo MP4.");
-    if (!audios.length) {
-      throw new Error("GenDownload a extrait la vidéo, mais n’a fourni aucune piste audio séparée.");
-    }
-
-    const quality = format => {
-      const match = String(format.label || "").match(/(\d{3,4})p?/i);
-      return match ? Number(match[1]) : 0;
-    };
-    mp4s.sort((a, b) => quality(b) - quality(a));
-    audios.sort((a, b) => (Number(b.filesize) || 0) - (Number(a.filesize) || 0));
-
+    }catch(_){throw new Error("GenDownload n’a pas répondu. Vérifie le réseau puis réessaie.")}
+    if(!response.ok)throw new Error("Erreur GenDownload (HTTP "+response.status+").");
+    const data=await response.json();
+    if(!Array.isArray(data.formats))throw new Error(data?.error||data?.message||"Aucun format retourné par GenDownload.");
+    const videos=data.formats.filter(x=>x?.type==="video"&&String(x.ext||"").toLowerCase()==="mp4"&&x.url);
+    const audios=data.formats.filter(x=>x?.type==="audio"&&x.url);
+    if(!videos.length)throw new Error("GenDownload ne propose aucune piste vidéo MP4.");
+    if(!audios.length)throw new Error("GenDownload n’a fourni aucune piste audio séparée.");
+    const quality=x=>Number((String(x.label||"").match(/(\d{3,4})p?/i)||[])[1]||0);
+    videos.sort((a,b)=>quality(b)-quality(a));
+    audios.sort((a,b)=>(Number(b.filesize)||0)-(Number(a.filesize)||0));
     return {
-      video: { ...mp4s[0], url: new URL(mp4s[0].url, "https://gendownload.com").href },
-      audio: { ...audios[0], url: new URL(audios[0].url, "https://gendownload.com").href }
+      video:{...videos[0],url:new URL(videos[0].url,"https://gendownload.com").href},
+      audio:{...audios[0],url:new URL(audios[0].url,"https://gendownload.com").href}
     };
   }
 
-  // Les URL /api/stream sont lues en mémoire, jamais enregistrées séparément.
-  async function fetchTrack(format, label) {
-    let response;
-    try {
-      response = await fetch(format.url, {
-        method: "GET",
-        mode: "cors",
-        credentials: "omit"
-      });
-    } catch (_) {
-      throw new Error("GenDownload a bien extrait les pistes, mais Safari ne peut pas les lire directement (CORS ou réseau). Le multiplexage ne peut pas commencer.");
-    }
-    if (!response.ok) {
-      throw new Error("Impossible de récupérer la piste " + label +
-        " (HTTP " + response.status + ").");
-    }
-    const blob = await response.blob();
-    if (!blob.size) throw new Error("La piste " + label + " reçue est vide.");
-    if (blob.size > MAX_TRACK_BYTES) {
-      throw new Error("La piste " + label + " dépasse 350 Mo : arrêt pour protéger la mémoire de l’iPhone.");
-    }
-    return blob;
+  function safeFilePart(value){
+    return String(value||"avant-garde").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,40)||"avant-garde";
   }
 
-  async function muxMp4(videoBlob, audioBlob) {
-    const mb = await import(MEDIABUNNY_URL);
-    const {
-      Input, ALL_FORMATS, BlobSource, EncodedPacketSink,
-      EncodedVideoPacketSource, EncodedAudioPacketSource,
-      Output, Mp4OutputFormat, BufferTarget
-    } = mb;
-
-    const videoInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(videoBlob) });
-    const audioInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(audioBlob) });
-
-    try {
-      const videoTrack = await videoInput.getPrimaryVideoTrack();
-      const audioTrack = await audioInput.getPrimaryAudioTrack();
-      if (!videoTrack) throw new Error("Le fichier vidéo reçu n’est pas lisible.");
-      if (!audioTrack) throw new Error("Le fichier audio reçu n’est pas lisible.");
-
-      const videoCodec = await videoTrack.getCodec();
-      const audioCodec = await audioTrack.getCodec();
-      const videoConfig = await videoTrack.getDecoderConfig();
-      const audioConfig = await audioTrack.getDecoderConfig();
-      if (!videoCodec || !audioCodec || !videoConfig || !audioConfig) {
-        throw new Error("Les codecs des pistes ne sont pas compatibles avec le MP4 final.");
-      }
-
-      const target = new BufferTarget();
-      const output = new Output({ format: new Mp4OutputFormat(), target });
-      const videoSource = new EncodedVideoPacketSource(videoCodec);
-      const audioSource = new EncodedAudioPacketSource(audioCodec);
-      output.addVideoTrack(videoSource);
-      output.addAudioTrack(audioSource);
-      await output.start();
-
-      const videoSink = new EncodedPacketSink(videoTrack);
-      const audioSink = new EncodedPacketSink(audioTrack);
-      let videoCount = 0;
-      let audioCount = 0;
-
-      await Promise.all([
-        (async () => {
-          for await (const packet of videoSink.packets()) {
-            await videoSource.add(packet, videoCount === 0 ? { decoderConfig: videoConfig } : undefined);
-            videoCount++;
-          }
-          videoSource.close();
-        })(),
-        (async () => {
-          for await (const packet of audioSink.packets()) {
-            await audioSource.add(packet, audioCount === 0 ? { decoderConfig: audioConfig } : undefined);
-            audioCount++;
-          }
-          audioSource.close();
-        })()
-      ]);
-
-      if (!videoCount || !audioCount) throw new Error("Une des deux pistes ne contient aucune donnée.");
-      await output.finalize();
-      if (!target.buffer?.byteLength) throw new Error("Le fichier MP4 assemblé est vide.");
-      return new Blob([target.buffer], { type: "video/mp4" });
-    } finally {
-      videoInput.dispose();
-      audioInput.dispose();
-    }
-  }
-
-  function showFinalFile(blob) {
-    if (!statusNode) return;
-    const url = URL.createObjectURL(blob);
+  function showTrackDownloads(tracks){
+    stopTimer();
     statusNode.replaceChildren();
-    const message = document.createElement("div");
-    message.textContent = "MP4 avec image et son prêt — " +
-      (blob.size / 1024 / 1024).toFixed(1) + " Mo.";
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "avant-garde-inspiration.mp4";
-    link.textContent = "Télécharger le MP4 final";
-    link.style.cssText = "display:inline-block;margin:8px 0;padding:10px 14px;border-radius:8px;background:#07152d;color:#f0d58a;font-weight:700;text-decoration:underline";
-    statusNode.append(message, link);
+    const intro=document.createElement("p");
+    intro.textContent="Extraction terminée. Télécharge les deux pistes, puis sélectionne-les ensemble pour créer le MP4.";
+    const links=document.createElement("div");
+    links.style.cssText="display:flex;flex-direction:column;gap:9px;margin:12px 0";
+    const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
+    const makeLink=(track,label,filename)=>{
+      const a=document.createElement("a");
+      a.href=track.url;a.target="_blank";a.rel="noopener";
+      a.textContent="Télécharger la piste "+label;
+      a.style.cssText="display:inline-block;padding:11px 14px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-decoration:none";
+      a.addEventListener("click",()=>{a.textContent="Ouverture du téléchargement "+label+"…"});
+      a.setAttribute("aria-label","Télécharger "+label);
+      // Le nom de fichier peut être ignoré par le serveur distant ; l'utilisateur pourra
+      // toujours choisir les deux éléments téléchargés dans le sélecteur système.
+      a.dataset.suggestedFilename=filename;
+      links.appendChild(a);
+    };
+    makeLink(tracks.video,"vidéo",title+"-video.mp4");
+    makeLink(tracks.audio,"audio",title+"-audio");
+    const hint=document.createElement("p");
+    hint.textContent="Sur iPhone : enregistre les deux éléments dans Fichiers. Sur Android : retrouve-les dans Téléchargements. Ensuite, sélectionne les deux ci-dessous.";
+    hint.style.cssText="font-size:13px;line-height:1.5";
+    const pickerLabel=document.createElement("label");
+    pickerLabel.textContent="Sélectionner les deux fichiers téléchargés";
+    pickerLabel.style.cssText="display:block;margin:12px 0 6px;font-weight:700";
+    const input=document.createElement("input");
+    input.type="file";input.multiple=true;input.accept="video/*,audio/*,.mp4,.m4a,.webm,.mp3,.aac,.opus";
+    input.style.cssText="display:block;width:100%;padding:10px 0;color:inherit";
+    const assemble=document.createElement("button");
+    assemble.type="button";assemble.textContent="Assembler les deux fichiers en MP4";
+    assemble.disabled=true;
+    assemble.style.cssText="margin-top:10px;padding:12px 16px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+    const selection=document.createElement("p");
+    selection.style.cssText="font-size:12px;opacity:.85";
+    let chosen=[];
+    input.addEventListener("change",()=>{
+      chosen=Array.from(input.files||[]);
+      assemble.disabled=chosen.length!==2;
+      selection.textContent=chosen.length===2
+        ?"2 fichiers sélectionnés. Vérifie qu’il s’agit bien de la vidéo et de l’audio."
+        :chosen.length+" fichier(s) sélectionné(s) — sélectionne exactement les deux pistes.";
+    });
+    assemble.addEventListener("click",async()=>{
+      if(chosen.length!==2)return;
+      assemble.disabled=true;input.disabled=true;
+      try{
+        progress("Assemblage local en cours");
+        const result=await muxSelectedFiles(chosen);
+        stopTimer();
+        showFinalFile(result);
+      }catch(error){
+        console.error("[Avant-gardE mux local]",error);
+        showStatus(error?.message||"Impossible d’assembler les fichiers.");
+      }
+    });
+    statusNode.append(intro,links,hint,pickerLabel,input,selection,assemble);
     statusNode.classList.add("visible");
   }
 
-  button.addEventListener("click", async () => {
-    if (button.disabled) return;
-    if (!modal.classList.contains("open") || modal.dataset.cardStage !== "VERSO") {
-      status("Retourne la carte sur son verso avant de lancer le test.");
-      return;
-    }
-    const videoUrl = getVideoUrl();
-    if (!isYouTubeUrl(videoUrl)) {
-      status("Cette carte ne contient pas de lien YouTube reconnu.");
-      return;
-    }
-
-    const originalLabel = button.textContent || "Extraire MP4";
-    button.disabled = true;
-
-    let videoBlob = null;
-    let audioBlob = null;
-    try {
-      button.textContent = "Extraction…";
-      showProgress("Extraction");
-      const tracks = await extractTracks(videoUrl);
-
-      button.textContent = "Téléchargement des pistes…";
-      showProgress("Téléchargement quelques minutes");
-      [videoBlob, audioBlob] = await Promise.all([
-        fetchTrack(tracks.video, "vidéo"),
-        fetchTrack(tracks.audio, "audio")
+  async function muxSelectedFiles(files){
+    const mb=await import(MEDIABUNNY_URL);
+    const {Input,ALL_FORMATS,BlobSource,EncodedPacketSink,EncodedVideoPacketSource,
+      EncodedAudioPacketSource,Output,Mp4OutputFormat,BufferTarget}=mb;
+    if(!Input||!EncodedPacketSink||!Output||!BufferTarget)
+      throw new Error("Le moteur de multiplexage n’a pas pu être chargé.");
+    const inputs=files.map(file=>new Input({formats:ALL_FORMATS,source:new BlobSource(file)}));
+    try{
+      const tracks=await Promise.all(inputs.map(async input=>({
+        input,video:await input.getPrimaryVideoTrack(),audio:await input.getPrimaryAudioTrack()
+      })));
+      const videoEntry=tracks.find(x=>x.video);
+      const audioEntry=tracks.find(x=>x.audio);
+      if(!videoEntry)throw new Error("Aucun fichier vidéo détecté. Sélectionne la piste vidéo MP4.");
+      if(!audioEntry)throw new Error("Aucun fichier audio détecté. Sélectionne la piste audio.");
+      if(videoEntry===audioEntry&&videoEntry.audio&&videoEntry.video){
+        throw new Error("Un des fichiers contient déjà image et son. Sélectionne séparément la vidéo et l’audio extraits.");
+      }
+      const vt=videoEntry.video,at=audioEntry.audio;
+      const vc=await vt.getCodec(),ac=await at.getCodec();
+      const vcfg=await vt.getDecoderConfig(),acfg=await at.getDecoderConfig();
+      if(!vc||!ac||!vcfg||!acfg)throw new Error("Codec non reconnu pour le MP4 final.");
+      const target=new BufferTarget();
+      const output=new Output({format:new Mp4OutputFormat(),target});
+      const vs=new EncodedVideoPacketSource(vc),as=new EncodedAudioPacketSource(ac);
+      output.addVideoTrack(vs);output.addAudioTrack(as);await output.start();
+      const vSink=new EncodedPacketSink(vt),aSink=new EncodedPacketSink(at);
+      let vn=0,an=0;
+      await Promise.all([
+        (async()=>{for await(const packet of vSink.packets()){await vs.add(packet,vn===0?{decoderConfig:vcfg}:undefined);vn++}vs.close()})(),
+        (async()=>{for await(const packet of aSink.packets()){await as.add(packet,an===0?{decoderConfig:acfg}:undefined);an++}as.close()})()
       ]);
+      if(!vn||!an)throw new Error("Une des pistes sélectionnées est vide.");
+      await output.finalize();
+      if(!target.buffer?.byteLength)throw new Error("Le MP4 final est vide.");
+      return new Blob([target.buffer],{type:"video/mp4"});
+    }finally{for(const input of inputs)input.dispose()}
+  }
 
-      button.textContent = "Assemblage…";
-      showProgress("Multiplexage local du MP4 avec son…");
-      const finalBlob = await muxMp4(videoBlob, audioBlob);
-      stopTimer();
-      showFinalFile(finalBlob);
-      button.textContent = "MP4 assemblé";
-    } catch (error) {
-      console.error("[Avant-gardE mobile mux]", error);
-      status(error?.message || "Échec de la préparation du MP4.");
-      button.textContent = "Réessayer";
-      button.disabled = false;
-      return;
-    } finally {
-      videoBlob = null;
-      audioBlob = null;
+  function showFinalFile(blob){
+    statusNode.replaceChildren();
+    const info=document.createElement("p");
+    info.textContent="MP4 avec image et son prêt — "+(blob.size/1048576).toFixed(1)+" Mo.";
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;link.download="avant-garde-inspiration.mp4";link.textContent="Télécharger le MP4 final";
+    link.style.cssText="display:inline-block;padding:12px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-decoration:none";
+    statusNode.append(info,link);statusNode.classList.add("visible");
+  }
+
+  button.addEventListener("click",async()=>{
+    if(button.disabled)return;
+    if(!modal.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){
+      showStatus("Retourne la carte sur son verso avant de lancer le test.");return;
     }
-
-    setTimeout(() => {
-      button.textContent = originalLabel;
-      button.disabled = false;
-    }, 5000);
+    const videoUrl=getVideoUrl();
+    if(!isYouTubeUrl(videoUrl)){showStatus("Cette carte ne contient pas de lien YouTube reconnu.");return}
+    const label=button.textContent||"Extraire les pistes";
+    button.disabled=true;
+    try{
+      button.textContent="Extraction…";
+      progress("Extraction");
+      const tracks=await extractTracks(videoUrl);
+      button.textContent="Téléchargement…";
+      showTrackDownloads(tracks);
+      button.textContent="Choisir les fichiers";
+    }catch(error){
+      console.error("[Avant-gardE mobile extraction]",error);
+      showStatus(error?.message||"Échec de l’extraction.");
+      button.textContent="Réessayer";
+      button.disabled=false;return;
+    }
+    setTimeout(()=>{button.textContent=label;button.disabled=false},1200);
   });
-
-  button.textContent = "Extraire + assembler MP4";
+  button.textContent="Extraire + assembler MP4";
 })();
