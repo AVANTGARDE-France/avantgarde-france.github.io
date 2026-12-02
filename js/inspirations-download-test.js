@@ -149,7 +149,6 @@
     const link=document.createElement("a");
     link.href=track.url;
     link.rel="noopener";
-    link.download="";
     link.style.display="none";
     document.body.appendChild(link);
     link.click();
