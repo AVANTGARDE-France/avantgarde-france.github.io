@@ -81,36 +81,30 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Télécharge les deux pistes en une seule action, sans ouvrir de nouvel onglet. Ensuite, sélectionne les deux fichiers pour créer le MP4.";
-    const downloadButton=document.createElement("button");
-    downloadButton.type="button";
-    downloadButton.textContent="Télécharger les 2 pistes";
-    downloadButton.style.cssText="display:inline-block;margin:12px 0;padding:12px 16px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+    intro.textContent="Extraction terminée. Sur iPhone, lance chaque téléchargement séparément : touche d’abord la vidéo, attends que Safari l’ait réellement démarrée, puis touche l’audio. Ne lance pas les deux en même temps.";
     const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
-    const tracksToDownload=[
-      {track:tracks.video,filename:title+"-video.mp4",label:"vidéo"},
-      {track:tracks.audio,filename:title+"-audio",label:"audio"}
+    const downloads=[
+      {track:tracks.video,filename:title+"-video.mp4",label:"Télécharger la piste vidéo"},
+      {track:tracks.audio,filename:title+"-audio",label:"Télécharger la piste audio"}
     ];
-    downloadButton.addEventListener("click",()=>{
-      downloadButton.disabled=true;
-      downloadButton.textContent="Téléchargement des deux pistes demandé…";
-      // Déclencher les deux téléchargements depuis le même geste utilisateur.
-      // Aucun target=_blank : Safari ne doit pas ouvrir de pages blanches.
-      for(const item of tracksToDownload){
-        const a=document.createElement("a");
-        a.href=item.track.url;
-        a.download=item.filename;
-        a.rel="noopener";
-        a.style.display="none";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
-      showStatus("Les deux téléchargements ont été demandés à Safari. Vérifie Fichiers / Téléchargements : selon les réglages iOS, Safari peut demander l’autorisation de plusieurs téléchargements.");
-      downloadButton.textContent="Téléchargements demandés";
+    const links=document.createElement("div");
+    links.style.cssText="display:flex;flex-direction:column;gap:10px;margin:12px 0";
+    downloads.forEach((item,index)=>{
+      const link=document.createElement("a");
+      link.href=item.track.url;
+      link.download=item.filename;
+      link.rel="noopener";
+      link.textContent=item.label;
+      link.style.cssText="display:block;padding:13px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
+      link.addEventListener("click",()=>{
+        showStatus(index===0
+          ?"Téléchargement de la vidéo lancé. Attends son démarrage dans Safari avant de lancer l’audio."
+          :"Téléchargement de l’audio demandé. Vérifie les deux fichiers dans Fichiers / Téléchargements.");
+      });
+      links.appendChild(link);
     });
     const hint=document.createElement("p");
-    hint.textContent="Si Safari ne télécharge qu’une piste, ou ignore le nom de fichier, cela vient des règles de téléchargement du serveur GenDownload ou de Safari. Dans ce cas, on ne pourra pas forcer le téléchargement automatique depuis cette page sans un accès CORS autorisé par GenDownload.";
+    hint.textContent="Si le téléchargement reste à 0 octet ou « en attente », annule-le : cela signifie que le serveur GenDownload ne délivre pas le fichier à Safari. La page ne peut pas contourner ce blocage sans autorisation CORS ou serveur intermédiaire, et nous n’utiliserons pas le site Avant-gardE comme relais de téléchargement.";
     hint.style.cssText="font-size:13px;line-height:1.5";
     const pickerLabel=document.createElement("label");
     pickerLabel.textContent="Sélectionner les deux fichiers téléchargés";
@@ -144,7 +138,7 @@
         showStatus(error?.message||"Impossible d’assembler les fichiers.");
       }
     });
-    statusNode.append(intro,downloadButton,hint,pickerLabel,input,selection,assemble);
+    statusNode.append(intro,links,hint,pickerLabel,input,selection,assemble);
     statusNode.classList.add("visible");
   }
 
