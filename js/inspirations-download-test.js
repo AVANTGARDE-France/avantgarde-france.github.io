@@ -81,26 +81,24 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Télécharge les deux pistes, puis sélectionne-les ensemble pour créer le MP4.";
+    intro.textContent="Extraction terminée. Enregistre les deux pistes dans Fichiers / Téléchargements, puis sélectionne-les ensemble pour créer le MP4.";
     const links=document.createElement("div");
     links.style.cssText="display:flex;flex-direction:column;gap:9px;margin:12px 0";
     const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
     const makeLink=(track,label,filename)=>{
       const a=document.createElement("a");
-      a.href=track.url;a.target="_blank";a.rel="noopener";
-      a.textContent="Télécharger la piste "+label;
+      a.href=track.url;
+      a.target="_blank";
+      a.rel="noopener";
+      a.textContent="Ouvrir le téléchargement de la piste "+label;
       a.style.cssText="display:inline-block;padding:11px 14px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-decoration:none";
-      a.addEventListener("click",()=>{a.textContent="Ouverture du téléchargement "+label+"…"});
-      a.setAttribute("aria-label","Télécharger "+label);
-      // Le nom de fichier peut être ignoré par le serveur distant ; l'utilisateur pourra
-      // toujours choisir les deux éléments téléchargés dans le sélecteur système.
-      a.dataset.suggestedFilename=filename;
+      a.addEventListener("click",()=>{a.textContent="Téléchargement de la piste "+label+" demandé…";});
       links.appendChild(a);
     };
     makeLink(tracks.video,"vidéo",title+"-video.mp4");
     makeLink(tracks.audio,"audio",title+"-audio");
     const hint=document.createElement("p");
-    hint.textContent="Sur iPhone : enregistre les deux éléments dans Fichiers. Sur Android : retrouve-les dans Téléchargements. Ensuite, sélectionne les deux ci-dessous.";
+    hint.textContent="Si Safari affiche une page blanche, utilise le menu Partager puis Enregistrer dans Fichiers. Si le téléchargement ne démarre pas, le serveur GenDownload ne fournit pas un flux exploitable par Safari : ne laisse pas la page charger indéfiniment.";
     hint.style.cssText="font-size:13px;line-height:1.5";
     const pickerLabel=document.createElement("label");
     pickerLabel.textContent="Sélectionner les deux fichiers téléchargés";
@@ -128,8 +126,7 @@
       try{
         progress("Assemblage local en cours");
         const result=await muxSelectedFiles(chosen);
-        stopTimer();
-        showFinalFile(result);
+        stopTimer();showFinalFile(result);
       }catch(error){
         console.error("[Avant-gardE mux local]",error);
         showStatus(error?.message||"Impossible d’assembler les fichiers.");
