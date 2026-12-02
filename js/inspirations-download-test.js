@@ -31,20 +31,39 @@
   refreshVisibility();
 
   let timer = null;
-  let startTime = 0;
   function stopTimer(){if(timer)clearInterval(timer);timer=null}
   function showStatus(message){
     stopTimer();statusNode.replaceChildren(document.createTextNode(message));
     statusNode.classList.add("visible");
   }
-  function progress(label){
-    stopTimer();startTime=Date.now();
-    const update=()=>{statusNode.textContent=label+" "+formatTime(Date.now()-startTime)+". Garde cette page ouverte.";statusNode.classList.add("visible")};
-    update();timer=setInterval(update,1000);
-  }
-  function formatTime(ms){
-    const sec=Math.floor(ms/1000);
+  function formatTime(seconds){
+    const sec=Math.max(0,Math.ceil(seconds));
     return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+  }
+  function countdown(label, seconds, finishedMessage){
+    stopTimer();
+    const duration=Math.max(1,Math.ceil(seconds));
+    const deadline=Date.now()+duration*1000;
+    const update=()=>{
+      const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+      statusNode.textContent=label+" "+formatTime(remaining)+". Estimation indicative : garde cette page ouverte.";
+      statusNode.classList.add("visible");
+      if(remaining===0){
+        stopTimer();
+        if(finishedMessage)statusNode.textContent=finishedMessage;
+      }
+    };
+    update();
+    if(duration>0)timer=setInterval(update,1000);
+  }
+  function estimatedDownloadSeconds(track){
+    const bytes=Number(track?.filesize||track?.filesize_approx||0);
+    const megabytes=bytes>0?bytes/1048576:30;
+    return Math.max(20,Math.ceil(megabytes/30*60));
+  }
+  function fileExtension(track,fallback){
+    const ext=String(track?.ext||fallback).toLowerCase().replace(/[^a-z0-9]/g,"");
+    return ext||fallback;
   }
 
   async function extractTracks(videoUrl){
@@ -84,8 +103,8 @@
     intro.textContent="Extraction terminée. Sur iPhone, lance chaque téléchargement séparément : touche d’abord la vidéo, attends que Safari l’ait réellement démarrée, puis touche l’audio. Ne lance pas les deux en même temps.";
     const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
     const downloads=[
-      {track:tracks.video,filename:title+"-video.mp4",label:"Télécharger la piste vidéo"},
-      {track:tracks.audio,filename:title+"-audio",label:"Télécharger la piste audio"}
+      {track:tracks.video,filename:title+"-video."+fileExtension(tracks.video,"mp4"),label:"Télécharger la piste vidéo"},
+      {track:tracks.audio,filename:title+"-audio."+fileExtension(tracks.audio,"m4a"),label:"Télécharger la piste audio"}
     ];
     const links=document.createElement("div");
     links.style.cssText="display:flex;flex-direction:column;gap:10px;margin:12px 0";
@@ -97,9 +116,13 @@
       link.textContent=item.label;
       link.style.cssText="display:block;padding:13px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
       link.addEventListener("click",()=>{
-        showStatus(index===0
-          ?"Téléchargement de la vidéo lancé. Attends son démarrage dans Safari avant de lancer l’audio."
-          :"Téléchargement de l’audio demandé. Vérifie les deux fichiers dans Fichiers / Téléchargements.");
+        const seconds=estimatedDownloadSeconds(item.track);
+        const sizeMb=Number(item.track?.filesize||item.track?.filesize_approx||0)/1048576;
+        const estimateText=sizeMb>0
+          ? "Téléchargement "+(index===0?"vidéo":"audio")+" — environ "+Math.ceil(seconds/60)+" min"
+          : "Téléchargement "+(index===0?"vidéo":"audio")+" — durée estimée";
+        countdown(estimateText,seconds,
+          "Temps estimé écoulé. Vérifie dans Fichiers / Téléchargements si le fichier est complet. Si le téléchargement est toujours bloqué, annule-le.");
       });
       links.appendChild(link);
     });
@@ -130,7 +153,7 @@
       if(chosen.length!==2)return;
       assemble.disabled=true;input.disabled=true;
       try{
-        progress("Assemblage local en cours");
+        countdown("Assemblage local en cours",20,"Assemblage toujours en cours…");
         const result=await muxSelectedFiles(chosen);
         stopTimer();showFinalFile(result);
       }catch(error){
@@ -203,7 +226,7 @@
     button.disabled=true;
     try{
       button.textContent="Extraction…";
-      progress("Extraction");
+      countdown("Extraction",20,"Extraction : délai indicatif dépassé, GenDownload travaille toujours…");
       const tracks=await extractTracks(videoUrl);
       button.textContent="Téléchargement…";
       showTrackDownloads(tracks);
