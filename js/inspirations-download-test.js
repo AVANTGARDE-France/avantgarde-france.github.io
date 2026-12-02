@@ -59,7 +59,7 @@
   function estimatedDownloadSeconds(track){
     const bytes=Number(track?.filesize||track?.filesize_approx||0);
     const megabytes=bytes>0?bytes/1048576:30;
-    return Math.max(20,Math.ceil(megabytes/30*60));
+    return Math.max(1,Math.ceil(megabytes/30*60));
   }
   function fileExtension(track,fallback){
     const ext=String(track?.ext||fallback).toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -117,10 +117,7 @@
       link.style.cssText="display:block;padding:13px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
       link.addEventListener("click",()=>{
         const seconds=estimatedDownloadSeconds(item.track);
-        const sizeMb=Number(item.track?.filesize||item.track?.filesize_approx||0)/1048576;
-        const estimateText=sizeMb>0
-          ? "Téléchargement "+(index===0?"vidéo":"audio")+" — environ "+Math.ceil(seconds/60)+" min"
-          : "Téléchargement "+(index===0?"vidéo":"audio")+" — durée estimée";
+        const estimateText="Téléchargement "+(index===0?"vidéo":"audio")+" — estimation";
         countdown(estimateText,seconds,
           "Temps estimé écoulé. Vérifie dans Fichiers / Téléchargements si le fichier est complet. Si le téléchargement est toujours bloqué, annule-le.");
       });
