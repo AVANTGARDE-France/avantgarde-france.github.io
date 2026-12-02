@@ -153,7 +153,7 @@
       if(chosen.length!==2)return;
       assemble.disabled=true;input.disabled=true;
       try{
-        countdown("Assemblage local en cours",20,"Assemblage toujours en cours…");
+        showStatus("Assemblage local en cours… Garde cette page ouverte.");
         const result=await muxSelectedFiles(chosen);
         stopTimer();showFinalFile(result);
       }catch(error){
