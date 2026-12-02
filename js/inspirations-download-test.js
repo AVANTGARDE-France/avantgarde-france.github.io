@@ -132,7 +132,7 @@
       link.style.cssText="display:block;padding:13px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
       link.addEventListener("click",()=>{
         const seconds=estimatedDownloadSeconds(item.track);
-        const estimateText="Téléchargement "+(index===0?"vidéo":"audio")+" — estimation";
+        const downloadText="Téléchargement "+(index===0?"vidéo":"audio");
         countdownDownload("Téléchargement "+(index===0?"vidéo":"audio"),seconds,
           "Temps estimé écoulé. Vérifie dans Fichiers / Téléchargements si le fichier est complet. Si le téléchargement est toujours bloqué, annule-le.");
       });
@@ -238,7 +238,7 @@
     button.disabled=true;
     try{
       button.textContent="Extraction…";
-      countdown("Extraction",20,"Extraction : délai indicatif dépassé, GenDownload travaille toujours…");
+      countdown("Extraction",15,"Extraction : le délai est dépassé, GenDownload travaille toujours…");
       const tracks=await extractTracks(videoUrl);
       button.textContent="Téléchargement…";
       showTrackDownloads(tracks);
