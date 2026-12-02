@@ -46,7 +46,7 @@
     const deadline=Date.now()+duration*1000;
     const update=()=>{
       const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
-      statusNode.textContent=label+" "+formatTime(remaining)+". Estimation indicative : garde cette page ouverte.";
+      statusNode.textContent=label+" "+formatTime(remaining)+". Garde cette page ouverte.";
       statusNode.classList.add("visible");
       if(remaining===0){
         stopTimer();
@@ -55,6 +55,21 @@
     };
     update();
     if(duration>0)timer=setInterval(update,1000);
+  }
+  function countdownDownload(label, seconds, finishedMessage){
+    stopTimer();
+    const authorizationDeadline=Date.now()+30000;
+    const updateAuthorization=()=>{
+      const remaining=Math.max(0,Math.ceil((authorizationDeadline-Date.now())/1000));
+      statusNode.textContent="Autorisation en cours "+formatTime(remaining);
+      statusNode.classList.add("visible");
+      if(remaining===0){
+        stopTimer();
+        countdown(label,seconds,finishedMessage);
+      }
+    };
+    updateAuthorization();
+    timer=setInterval(updateAuthorization,1000);
   }
   function estimatedDownloadSeconds(track){
     const bytes=Number(track?.filesize||track?.filesize_approx||0);
@@ -118,7 +133,7 @@
       link.addEventListener("click",()=>{
         const seconds=estimatedDownloadSeconds(item.track);
         const estimateText="Téléchargement "+(index===0?"vidéo":"audio")+" — estimation";
-        countdown(estimateText,seconds,
+        countdownDownload("Téléchargement "+(index===0?"vidéo":"audio"),seconds,
           "Temps estimé écoulé. Vérifie dans Fichiers / Téléchargements si le fichier est complet. Si le téléchargement est toujours bloqué, annule-le.");
       });
       links.appendChild(link);
