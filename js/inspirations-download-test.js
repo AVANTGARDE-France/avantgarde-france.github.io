@@ -58,7 +58,7 @@
   }
   function countdownDownload(label, seconds, finishedMessage){
     stopTimer();
-    const authorizationDeadline=Date.now()+30000;
+    const authorizationDeadline=Date.now()+20000;
     const updateAuthorization=()=>{
       const remaining=Math.max(0,Math.ceil((authorizationDeadline-Date.now())/1000));
       statusNode.textContent="Autorisation en cours "+formatTime(remaining);
