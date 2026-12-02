@@ -71,10 +71,27 @@
     updateAuthorization();
     timer=setInterval(updateAuthorization,1000);
   }
+  function trackSizeBytes(track){
+    const raw=track?.filesize ?? track?.filesize_approx ?? track?.size ?? 0;
+    if(typeof raw==="number"&&Number.isFinite(raw)&&raw>0)return raw;
+    const value=String(raw||"").trim().replace(",",".");
+    const match=value.match(/^([0-9]+(?:\.[0-9]+)?)\s*(B|KB|KIB|MB|MIB|GB|GIB)?$/i);
+    if(!match)return 0;
+    const amount=Number(match[1]);
+    const unit=(match[2]||"B").toUpperCase();
+    const multiplier=unit==="GB"||unit==="GIB"?1073741824:
+      unit==="MB"||unit==="MIB"?1048576:
+      unit==="KB"||unit==="KIB"?1024:1;
+    return amount*multiplier;
+  }
   function estimatedDownloadSeconds(track){
-    const bytes=Number(track?.filesize||track?.filesize_approx||0);
+    const bytes=trackSizeBytes(track);
     const megabytes=bytes>0?bytes/1048576:30;
     return Math.max(1,Math.ceil(megabytes/30*60));
+  }
+  function formatTrackSize(track){
+    const bytes=trackSizeBytes(track);
+    return bytes>0?(bytes/1048576).toFixed(1).replace(".",",")+" Mo":"taille inconnue";
   }
   function fileExtension(track,fallback){
     const ext=String(track?.ext||fallback).toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -132,9 +149,9 @@
       link.style.cssText="display:block;padding:13px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
       link.addEventListener("click",()=>{
         const seconds=estimatedDownloadSeconds(item.track);
-        const downloadText="Téléchargement "+(index===0?"vidéo":"audio");
-        countdownDownload("Téléchargement "+(index===0?"vidéo":"audio"),seconds,
-          "Temps estimé écoulé. Vérifie dans Fichiers / Téléchargements si le fichier est complet. Si le téléchargement est toujours bloqué, annule-le.");
+        const detectedSize=formatTrackSize(item.track);
+        countdownDownload("Téléchargement "+(index===0?"vidéo":"audio")+" ("+detectedSize+")",seconds,
+          "Temps écoulé. Vérifie dans Fichiers / Téléchargements si le fichier est complet. Si le téléchargement est toujours bloqué, annule-le.");
       });
       links.appendChild(link);
     });
