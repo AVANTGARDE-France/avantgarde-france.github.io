@@ -145,51 +145,16 @@
     });
   }
 
-  async function fetchTrackBlob(track,label){
-    // GenDownload indique que son API accepte CORS. On récupère le flux
-    // jusqu'à sa vraie fin, puis on crée un fichier Blob local : Safari
-    // n'a ainsi plus à finaliser directement une réponse HTTP distante.
-    const response=await fetch(track.url,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store"});
-    if(!response.ok)throw new Error("Téléchargement "+label+" impossible (HTTP "+response.status+").");
-    const declared=Number(response.headers.get("content-length")||track.filesize||0);
-    if(!response.body){
-      const blob=await response.blob();
-      if(!blob.size)throw new Error("Le fichier "+label+" reçu est vide.");
-      return blob;
-    }
-    const reader=response.body.getReader();
-    const chunks=[];
-    let received=0;
-    while(true){
-      const part=await reader.read();
-      if(part.done)break;
-      if(part.value?.byteLength){chunks.push(part.value);received+=part.value.byteLength;}
-      if(declared>0){
-        statusNode.textContent="Réception "+label+" : "+(received/1048576).toFixed(1)+" / "+(declared/1048576).toFixed(1)+" Mo";
-      }else{
-        statusNode.textContent="Réception "+label+" : "+(received/1048576).toFixed(1)+" Mo";
-      }
-    }
-    const blob=new Blob(chunks,{type:label==="vidéo"?"video/mp4":(track.ext==="mp3"?"audio/mpeg":"audio/mp4")});
-    if(!blob.size)throw new Error("Le fichier "+label+" reçu est vide.");
-    if(declared>0&&blob.size!==declared){
-      throw new Error("Réception incomplète pour "+label+" : "+blob.size+" octets reçus sur "+declared+".");
-    }
-    return blob;
-  }
-
-  function saveLocalBlob(blob,filename){
-    const objectUrl=URL.createObjectURL(blob);
+  function triggerNativeDownload(track){
     const link=document.createElement("a");
-    link.href=objectUrl;
-    link.download=filename;
+    link.href=track.url;
+    link.rel="noopener";
     link.style.display="none";
     document.body.appendChild(link);
     link.click();
     link.remove();
-    // Laisser Safari prendre en charge l'URL locale avant de la libérer.
-    setTimeout(()=>URL.revokeObjectURL(objectUrl),120000);
   }
+
 
   function showFilePicker(){
     statusNode.replaceChildren();
@@ -258,42 +223,18 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Les pistes vont être récupérées et enregistrées l'une après l'autre pour limiter la mémoire utilisée sur le téléphone.";
+    intro.textContent="Extraction terminée. Les téléchargements vidéo et audio vont être lancés directement par Safari, simultanément. Accepte les demandes si elles apparaissent.";
     statusNode.append(intro);
     statusNode.classList.add("visible");
 
     await waitSeconds(30,"Autorisation en cours —");
-    const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
+    // Important : aucun fetch/blob ici. Les liens GenDownload sont remis
+    // directement à Safari, méthode qui avait déjà téléchargé les 2 pistes.
+    triggerNativeDownload(tracks.video);
+    triggerNativeDownload(tracks.audio);
 
-    // Une seule piste en mémoire à la fois : vidéo, sauvegarde, libération,
-    // puis audio. On évite Promise.all qui conservait les deux Blob ensemble.
-    let videoBlob=null;
-    try{
-      statusNode.textContent="Téléchargement en cours — réception de la vidéo.";
-      videoBlob=await fetchTrackBlob(tracks.video,"vidéo");
-      saveLocalBlob(videoBlob,title+"-video.mp4");
-      videoBlob=null;
-    }catch(error){
-      videoBlob=null;
-      throw error;
-    }
-
-    // Laisser Safari prendre en charge le premier fichier avant de charger l'audio.
-    await waitSeconds(10,"Préparation du téléchargement audio —");
-
-    let audioBlob=null;
-    try{
-      statusNode.textContent="Téléchargement en cours — réception de l'audio.";
-      audioBlob=await fetchTrackBlob(tracks.audio,"audio");
-      saveLocalBlob(audioBlob,title+"-audio."+fileExtension(tracks.audio,"m4a"));
-      audioBlob=null;
-    }catch(error){
-      audioBlob=null;
-      throw error;
-    }
-
-    showStatus("Les deux pistes ont été transmises à Safari séparément. Vérifie leur présence et leur lecture dans Téléchargements.");
-    await waitSeconds(30,"Finalisation des fichiers dans Safari —");
+    await waitSeconds(180,"Téléchargement en cours —");
+    stopTimer();
     showFilePicker();
   }
 
