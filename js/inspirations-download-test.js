@@ -220,28 +220,19 @@
 
   async function showTrackDownloads(tracks){
     stopTimer();
-    const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
-    const videoName=title+"-video."+fileExtension(tracks.video,"mp4");
-    const audioName=title+"-audio."+fileExtension(tracks.audio,"m4a");
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Les téléchargements vont se lancer automatiquement, l'un après l'autre. Accepte chaque demande de Safari. Ne ferme pas cette page.";
-    const note=document.createElement("p");
-    note.style.cssText="font-size:12px;line-height:1.45;opacity:.9";
-    note.textContent="Les durées affichées sont calculées à partir de la taille annoncée par GenDownload (30 Mo par minute). Safari ne transmet pas à cette page la confirmation de fin réelle du téléchargement.";
-    statusNode.append(intro,note);
+    intro.textContent="Extraction terminée. Les téléchargements vidéo et audio vont être lancés ensemble. Accepte les demandes de Safari si elles apparaissent.";
+    statusNode.append(intro);
     statusNode.classList.add("visible");
 
-    await waitSeconds(20,"Autorisation vidéo dans");
-    triggerNativeDownload(tracks.video,videoName);
-    const videoSeconds=estimatedDownloadSeconds(tracks.video);
-    await waitSeconds(videoSeconds,"Téléchargement vidéo ("+formatTrackSize(tracks.video)+") — fin estimée dans");
+    await waitSeconds(30,"Autorisation en cours —");
+    // Les deux liens sont déclenchés dans la même séquence, sans attendre
+    // la fin estimée de l'un pour lancer l'autre.
+    triggerNativeDownload(tracks.video,"");
+    triggerNativeDownload(tracks.audio,"");
 
-    await waitSeconds(20,"Autorisation audio dans");
-    triggerNativeDownload(tracks.audio,audioName);
-    const audioSeconds=estimatedDownloadSeconds(tracks.audio);
-    await waitSeconds(audioSeconds,"Téléchargement audio ("+formatTrackSize(tracks.audio)+") — fin estimée dans");
-
+    await waitSeconds(180,"Téléchargement en cours —");
     stopTimer();
     showFilePicker();
   }
