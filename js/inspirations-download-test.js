@@ -145,14 +145,50 @@
     });
   }
 
-  function triggerNativeDownload(track,filename){
+  async function fetchTrackBlob(track,label){
+    // GenDownload indique que son API accepte CORS. On récupère le flux
+    // jusqu'à sa vraie fin, puis on crée un fichier Blob local : Safari
+    // n'a ainsi plus à finaliser directement une réponse HTTP distante.
+    const response=await fetch(track.url,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store"});
+    if(!response.ok)throw new Error("Téléchargement "+label+" impossible (HTTP "+response.status+").");
+    const declared=Number(response.headers.get("content-length")||track.filesize||0);
+    if(!response.body){
+      const blob=await response.blob();
+      if(!blob.size)throw new Error("Le fichier "+label+" reçu est vide.");
+      return blob;
+    }
+    const reader=response.body.getReader();
+    const chunks=[];
+    let received=0;
+    while(true){
+      const part=await reader.read();
+      if(part.done)break;
+      if(part.value?.byteLength){chunks.push(part.value);received+=part.value.byteLength;}
+      if(declared>0){
+        statusNode.textContent="Réception "+label+" : "+(received/1048576).toFixed(1)+" / "+(declared/1048576).toFixed(1)+" Mo";
+      }else{
+        statusNode.textContent="Réception "+label+" : "+(received/1048576).toFixed(1)+" Mo";
+      }
+    }
+    const blob=new Blob(chunks,{type:label==="vidéo"?"video/mp4":(track.ext==="mp3"?"audio/mpeg":"audio/mp4")});
+    if(!blob.size)throw new Error("Le fichier "+label+" reçu est vide.");
+    if(declared>0&&blob.size!==declared){
+      throw new Error("Réception incomplète pour "+label+" : "+blob.size+" octets reçus sur "+declared+".");
+    }
+    return blob;
+  }
+
+  function saveLocalBlob(blob,filename){
+    const objectUrl=URL.createObjectURL(blob);
     const link=document.createElement("a");
-    link.href=track.url;
-    link.rel="noopener";
+    link.href=objectUrl;
+    link.download=filename;
     link.style.display="none";
     document.body.appendChild(link);
     link.click();
     link.remove();
+    // Laisser Safari prendre en charge l'URL locale avant de la libérer.
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),120000);
   }
 
   function showFilePicker(){
@@ -222,19 +258,28 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Les téléchargements vidéo et audio vont être lancés ensemble. Accepte les demandes de Safari si elles apparaissent.";
+    intro.textContent="Extraction terminée. Récupération complète des deux pistes, puis création des fichiers locaux pour Safari.";
     statusNode.append(intro);
     statusNode.classList.add("visible");
 
     await waitSeconds(30,"Autorisation en cours —");
-    // Les deux liens sont déclenchés dans la même séquence, sans attendre
-    // la fin estimée de l'un pour lancer l'autre.
-    triggerNativeDownload(tracks.video,"");
-    triggerNativeDownload(tracks.audio,"");
-
-    await waitSeconds(180,"Téléchargement en cours —");
-    stopTimer();
-    showFilePicker();
+    try{
+      statusNode.textContent="Téléchargement en cours — réception simultanée de la vidéo et de l'audio.";
+      const [videoBlob,audioBlob]=await Promise.all([
+        fetchTrackBlob(tracks.video,"vidéo"),
+        fetchTrackBlob(tracks.audio,"audio")
+      ]);
+      const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
+      saveLocalBlob(videoBlob,title+"-video.mp4");
+      saveLocalBlob(audioBlob,title+"-audio."+(fileExtension(tracks.audio,"m4a")));
+      showStatus("Les deux fichiers ont été reçus intégralement et transmis à Safari. Vérifie leur présence dans Téléchargements avant l'assemblage.");
+      await waitSeconds(180,"Finalisation des fichiers dans Safari —");
+      showFilePicker();
+    }catch(error){
+      console.error("[Avant-gardE mobile download]",error);
+      showStatus((error?.message||"Erreur pendant la réception des pistes.")+" Tu peux réessayer l'extraction.");
+      throw error;
+    }
   }
 
   async function muxSelectedFiles(files){
