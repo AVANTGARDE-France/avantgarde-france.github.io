@@ -223,19 +223,27 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Les téléchargements vidéo et audio vont être lancés directement par Safari, simultanément. Accepte les demandes si elles apparaissent.";
-    statusNode.append(intro);
+    intro.textContent="Extraction terminée. Pour autoriser Safari à lancer les téléchargements, touche une seule fois le bouton ci-dessous. Les deux pistes partiront ensemble.";
+    const launch=document.createElement("button");
+    launch.type="button";
+    launch.textContent="Télécharger les deux pistes";
+    launch.style.cssText="display:block;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+    statusNode.append(intro,launch);
     statusNode.classList.add("visible");
 
-    await waitSeconds(30,"Autorisation en cours —");
-    // Important : aucun fetch/blob ici. Les liens GenDownload sont remis
-    // directement à Safari, méthode qui avait déjà téléchargé les 2 pistes.
-    triggerNativeDownload(tracks.video);
-    triggerNativeDownload(tracks.audio);
-
-    await waitSeconds(180,"Téléchargement en cours —");
-    stopTimer();
-    showFilePicker();
+    await new Promise(resolve=>{
+      launch.addEventListener("click",async()=>{
+        launch.disabled=true;
+        // Les deux clics natifs sont déclenchés immédiatement dans le geste
+        // utilisateur Safari, sans attente réseau, timer ni fetch/blob.
+        triggerNativeDownload(tracks.video);
+        triggerNativeDownload(tracks.audio);
+        await waitSeconds(180,"Téléchargement en cours —");
+        stopTimer();
+        showFilePicker();
+        resolve();
+      },{once:true});
+    });
   }
 
   async function muxSelectedFiles(files){
