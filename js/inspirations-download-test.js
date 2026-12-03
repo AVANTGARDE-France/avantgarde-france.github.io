@@ -258,28 +258,43 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Récupération complète des deux pistes, puis création des fichiers locaux pour Safari.";
+    intro.textContent="Extraction terminée. Les pistes vont être récupérées et enregistrées l'une après l'autre pour limiter la mémoire utilisée sur le téléphone.";
     statusNode.append(intro);
     statusNode.classList.add("visible");
 
     await waitSeconds(30,"Autorisation en cours —");
+    const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
+
+    // Une seule piste en mémoire à la fois : vidéo, sauvegarde, libération,
+    // puis audio. On évite Promise.all qui conservait les deux Blob ensemble.
+    let videoBlob=null;
     try{
-      statusNode.textContent="Téléchargement en cours — réception simultanée de la vidéo et de l'audio.";
-      const [videoBlob,audioBlob]=await Promise.all([
-        fetchTrackBlob(tracks.video,"vidéo"),
-        fetchTrackBlob(tracks.audio,"audio")
-      ]);
-      const title=safeFilePart(document.getElementById("projectModalTitle")?.textContent);
+      statusNode.textContent="Téléchargement en cours — réception de la vidéo.";
+      videoBlob=await fetchTrackBlob(tracks.video,"vidéo");
       saveLocalBlob(videoBlob,title+"-video.mp4");
-      saveLocalBlob(audioBlob,title+"-audio."+(fileExtension(tracks.audio,"m4a")));
-      showStatus("Les deux fichiers ont été reçus intégralement et transmis à Safari. Vérifie leur présence dans Téléchargements avant l'assemblage.");
-      await waitSeconds(180,"Finalisation des fichiers dans Safari —");
-      showFilePicker();
+      videoBlob=null;
     }catch(error){
-      console.error("[Avant-gardE mobile download]",error);
-      showStatus((error?.message||"Erreur pendant la réception des pistes.")+" Tu peux réessayer l'extraction.");
+      videoBlob=null;
       throw error;
     }
+
+    // Laisser Safari prendre en charge le premier fichier avant de charger l'audio.
+    await waitSeconds(10,"Préparation du téléchargement audio —");
+
+    let audioBlob=null;
+    try{
+      statusNode.textContent="Téléchargement en cours — réception de l'audio.";
+      audioBlob=await fetchTrackBlob(tracks.audio,"audio");
+      saveLocalBlob(audioBlob,title+"-audio."+fileExtension(tracks.audio,"m4a"));
+      audioBlob=null;
+    }catch(error){
+      audioBlob=null;
+      throw error;
+    }
+
+    showStatus("Les deux pistes ont été transmises à Safari séparément. Vérifie leur présence et leur lecture dans Téléchargements.");
+    await waitSeconds(30,"Finalisation des fichiers dans Safari —");
+    showFilePicker();
   }
 
   async function muxSelectedFiles(files){
