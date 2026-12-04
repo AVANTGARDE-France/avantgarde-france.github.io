@@ -219,47 +219,35 @@
     }
   }
 
-  async function showTrackDownloads(tracks){
+  function showTrackDownloads(tracks){
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Safari n'accepte pas toujours deux téléchargements déclenchés par un seul appui. Lance chaque piste avec son propre bouton : cela évite que la seconde demande soit bloquée.";
-    const videoButton=document.createElement("button");
-    videoButton.type="button";
-    videoButton.textContent="1. Télécharger la vidéo";
-    videoButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
-    const audioButton=document.createElement("button");
-    audioButton.type="button";
-    audioButton.textContent="2. Télécharger l'audio";
-    audioButton.disabled=true;
-    audioButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:.55";
-    const status=document.createElement("p");
-    status.style.cssText="font-size:13px;line-height:1.45";
-    status.textContent="Commence par la vidéo. Une fois la demande Safari acceptée, appuie sur le bouton audio.";
-    statusNode.append(intro,videoButton,audioButton,status);
+    intro.textContent="Télécharge chaque piste en touchant directement son lien. Ce sont de vrais liens GenDownload : Safari reçoit ainsi ton appui directement, sans clic JavaScript intermédiaire.";
+    const links=document.createElement("div");
+    links.style.cssText="display:flex;flex-direction:column;gap:10px;margin:12px 0";
+    const makeLink=(track,label)=>{
+      const link=document.createElement("a");
+      link.href=track.url;
+      link.textContent="Télécharger la piste "+label+" ("+formatTrackSize(track)+")";
+      link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
+      link.addEventListener("click",()=>{
+        link.textContent="Demande de téléchargement "+label+" transmise à Safari";
+      },{once:true});
+      links.appendChild(link);
+    };
+    makeLink(tracks.video,"vidéo");
+    makeLink(tracks.audio,"audio");
+    const hint=document.createElement("p");
+    hint.style.cssText="font-size:13px;line-height:1.45";
+    hint.textContent="Sur iPhone, touche d'abord la vidéo, puis reviens ici et touche l'audio. Attends que les deux fichiers soient terminés dans Téléchargements avant de les sélectionner ci-dessous.";
+    const pickerButton=document.createElement("button");
+    pickerButton.type="button";
+    pickerButton.textContent="Sélectionner les deux fichiers";
+    pickerButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+    pickerButton.addEventListener("click",showFilePicker,{once:true});
+    statusNode.append(intro,links,hint,pickerButton);
     statusNode.classList.add("visible");
-
-    videoButton.addEventListener("click",()=>{
-      videoButton.disabled=true;
-      triggerNativeDownload(tracks.video);
-      videoButton.textContent="Vidéo : demande transmise à Safari";
-      audioButton.disabled=false;
-      audioButton.style.opacity="1";
-      status.textContent="Accepte la demande de téléchargement vidéo dans Safari, puis appuie sur le bouton audio.";
-    },{once:true});
-
-    audioButton.addEventListener("click",()=>{
-      audioButton.disabled=true;
-      triggerNativeDownload(tracks.audio);
-      audioButton.textContent="Audio : demande transmise à Safari";
-      status.textContent="Les deux demandes ont été transmises séparément. Attends que les deux fichiers soient finalisés dans Téléchargements avant de les sélectionner pour l'assemblage.";
-      const pickerButton=document.createElement("button");
-      pickerButton.type="button";
-      pickerButton.textContent="Sélectionner les deux fichiers";
-      pickerButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
-      pickerButton.addEventListener("click",showFilePicker,{once:true});
-      statusNode.appendChild(pickerButton);
-    },{once:true});
   }
 
   async function muxSelectedFiles(files){
