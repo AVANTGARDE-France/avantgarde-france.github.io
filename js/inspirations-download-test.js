@@ -223,27 +223,43 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Extraction terminée. Pour autoriser Safari à lancer les téléchargements, touche une seule fois le bouton ci-dessous. Les deux pistes partiront ensemble.";
-    const launch=document.createElement("button");
-    launch.type="button";
-    launch.textContent="Télécharger les deux pistes";
-    launch.style.cssText="display:block;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
-    statusNode.append(intro,launch);
+    intro.textContent="Safari n'accepte pas toujours deux téléchargements déclenchés par un seul appui. Lance chaque piste avec son propre bouton : cela évite que la seconde demande soit bloquée.";
+    const videoButton=document.createElement("button");
+    videoButton.type="button";
+    videoButton.textContent="1. Télécharger la vidéo";
+    videoButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+    const audioButton=document.createElement("button");
+    audioButton.type="button";
+    audioButton.textContent="2. Télécharger l'audio";
+    audioButton.disabled=true;
+    audioButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:.55";
+    const status=document.createElement("p");
+    status.style.cssText="font-size:13px;line-height:1.45";
+    status.textContent="Commence par la vidéo. Une fois la demande Safari acceptée, appuie sur le bouton audio.";
+    statusNode.append(intro,videoButton,audioButton,status);
     statusNode.classList.add("visible");
 
-    await new Promise(resolve=>{
-      launch.addEventListener("click",async()=>{
-        launch.disabled=true;
-        // Les deux clics natifs sont déclenchés immédiatement dans le geste
-        // utilisateur Safari, sans attente réseau, timer ni fetch/blob.
-        triggerNativeDownload(tracks.video);
-        triggerNativeDownload(tracks.audio);
-        await waitSeconds(180,"Téléchargement en cours —");
-        stopTimer();
-        showFilePicker();
-        resolve();
-      },{once:true});
-    });
+    videoButton.addEventListener("click",()=>{
+      videoButton.disabled=true;
+      triggerNativeDownload(tracks.video);
+      videoButton.textContent="Vidéo : demande transmise à Safari";
+      audioButton.disabled=false;
+      audioButton.style.opacity="1";
+      status.textContent="Accepte la demande de téléchargement vidéo dans Safari, puis appuie sur le bouton audio.";
+    },{once:true});
+
+    audioButton.addEventListener("click",()=>{
+      audioButton.disabled=true;
+      triggerNativeDownload(tracks.audio);
+      audioButton.textContent="Audio : demande transmise à Safari";
+      status.textContent="Les deux demandes ont été transmises séparément. Attends que les deux fichiers soient finalisés dans Téléchargements avant de les sélectionner pour l'assemblage.";
+      const pickerButton=document.createElement("button");
+      pickerButton.type="button";
+      pickerButton.textContent="Sélectionner les deux fichiers";
+      pickerButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+      pickerButton.addEventListener("click",showFilePicker,{once:true});
+      statusNode.appendChild(pickerButton);
+    },{once:true});
   }
 
   async function muxSelectedFiles(files){
