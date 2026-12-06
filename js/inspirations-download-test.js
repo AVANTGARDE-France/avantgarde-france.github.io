@@ -235,7 +235,6 @@
     const makeLink=(track,label)=>{
       const link=document.createElement("a");
       link.href=track.url;
-      link.setAttribute("referrerpolicy","no-referrer");
       link.textContent="Télécharger la piste "+label+" ("+formatTrackSize(track)+")";
       link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
       link.addEventListener("click",()=>{
