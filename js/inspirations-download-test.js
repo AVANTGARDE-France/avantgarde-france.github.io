@@ -99,26 +99,47 @@
   }
 
   async function extractTracks(videoUrl){
-    let response;
+    const request=async()=>{
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),35000);
+      try{
+        const response=await fetch(EXTRACT_API,{
+          method:"POST",mode:"cors",credentials:"omit",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({url:videoUrl}),
+          signal:controller.signal
+        });
+        if(!response.ok)throw new Error("HTTP "+response.status);
+        const data=await response.json();
+        if(!Array.isArray(data.formats))throw new Error(data?.error||data?.message||"Réponse GenDownload invalide.");
+        return data;
+      }finally{clearTimeout(timeout)}
+    };
+    let data;
     try{
-      response=await fetch(EXTRACT_API,{
-        method:"POST",mode:"cors",credentials:"omit",
-        headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({url:videoUrl})
-      });
-    }catch(_){throw new Error("GenDownload n’a pas répondu. Vérifie le réseau puis réessaie.")}
-    if(!response.ok)throw new Error("Erreur GenDownload (HTTP "+response.status+").");
-    const data=await response.json();
-    if(!Array.isArray(data.formats))throw new Error(data?.error||data?.message||"Aucun format retourné par GenDownload.");
+      data=await request();
+    }catch(firstError){
+      console.warn("[Avant-gardE] Première tentative GenDownload échouée",firstError);
+      try{
+        await new Promise(resolve=>setTimeout(resolve,1500));
+        data=await request();
+      }catch(secondError){
+        console.error("[Avant-gardE] Deuxième tentative GenDownload échouée",secondError);
+        if(secondError?.name==="AbortError")
+          throw new Error("GenDownload n’a pas répondu en 35 secondes. La requête a été interrompue ; réessaie dans un instant.");
+        if(firstError?.name==="AbortError")
+          throw new Error("GenDownload n’a pas répondu après deux tentatives. Vérifie le réseau ou le contrôle CORS.");
+        throw new Error("Safari n’a pas pu lire la réponse de GenDownload (réseau ou CORS). Le contrôle préalable OPTIONS ou la connexion a probablement échoué.");
+      }
+    }
     const videos=data.formats.filter(x=>x?.type==="video"&&String(x.ext||"").toLowerCase()==="mp4"&&x.url);
     const audios=data.formats.filter(x=>x?.type==="audio"&&x.url);
     if(!videos.length)throw new Error("GenDownload ne propose aucune piste vidéo MP4.");
     if(!audios.length)throw new Error("GenDownload n’a fourni aucune piste audio séparée.");
-    const quality=x=>Number((String(x.label||"").match(/(\d{3,4})p?/i)||[])[1]||0);
+    const quality=x=>Number((String(x.label||"").match(/(\\d{3,4})p?/i)||[])[1]||0);
     const audioRank=x=>{
       const ext=String(x.ext||"").toLowerCase();
       const label=String(x.label||"").toLowerCase();
-      // Prefer the M4A/AAC stream used by GenDownload's documented example.
       return ext==="m4a"?3:ext==="aac"?2:label.includes("m4a")?3:label.includes("aac")?2:1;
     };
     videos.sort((a,b)=>quality(b)-quality(a)||trackSizeBytes(b)-trackSizeBytes(a));
