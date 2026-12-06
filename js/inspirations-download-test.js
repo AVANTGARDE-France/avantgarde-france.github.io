@@ -99,55 +99,45 @@
   }
 
   async function extractTracks(videoUrl){
-    const request=async()=>{
-      const controller=new AbortController();
-      const timeout=setTimeout(()=>controller.abort(),35000);
-      try{
-        const response=await fetch(EXTRACT_API,{
-          method:"POST",mode:"cors",credentials:"omit",
-          headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify({url:videoUrl}),
-          signal:controller.signal
-        });
-        if(!response.ok)throw new Error("HTTP "+response.status);
-        const data=await response.json();
-        if(!Array.isArray(data.formats))throw new Error(data?.error||data?.message||"Réponse GenDownload invalide.");
-        return data;
-      }finally{clearTimeout(timeout)}
-    };
-    let data;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),120000);
     try{
-      data=await request();
-    }catch(firstError){
-      console.warn("[Avant-gardE] Première tentative GenDownload échouée",firstError);
-      try{
-        await new Promise(resolve=>setTimeout(resolve,1500));
-        data=await request();
-      }catch(secondError){
-        console.error("[Avant-gardE] Deuxième tentative GenDownload échouée",secondError);
-        if(secondError?.name==="AbortError")
-          throw new Error("GenDownload n’a pas répondu en 35 secondes. La requête a été interrompue ; réessaie dans un instant.");
-        if(firstError?.name==="AbortError")
-          throw new Error("GenDownload n’a pas répondu après deux tentatives. Vérifie le réseau ou le contrôle CORS.");
-        throw new Error("Safari n’a pas pu lire la réponse de GenDownload (réseau ou CORS). Le contrôle préalable OPTIONS ou la connexion a probablement échoué.");
+      const response=await fetch(EXTRACT_API,{
+        method:"POST",mode:"cors",credentials:"omit",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({url:videoUrl}),
+        signal:controller.signal
+      });
+      if(!response.ok){
+        let detail="";
+        try{detail=await response.text()}catch(_){}
+        throw new Error("GenDownload a répondu HTTP "+response.status+(detail?" : "+detail.slice(0,240):""));
       }
-    }
-    const videos=data.formats.filter(x=>x?.type==="video"&&String(x.ext||"").toLowerCase()==="mp4"&&x.url);
-    const audios=data.formats.filter(x=>x?.type==="audio"&&x.url);
-    if(!videos.length)throw new Error("GenDownload ne propose aucune piste vidéo MP4.");
-    if(!audios.length)throw new Error("GenDownload n’a fourni aucune piste audio séparée.");
-    const quality=x=>Number((String(x.label||"").match(/(\\d{3,4})p?/i)||[])[1]||0);
-    const audioRank=x=>{
-      const ext=String(x.ext||"").toLowerCase();
-      const label=String(x.label||"").toLowerCase();
-      return ext==="m4a"?3:ext==="aac"?2:label.includes("m4a")?3:label.includes("aac")?2:1;
-    };
-    videos.sort((a,b)=>quality(b)-quality(a)||trackSizeBytes(b)-trackSizeBytes(a));
-    audios.sort((a,b)=>audioRank(b)-audioRank(a)||trackSizeBytes(b)-trackSizeBytes(a));
-    return {
-      video:{...videos[0],url:new URL(videos[0].url,"https://gendownload.com").href},
-      audio:{...audios[0],url:new URL(audios[0].url,"https://gendownload.com").href}
-    };
+      const data=await response.json();
+      if(!Array.isArray(data.formats))throw new Error(data?.error||data?.message||"Réponse GenDownload invalide.");
+      const videos=data.formats.filter(x=>x?.type==="video"&&String(x.ext||"").toLowerCase()==="mp4"&&x.url);
+      const audios=data.formats.filter(x=>x?.type==="audio"&&x.url);
+      if(!videos.length)throw new Error("GenDownload ne propose aucune piste vidéo MP4.");
+      if(!audios.length)throw new Error("GenDownload n’a fourni aucune piste audio séparée.");
+      const quality=x=>Number((String(x.label||"").match(/(\d{3,4})p?/i)||[])[1]||0);
+      const audioRank=x=>{
+        const ext=String(x.ext||"").toLowerCase();
+        const label=String(x.label||"").toLowerCase();
+        return ext==="m4a"?3:ext==="aac"?2:label.includes("m4a")?3:label.includes("aac")?2:1;
+      };
+      videos.sort((a,b)=>quality(b)-quality(a)||trackSizeBytes(b)-trackSizeBytes(a));
+      audios.sort((a,b)=>audioRank(b)-audioRank(a)||trackSizeBytes(b)-trackSizeBytes(a));
+      return {
+        video:{...videos[0],url:new URL(videos[0].url,"https://gendownload.com").href},
+        audio:{...audios[0],url:new URL(audios[0].url,"https://gendownload.com").href}
+      };
+    }catch(error){
+      if(error?.name==="AbortError")
+        throw new Error("L’extraction dépasse 2 minutes. GenDownload n’a pas encore répondu ; aucune seconde extraction n’a été relancée.");
+      if(error instanceof TypeError)
+        throw new Error("Safari n’a pas pu joindre ou lire GenDownload (réseau ou CORS).");
+      throw error;
+    }finally{clearTimeout(timeout)}
   }
 
   function safeFilePart(value){
