@@ -225,78 +225,33 @@
     }
   }
 
-  async function fetchTrackBlob(track,label){
-    showStatus("Réception complète de la piste "+label+"…");
-    let response;
-    try{
-      response=await fetch(track.url,{
-        method:"GET",mode:"cors",credentials:"omit",cache:"no-store"
-      });
-    }catch(error){
-      throw new Error("GenDownload ne permet pas au navigateur de lire la piste "+label+" (CORS ou connexion interrompue).");
-    }
-    if(!response.ok)throw new Error("Téléchargement de la piste "+label+" impossible (HTTP "+response.status+").");
-    const contentType=String(response.headers.get("content-type")||"").toLowerCase();
-    if(contentType.includes("text/html")||contentType.includes("application/json"))
-      throw new Error("GenDownload a renvoyé une page d’erreur au lieu de la piste "+label+".");
-    const blob=await response.blob();
-    if(!blob.size)throw new Error("La piste "+label+" reçue est vide.");
-    const expected=trackSizeBytes(track);
-    if(expected>0&&blob.size<expected*0.8)
-      throw new Error("La piste "+label+" est incomplète : "+formatTrackSize({filesize:blob.size})+" reçus sur "+formatTrackSize(track)+" annoncés.");
-    return new Blob([blob],{type:label==="audio"?"audio/mp4":"video/mp4"});
-  }
-
   function showTrackDownloads(tracks){
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Les pistes sont maintenant récupérées intégralement dans le navigateur avant leur enregistrement. Cela évite de laisser Safari gérer directement un flux GenDownload qui reste bloqué en .download.";
+    intro.textContent="Télécharge chaque piste en touchant directement son lien. Ce sont les liens GenDownload d’origine : Safari reçoit directement le flux, sans copie intermédiaire ni renommage.";
     const links=document.createElement("div");
     links.style.cssText="display:flex;flex-direction:column;gap:10px;margin:12px 0";
+    const makeLink=(track,label)=>{
+      const link=document.createElement("a");
+      link.href=track.url;
+      link.setAttribute("referrerpolicy","no-referrer");
+      link.textContent="Télécharger la piste "+label+" ("+formatTrackSize(track)+")";
+      link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
+      link.addEventListener("click",()=>{
+        link.textContent="Demande de téléchargement "+label+" transmise à Safari";
+      },{once:true});
+      links.appendChild(link);
+    };
+    makeLink(tracks.video,"vidéo");
+    makeLink(tracks.audio,"audio");
+    const hint=document.createElement("p");
+    hint.style.cssText="font-size:13px;line-height:1.45";
+    hint.textContent="Sur iPhone, touche d'abord la vidéo, puis reviens ici et touche l'audio. Attends que les deux fichiers soient terminés dans Téléchargements avant de les sélectionner ci-dessous.";
     const pickerButton=document.createElement("button");
     pickerButton.type="button";
     pickerButton.textContent="Sélectionner les deux fichiers";
-    pickerButton.disabled=true;
-    pickerButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:.55";
-    const hint=document.createElement("p");
-    hint.style.cssText="font-size:13px;line-height:1.45";
-    hint.textContent="Enregistre chaque piste en touchant son lien, puis sélectionne les deux fichiers enregistrés pour l’assemblage.";
-    const prepared=[];
-    const makePrepareButton=(track,label)=>{
-      const button=document.createElement("button");
-      button.type="button";
-      button.textContent="Récupérer la piste "+label+" ("+formatTrackSize(track)+")";
-      button.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center";
-      button.addEventListener("click",async()=>{
-        button.disabled=true;
-        try{
-          const blob=await fetchTrackBlob(track,label);
-          const url=URL.createObjectURL(blob);
-          const link=document.createElement("a");
-          link.href=url;
-          link.download="avant-garde-"+(label==="vidéo"?"video":"audio")+"."+fileExtension(track,label==="vidéo"?"mp4":"m4a");
-          link.textContent="Enregistrer la piste "+label+" ("+(blob.size/1048576).toFixed(1).replace(".",",")+" Mo)";
-          link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#0d2344;color:#f5f3ed;font-weight:700;text-align:center;text-decoration:none";
-          button.replaceWith(link);
-          prepared.push({label,blob,url});
-          if(prepared.length===2){
-            pickerButton.disabled=false;
-            pickerButton.style.opacity="1";
-            showStatus("Les deux pistes ont été reçues intégralement. Enregistre-les, puis sélectionne-les pour l’assemblage.");
-          }else{
-            showStatus("Piste "+label+" reçue intégralement. Récupère maintenant l’autre piste.");
-          }
-        }catch(error){
-          console.error("[Avant-gardE piste "+label+"]",error);
-          showStatus(error?.message||"Impossible de recevoir la piste "+label+".");
-          button.disabled=false;
-        }
-      });
-      links.appendChild(button);
-    };
-    makePrepareButton(tracks.video,"vidéo");
-    makePrepareButton(tracks.audio,"audio");
+    pickerButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
     pickerButton.addEventListener("click",showFilePicker,{once:true});
     statusNode.append(intro,links,hint,pickerButton);
     statusNode.classList.add("visible");
