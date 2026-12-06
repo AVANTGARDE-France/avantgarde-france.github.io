@@ -115,10 +115,14 @@
     if(!videos.length)throw new Error("GenDownload ne propose aucune piste vidéo MP4.");
     if(!audios.length)throw new Error("GenDownload n’a fourni aucune piste audio séparée.");
     const quality=x=>Number((String(x.label||"").match(/(\d{3,4})p?/i)||[])[1]||0);
-    // Compare file sizes through the same parser used by the progress estimate:
-    // GenDownload may return bytes as a number OR a human-readable string.
+    const audioRank=x=>{
+      const ext=String(x.ext||"").toLowerCase();
+      const label=String(x.label||"").toLowerCase();
+      // Prefer the M4A/AAC stream used by GenDownload's documented example.
+      return ext==="m4a"?3:ext==="aac"?2:label.includes("m4a")?3:label.includes("aac")?2:1;
+    };
     videos.sort((a,b)=>quality(b)-quality(a)||trackSizeBytes(b)-trackSizeBytes(a));
-    audios.sort((a,b)=>trackSizeBytes(b)-trackSizeBytes(a));
+    audios.sort((a,b)=>audioRank(b)-audioRank(a)||trackSizeBytes(b)-trackSizeBytes(a));
     return {
       video:{...videos[0],url:new URL(videos[0].url,"https://gendownload.com").href},
       audio:{...audios[0],url:new URL(audios[0].url,"https://gendownload.com").href}
@@ -232,6 +236,7 @@
       const link=document.createElement("a");
       link.href=track.url;
       link.setAttribute("referrerpolicy","no-referrer");
+      link.setAttribute("type",label==="audio"?"audio/mp4":"video/mp4");
       link.textContent="Télécharger la piste "+label+" ("+formatTrackSize(track)+")";
       link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
       link.addEventListener("click",()=>{
