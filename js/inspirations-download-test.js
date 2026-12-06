@@ -102,18 +102,28 @@
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),120000);
     try{
-      const response=await fetch(EXTRACT_API,{
-        method:"POST",mode:"cors",credentials:"omit",
-        headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({url:videoUrl}),
-        signal:controller.signal
-      });
+      let response;
+      try{
+        response=await fetch(EXTRACT_API,{
+          method:"POST",mode:"cors",credentials:"omit",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({url:videoUrl}),
+          signal:controller.signal
+        });
+      }catch(fetchError){
+        if(fetchError?.name==="AbortError")throw fetchError;
+        if(fetchError instanceof TypeError)
+          throw new Error("Échec de la requête vers GenDownload : Safari signale un problème réseau, DNS, TLS ou CORS. Ce message concerne l’appel API, pas le téléchargement des pistes.");
+        throw fetchError;
+      }
       if(!response.ok){
         let detail="";
         try{detail=await response.text()}catch(_){}
         throw new Error("GenDownload a répondu HTTP "+response.status+(detail?" : "+detail.slice(0,240):""));
       }
-      const data=await response.json();
+      let data;
+      try{data=await response.json()}
+      catch(_){throw new Error("GenDownload a répondu, mais sa réponse n’est pas un JSON lisible (HTTP "+response.status+").");}
       if(!Array.isArray(data.formats))throw new Error(data?.error||data?.message||"Réponse GenDownload invalide.");
       const videos=data.formats.filter(x=>x?.type==="video"&&String(x.ext||"").toLowerCase()==="mp4"&&x.url);
       const audios=data.formats.filter(x=>x?.type==="audio"&&x.url);
@@ -134,8 +144,6 @@
     }catch(error){
       if(error?.name==="AbortError")
         throw new Error("L’extraction dépasse 2 minutes. GenDownload n’a pas encore répondu ; aucune seconde extraction n’a été relancée.");
-      if(error instanceof TypeError)
-        throw new Error("Safari n’a pas pu joindre ou lire GenDownload (réseau ou CORS).");
       throw error;
     }finally{clearTimeout(timeout)}
   }
