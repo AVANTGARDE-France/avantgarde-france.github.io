@@ -447,6 +447,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     onProgress("Images animées vérifiées. Vérification de la composition…");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
+    // L’exporteur WebMotion attend toutes les promesses wmReady du DOM.
+    // Le décodeur WebMotion natif a volontairement été remplacé par le lecteur
+    // Safari : sa promesse wmReady d’origine peut donc rester pendante.
+    // Le canvas natif est déjà prêt et wmAwaitFrame gère désormais chaque image.
+    videoLayer.wmReady = Promise.resolve();
     onProgress("Encodage MP4 : démarrage…");
     const blob = await exportVideoAwaitingDecodedFrames({
       compositionElement: composition,
