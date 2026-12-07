@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- MEMO PROJET : sauvegarde GitHub backup/video-share-stable-20261207 à supprimer seulement après validation finale des optimisations. -->
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -1098,7 +1099,7 @@ button?.addEventListener("click",async()=>{
   const videoWrap=source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
   const videoUrl=videoWrap?.dataset.inspirationMediaUrl||"";
   if(videoUrl){
-   const videoShare=await import("./js/inspirations-video-share.js?v=20261207-08");
+   const videoShare=await import("./js/inspirations-video-share.js?v=20261207-opt01");
    const isYoutube=/(?:youtube\.com|youtu\.be)/i.test(new URL(videoUrl,location.href).hostname);
    let sourceFile=null;
    if(isYoutube){
@@ -1242,6 +1243,6 @@ button?.addEventListener("click",async()=>{
 });
 </script>
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
-<script type="module" src="js/inspirations-download-test.js?v=20261207-08"></script>
+<script type="module" src="js/inspirations-download-test.js?v=20261207-opt01"></script>
 </body>
 </html>
