@@ -1,3 +1,10 @@
+/* MEMO PROJET — NE PAS SUPPRIMER LORS DES ÉVOLUTIONS :
+   Une sauvegarde complète du fonctionnement stable existe sur la branche
+   GitHub "backup/video-share-stable-20261207".
+   Cette sauvegarde est un filet de sécurité pendant les optimisations.
+   Quand tous les tests seront validés, supprimer cette branche de backup
+   (et uniquement à la demande explicite de l'utilisateur).
+*/
 /* AVANT-GARDE — EXPORT MOBILE MULTI-TELEPHONES
    1. GenDownload extrait les pistes.
    2. Le navigateur télécharge les deux pistes via leurs liens directs (pas de fetch CORS).
@@ -193,7 +200,7 @@
   }
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-share.js?v=20261207-08");
+    const exporter=await import("./inspirations-video-share.js?v=20261207-opt01");
     if(typeof exporter.generateVideoShare!=="function")
       throw new Error("Le moteur de décoration HTML est indisponible.");
     if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
