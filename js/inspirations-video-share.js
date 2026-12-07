@@ -323,7 +323,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     videoLayer.setAttribute("y", "0");
     videoLayer.setAttribute("width", String(WIDTH));
     videoLayer.setAttribute("height", String(HEIGHT));
-    videoLayer.setAttribute("fit", "cover");
+    videoLayer.setAttribute("fit", "contain");
     videoLayer.setAttribute("muted", "");
     composition.appendChild(videoLayer);
 
@@ -371,6 +371,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     document.body.appendChild(composition);
 
     await composition.ready;
+    if (document.fonts?.load) await document.fonts.load('12px "Aldrich"', "vant-gard");
     if (document.fonts?.ready) await document.fonts.ready;
 
     // Ne pas attendre wmReady : WebMotion tente ici son propre démultiplexage
@@ -421,7 +422,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
             if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
             context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
             const sw = nativeFrameVideo.videoWidth, sh = nativeFrameVideo.videoHeight;
-            const scale = Math.max(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
+            const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
             const dw = sw * scale, dh = sh * scale;
             context.drawImage(nativeFrameVideo, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
             resolve();
