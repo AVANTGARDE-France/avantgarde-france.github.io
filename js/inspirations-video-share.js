@@ -566,7 +566,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     onProgress("Encodage MP4 : démarrage…");
     const blob = await exportVideoAwaitingDecodedFrames({
       compositionElement: composition,
-      onProgress,
+      onProgress: (message) => onProgress(message + " (" + elapsed() + " écoulées)"),
       onEncodeProgress: ({ frame, percent }) => {
         profile.encodeFrames = frame;
         if ([1, 25, 50, 75, 100].includes(percent)) console.info("[Avant-gardE MP4] Encodage " + percent + "% — " + elapsed());
