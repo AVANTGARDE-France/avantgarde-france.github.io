@@ -314,17 +314,20 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     await composition.ready;
     if (document.fonts?.ready) await document.fonts.ready;
 
-    // WebMotion 0.18.2 expose wmReady, mais son composant <w-video>
-    // absorbe en interne les erreurs de démultiplexage. Vérifier la taille
-    // du canvas réellement initialisé : le canvas vierge reste en 300×150.
-    onProgress("Analyse du MP4 local (démultiplexage et décodage WebMotion)…");
-    await videoLayer.wmReady;
-    const liveVideoCanvas = videoLayer.wmLiveCanvas();
+    // Ne pas attendre wmReady : WebMotion tente ici son propre démultiplexage
+    // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
+    // On fournit directement au calque un canvas alimenté par le décodeur natif.
+    onProgress("Préparation du décodeur vidéo natif…");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const liveVideoCanvas = document.createElement("canvas");
+    liveVideoCanvas.width = Math.round(WIDTH * dpr);
+    liveVideoCanvas.height = Math.round(HEIGHT * dpr);
+    liveVideoCanvas.style.width = WIDTH + "px";
+    liveVideoCanvas.style.height = HEIGHT + "px";
+    videoLayer.wmLiveCanvas = () => liveVideoCanvas;
 
-    // Correctif ciblé : conserver <w-video> comme calque WebMotion (y compris
-    // sa piste audio), mais alimenter son canvas avec le décodeur MP4 natif
-    // du navigateur. Le décodeur WebCodecs interne de WebMotion reste bloqué
-    // sur la première image sur certains MP4 pourtant lisibles nativement.
+    // Le MP4 local reste intact : Safari décode les images, WebMotion compose
+    // le calque de décoration. On évite ainsi son démultiplexage interne bloquant.
     nativeFrameVideo = document.createElement("video");
     nativeFrameVideo.muted = true;
     nativeFrameVideo.playsInline = true;
@@ -347,7 +350,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     const nativeFrameDuration = nativeFrameVideo.duration;
     let nativeFramePending = Promise.resolve();
     let nativeFrameRequest = 0;
-    const originalApplyFrame = videoLayer.wmApplyFrame.bind(videoLayer);
     videoLayer.wmApplyFrame = (ctx) => {
       const localFrame = Math.max(0, ctx.frame);
       const targetTime = Math.min(localFrame / ctx.fps, Math.max(0, nativeFrameDuration - 0.001));
@@ -387,17 +389,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     videoLayer.wmAwaitFrame = () => nativeFramePending;
     videoLayer.wmLiveCanvas = () => liveVideoCanvas;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const expectedCanvasWidth = Math.round(WIDTH * dpr);
     const expectedCanvasHeight = Math.round(HEIGHT * dpr);
-    if (!liveVideoCanvas ||
-        liveVideoCanvas.width !== expectedCanvasWidth ||
+    if (liveVideoCanvas.width !== expectedCanvasWidth ||
         liveVideoCanvas.height !== expectedCanvasHeight) {
-      throw new Error(
-        "WebMotion n'a pas initialisé son décodeur MP4 (canvas vidéo non dimensionné). " +
-        "Le module vidéo doit charger MP4Box pour démultiplexer le fichier. " +
-        "Vérifie le chargement du module vidéo et la compatibilité du MP4."
-      );
+      throw new Error("Impossible de préparer le canvas vidéo natif.");
     }
 
     // Le seek déclenche le décodage frame-exact de WebMotion. On attend la
