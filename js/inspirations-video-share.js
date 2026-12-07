@@ -193,6 +193,28 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
   let originalMediaStyle = null;
   let transparentLayers = [];
   let hiddenMediaNodes = [];
+  let screenWakeLock = null;
+  let wakeLockRequestPending = false;
+  const requestScreenWakeLock = async () => {
+    if (!("wakeLock" in navigator) || document.visibilityState !== "visible" ||
+        screenWakeLock || wakeLockRequestPending) return;
+    wakeLockRequestPending = true;
+    try {
+      screenWakeLock = await navigator.wakeLock.request("screen");
+      screenWakeLock.addEventListener("release", () => { screenWakeLock = null; });
+    } catch (error) {
+      console.warn("[Inspirations vidéo] Verrouillage écran indisponible :", error);
+    } finally {
+      wakeLockRequestPending = false;
+    }
+  };
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") requestScreenWakeLock();
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  // Demander le maintien de l'écran allumé immédiatement, pendant le
+  // décodage image par image comme pendant l'encodage.
+  requestScreenWakeLock();
 
   try {
     let videoSource = mediaUrl;
@@ -490,6 +512,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     }
     return blob;
   } finally {
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    if (screenWakeLock) {
+      try { await screenWakeLock.release(); } catch (_) {}
+      screenWakeLock = null;
+    }
     nativeFrameVideo?.pause();
     if (nativeFrameVideo) {
       nativeFrameVideo.removeAttribute("src");
