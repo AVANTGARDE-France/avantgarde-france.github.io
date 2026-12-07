@@ -164,7 +164,7 @@ function compareCanvasSamples(first, second) {
   };
 }
 
-async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress }) {
+async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress, onEncodeProgress = () => {} }) {
   // Utiliser l'export officiel du module elements de WebMotion.
   // Il installe StageLayerPlanner : les <w-video> sont capturés comme calques
   // vivants via wmLiveCanvas(), après wmAwaitFrame(), et non comme DOM statique.
@@ -177,6 +177,7 @@ async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress
     onProgress: ({ frame, total }) => {
       const percent = total ? Math.min(100, Math.round(frame / total * 100)) : 0;
       onProgress("Création du MP4 " + percent + " %…");
+      onEncodeProgress({ frame, total, percent });
     }
   });
 }
@@ -221,6 +222,9 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     throw new Error("L'export MP4 nécessite un navigateur Chromium récent (WebCodecs), comme Edge ou Chrome.");
   }
 
+  const profile = { startedAt: performance.now(), marks: {}, seekCount: 0, seekWaitMs: 0, encodeFrames: 0 };
+  const mark = (name) => { profile.marks[name] = Math.round(performance.now() - profile.startedAt); };
+  const elapsed = () => ((performance.now() - profile.startedAt) / 1000).toFixed(1) + " s";
   let videoObjectUrl = null;
   let audioObjectUrl = null;
   let composition = null;
@@ -274,8 +278,10 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
 
     onProgress("Analyse de la vidéo récupérée…");
     const metadata = await waitForMetadata(videoSource);
+    mark("metadata");
     onProgress("Vérification de la lecture native du MP4…");
     const nativeProbe = await probeNativePlayback(videoSource);
+    mark("nativeProbe");
     console.info("[Inspirations vidéo] Lecture native MP4 validée :", nativeProbe);
     const durationFrames = Math.max(1, Math.ceil(metadata.duration * FPS));
 
@@ -284,6 +290,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       import(WEBMOTION + "/elements?bundle&deps=mp4box@2.4.1"),
       import(WEBMOTION + "/video?bundle&deps=mp4box@2.4.1")
     ]);
+    mark("webmotionImports");
 
     const rect = source.getBoundingClientRect();
     if (!rect.width || !rect.height) throw new Error("Le recto agrandi de la carte est introuvable.");
@@ -378,6 +385,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     document.body.appendChild(composition);
 
     await composition.ready;
+    mark("compositionReady");
     if (document.fonts?.load) await document.fonts.load('12px "Aldrich"', "vant-gard");
     if (document.fonts?.ready) await document.fonts.ready;
 
@@ -419,14 +427,18 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       });
     }
     const nativeFrameDuration = nativeFrameVideo.duration;
+    mark("nativeDecoderReady");
     let nativeFramePending = Promise.resolve();
     let nativeFrameRequest = 0;
     videoLayer.wmApplyFrame = (ctx) => {
       const localFrame = Math.max(0, ctx.frame);
       const targetTime = Math.min(localFrame / ctx.fps, Math.max(0, nativeFrameDuration - 0.001));
       const requestId = ++nativeFrameRequest;
+      const seekStartedAt = performance.now();
+      profile.seekCount++;
       nativeFramePending = new Promise((resolve, reject) => {
         const draw = () => {
+          profile.seekWaitMs += performance.now() - seekStartedAt;
           if (requestId !== nativeFrameRequest) return resolve();
           try {
             const context = liveVideoCanvas.getContext("2d");
@@ -554,10 +566,34 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     onProgress("Encodage MP4 : démarrage…");
     const blob = await exportVideoAwaitingDecodedFrames({
       compositionElement: composition,
-      onProgress
+      onProgress,
+      onEncodeProgress: ({ frame, percent }) => {
+        profile.encodeFrames = frame;
+        if ([1, 25, 50, 75, 100].includes(percent)) console.info("[Avant-gardE MP4] Encodage " + percent + "% — " + elapsed());
+      }
+    });
+    mark("videoEncodingDone");
+    console.info("[Avant-gardE MP4] Profil décodage/encodage :", {
+      sourceDurationSeconds: metadata.duration,
+      elapsedSeconds: elapsed(),
+      stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, (v/1000).toFixed(1)])),
+      frameSeekCount: profile.seekCount,
+      cumulativeSeekWaitSeconds: (profile.seekWaitMs/1000).toFixed(1),
+      encodedFrames: profile.encodeFrames
     });
     if (!(blob instanceof Blob) || blob.size < 10000) throw new Error("WebMotion n'a pas produit de MP4 exploitable.");
-    if (sourceFile) return await attachOriginalAudio(blob, sourceFile, onProgress);
+    if (sourceFile) {
+      const audioStartedAt = performance.now();
+      const finalBlob = await attachOriginalAudio(blob, sourceFile, (message) => onProgress(message + " (" + elapsed() + " écoulées)"));
+      mark("audioMuxDone");
+      console.info("[Avant-gardE MP4] Réintégration audio :", {
+        audioMuxSeconds: ((performance.now() - audioStartedAt) / 1000).toFixed(1),
+        totalSeconds: elapsed(),
+        stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, (v/1000).toFixed(1)]))
+      });
+      return finalBlob;
+    }
+    console.info("[Avant-gardE MP4] Profil total :", { totalSeconds: elapsed(), stagesSeconds: profile.marks });
     return blob;
   } finally {
     document.removeEventListener("visibilitychange", handleVisibilityChange);
