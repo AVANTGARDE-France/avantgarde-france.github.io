@@ -586,7 +586,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       const audioStartedAt = performance.now();
       const finalBlob = await attachOriginalAudio(blob, sourceFile, (message) => onProgress(message + " (" + elapsed() + " écoulées)"));
       mark("audioMuxDone");
-      mark("audioMuxDone");
       const diagnostics = {
         sourceDurationSeconds: Number(metadata.duration.toFixed(2)),
         totalSeconds: Number(((performance.now() - profile.startedAt) / 1000).toFixed(1)),
