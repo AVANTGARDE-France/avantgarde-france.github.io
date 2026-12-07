@@ -174,6 +174,39 @@ async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress
   });
 }
 
+async function attachOriginalAudio(renderedVideoBlob, originalMp4Blob, onProgress = () => {}) {
+  onProgress("Réintégration de la piste audio originale…");
+  const media = await import("https://cdn.jsdelivr.net/npm/mediabunny/+esm");
+  const { Input, Output, Mp4OutputFormat, BufferTarget, Conversion, BlobSource, ALL_FORMATS } = media;
+  const renderedInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(renderedVideoBlob) });
+  const originalInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(originalMp4Blob) });
+  const originalAudioTrack = await originalInput.getPrimaryAudioTrack();
+  if (!originalAudioTrack) throw new Error("Aucune piste audio n'est présente dans le MP4 source. Vérifie que le ZIP GenDownload contient bien la vidéo avec son.");
+  const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
+  const [videoConversion, audioConversion] = await Promise.all([
+    Conversion.init({ input: renderedInput, output, audio: { discard: true }, tracks: "primary", composable: true }),
+    Conversion.init({ input: originalInput, output, video: { discard: true }, tracks: "primary", composable: true })
+  ]);
+  if (!videoConversion.isValid) throw new Error("Impossible de préparer la vidéo décorée pour le multiplexage MP4.");
+  if (!audioConversion.isValid || !audioConversion.utilizedTracks.some(track => track.isAudioTrack())) {
+    const reason = audioConversion.discardedTracks?.map(item => item.reason).join(", ");
+    throw new Error("La piste audio source ne peut pas être intégrée au MP4 final." + (reason ? " (" + reason + ")" : ""));
+  }
+  await output.start();
+  try {
+    await Promise.all([videoConversion.execute(), audioConversion.execute()]);
+    await output.finalize();
+  } catch (error) {
+    try { await videoConversion.cancel(); } catch (_) {}
+    try { await audioConversion.cancel(); } catch (_) {}
+    throw error;
+  }
+  const result = output.target.buffer;
+  if (!(result instanceof ArrayBuffer) || result.byteLength < 10000) throw new Error("Le MP4 final avec audio n'a pas été finalisé correctement.");
+  onProgress("Vidéo et son réunis dans le MP4 final.");
+  return new Blob([result], { type: "video/mp4" });
+}
+
 export async function generateVideoShare({ source, mediaUrl, sourceFile = null, onProgress = () => {} }) {
   if (!source || !mediaUrl) throw new Error("Carte ou URL source introuvable.");
   if (sourceFile && !(sourceFile instanceof File)) throw new Error("Fichier vidéo local invalide.");
@@ -187,6 +220,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
   let nativeFrameVideo = null;
   let originalParent = null;
   let originalNext = null;
+  let frontContainer = null;
   let originalStyle = null;
   let originalClass = null;
   let mediaWrap = null;
@@ -247,8 +281,12 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     const rect = source.getBoundingClientRect();
     if (!rect.width || !rect.height) throw new Error("Le recto agrandi de la carte est introuvable.");
 
-    originalParent = source.parentNode;
-    originalNext = source.nextSibling;
+    // Garder le véritable conteneur modal du recto autour de la carte.
+    // Les règles CSS de référence ciblent #projectModalFront .project-card.
+    frontContainer = source.closest("#projectModalFront") || source.parentElement;
+    if (!frontContainer) throw new Error("Le conteneur original du recto est introuvable.");
+    originalParent = frontContainer.parentNode;
+    originalNext = frontContainer.nextSibling;
     originalStyle = source.getAttribute("style");
     originalClass = source.getAttribute("class");
     mediaWrap = source.querySelector(".project-card-image-wrap");
@@ -286,8 +324,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     videoLayer.setAttribute("width", String(WIDTH));
     videoLayer.setAttribute("height", String(HEIGHT));
     videoLayer.setAttribute("fit", "cover");
-    if (audioSource) videoLayer.setAttribute("muted", "");
-    else videoLayer.setAttribute("volume", "1");
+    videoLayer.setAttribute("muted", "");
     composition.appendChild(videoLayer);
 
     if (audioSource) {
@@ -329,7 +366,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
         item.el.hidden = true;
       }
     }
-    overlay.appendChild(source);
+    overlay.appendChild(frontContainer);
     composition.appendChild(overlay);
     document.body.appendChild(composition);
 
@@ -507,9 +544,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       compositionElement: composition,
       onProgress
     });
-    if (!(blob instanceof Blob) || blob.size < 10000) {
-      throw new Error("WebMotion n'a pas produit de MP4 exploitable.");
-    }
+    if (!(blob instanceof Blob) || blob.size < 10000) throw new Error("WebMotion n'a pas produit de MP4 exploitable.");
+    if (sourceFile) return await attachOriginalAudio(blob, sourceFile, onProgress);
     return blob;
   } finally {
     document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -523,9 +559,9 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       nativeFrameVideo.load();
     }
     composition?.remove();
-    if (originalParent && source.parentNode !== originalParent) {
-      if (originalNext && originalNext.parentNode === originalParent) originalParent.insertBefore(source, originalNext);
-      else originalParent.appendChild(source);
+    if (originalParent && frontContainer && frontContainer.parentNode !== originalParent) {
+      if (originalNext && originalNext.parentNode === originalParent) originalParent.insertBefore(frontContainer, originalNext);
+      else originalParent.appendChild(frontContainer);
     }
     if (source) {
       if (originalStyle === null) source.removeAttribute("style");
