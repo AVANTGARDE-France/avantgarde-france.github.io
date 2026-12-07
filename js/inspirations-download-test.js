@@ -120,9 +120,16 @@
         try{detail=await response.text()}catch(_){}
         throw new Error("GenDownload ZIP HTTP "+response.status+(detail?" : "+detail.slice(0,200):""));
       }
-      const data=await response.json();
-      if(!data?.url)throw new Error(data?.error||data?.message||"GenDownload n’a pas fourni de lien ZIP.");
-      return {url:new URL(data.url,"https://gendownload.com").href};
+      const raw=await response.text();
+      let data;
+      try { data=JSON.parse(raw); }
+      catch (_) {
+        throw new Error("Réponse GenDownload ZIP illisible ("+raw.length+" caractères) : "+raw.slice(0,160));
+      }
+      if(!data?.url)throw new Error("GenDownload n’a pas fourni de lien ZIP : "+(data?.error||data?.message||raw.slice(0,160)));
+      const archiveUrl=new URL(data.url,"https://gendownload.com");
+      if(!/^https?:$/.test(archiveUrl.protocol))throw new Error("GenDownload a fourni un lien ZIP invalide.");
+      return {url:archiveUrl.href};
     }catch(error){
       if(error?.name==="AbortError")throw new Error("La préparation de l’archive dépasse 2 minutes.");
       if(error instanceof TypeError)throw new Error("Safari ne peut pas joindre GenDownload pour préparer l’archive (réseau ou CORS).");
