@@ -98,52 +98,27 @@
     return ext||fallback;
   }
 
-  async function extractTracks(videoUrl){
+  async function extractArchive(videoUrl){
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),120000);
     try{
-      let response;
-      try{
-        response=await fetch(EXTRACT_API,{
-          method:"POST",mode:"cors",credentials:"omit",
-          headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify({url:videoUrl}),
-          signal:controller.signal
-        });
-      }catch(fetchError){
-        if(fetchError?.name==="AbortError")throw fetchError;
-        if(fetchError instanceof TypeError)
-          throw new Error("Échec de la requête vers GenDownload : Safari signale un problème réseau, DNS, TLS ou CORS. Ce message concerne l’appel API, pas le téléchargement des pistes.");
-        throw fetchError;
-      }
+      const response=await fetch("https://gendownload.com/api/zip",{
+        method:"POST",mode:"cors",credentials:"omit",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({urls:[videoUrl],quality:"best"}),
+        signal:controller.signal
+      });
       if(!response.ok){
         let detail="";
         try{detail=await response.text()}catch(_){}
-        throw new Error("GenDownload a répondu HTTP "+response.status+(detail?" : "+detail.slice(0,240):""));
+        throw new Error("GenDownload ZIP HTTP "+response.status+(detail?" : "+detail.slice(0,200):""));
       }
-      let data;
-      try{data=await response.json()}
-      catch(_){throw new Error("GenDownload a répondu, mais sa réponse n’est pas un JSON lisible (HTTP "+response.status+").");}
-      if(!Array.isArray(data.formats))throw new Error(data?.error||data?.message||"Réponse GenDownload invalide.");
-      const videos=data.formats.filter(x=>x?.type==="video"&&String(x.ext||"").toLowerCase()==="mp4"&&x.url);
-      const audios=data.formats.filter(x=>x?.type==="audio"&&x.url);
-      if(!videos.length)throw new Error("GenDownload ne propose aucune piste vidéo MP4.");
-      if(!audios.length)throw new Error("GenDownload n’a fourni aucune piste audio séparée.");
-      const quality=x=>Number((String(x.label||"").match(/(\d{3,4})p?/i)||[])[1]||0);
-      const audioRank=x=>{
-        const ext=String(x.ext||"").toLowerCase();
-        const label=String(x.label||"").toLowerCase();
-        return ext==="m4a"?3:ext==="aac"?2:label.includes("m4a")?3:label.includes("aac")?2:1;
-      };
-      videos.sort((a,b)=>quality(b)-quality(a)||trackSizeBytes(b)-trackSizeBytes(a));
-      audios.sort((a,b)=>audioRank(b)-audioRank(a)||trackSizeBytes(b)-trackSizeBytes(a));
-      return {
-        video:{...videos[0],url:new URL(videos[0].url,"https://gendownload.com").href},
-        audio:{...audios[0],url:new URL(audios[0].url,"https://gendownload.com").href}
-      };
+      const data=await response.json();
+      if(!data?.url)throw new Error(data?.error||data?.message||"GenDownload n’a pas fourni de lien ZIP.");
+      return {url:new URL(data.url,"https://gendownload.com").href};
     }catch(error){
-      if(error?.name==="AbortError")
-        throw new Error("L’extraction dépasse 2 minutes. GenDownload n’a pas encore répondu ; aucune seconde extraction n’a été relancée.");
+      if(error?.name==="AbortError")throw new Error("La préparation de l’archive dépasse 2 minutes.");
+      if(error instanceof TypeError)throw new Error("Safari ne peut pas joindre GenDownload pour préparer l’archive (réseau ou CORS).");
       throw error;
     }finally{clearTimeout(timeout)}
   }
@@ -184,44 +159,37 @@
   function showFilePicker(){
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Les deux demandes de téléchargement ont été déclenchées. Vérifie que les deux fichiers sont bien terminés dans Téléchargements, puis sélectionne-les ici pour l'assemblage.";
-    const pickerLabel=document.createElement("label");
-    pickerLabel.textContent="Sélectionner les deux fichiers téléchargés";
-    pickerLabel.style.cssText="display:block;margin:12px 0 6px;font-weight:700";
+    intro.textContent="Sélectionne l’archive ZIP téléchargée. La page en extraira le MP4 pour appliquer les décorations Avant-gardE.";
     const input=document.createElement("input");
-    input.type="file";input.multiple=true;input.accept="video/*,audio/*,.mp4,.m4a,.webm,.mp3,.aac,.opus";
+    input.type="file";input.accept=".zip,application/zip";
     input.style.cssText="display:block;width:100%;padding:10px 0;color:inherit";
-    const assemble=document.createElement("button");
-    assemble.type="button";assemble.textContent="Assembler et décorer la vidéo";
-    assemble.disabled=true;
-    assemble.style.cssText="margin-top:10px;padding:12px 16px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
-    const selection=document.createElement("p");
-    selection.style.cssText="font-size:12px;opacity:.85";
-    let chosen=[];
-    input.addEventListener("change",()=>{
-      chosen=Array.from(input.files||[]);
-      assemble.disabled=chosen.length!==2;
-      selection.textContent=chosen.length===2
-        ?"2 fichiers sélectionnés. Vérifie qu'il s'agit bien de la vidéo et de l'audio."
-        :chosen.length+" fichier(s) sélectionné(s) — sélectionne exactement les deux pistes.";
-    });
-    assemble.addEventListener("click",async()=>{
-      if(chosen.length!==2)return;
-      assemble.disabled=true;input.disabled=true;
+    const extract=document.createElement("button");
+    extract.type="button";extract.textContent="Extraire le MP4 et décorer";
+    extract.disabled=true;
+    extract.style.cssText="margin-top:10px;padding:12px 16px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+    let selected=null;
+    input.addEventListener("change",()=>{selected=input.files?.[0]||null;extract.disabled=!selected});
+    extract.addEventListener("click",async()=>{
+      if(!selected)return;
+      input.disabled=true;extract.disabled=true;
       try{
-        showStatus("Assemblage local des pistes en MP4…");
-        const muxed=await muxSelectedFiles(chosen);
+        showStatus("Ouverture de l’archive ZIP…");
+        const JSZip=(await import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")).default;
+        const zip=await JSZip.loadAsync(selected);
+        const entries=Object.values(zip.files).filter(x=>!x.dir&&/\.mp4$/i.test(x.name));
+        if(!entries.length)throw new Error("Aucun fichier MP4 trouvé dans l’archive.");
+        const mp4=await entries[0].async("blob");
+        if(!mp4.size)throw new Error("Le MP4 extrait est vide.");
         showStatus("Ajout des décorations HTML de la carte…");
-        const finalBlob=await decorateMp4(muxed);
+        const finalBlob=await decorateMp4(mp4);
         showFinalFile(finalBlob);
       }catch(error){
-        console.error("[Avant-gardE mobile export]",error);
-        showStatus(error?.message||"Impossible de finaliser la vidéo.");
-        assemble.disabled=false;input.disabled=false;
+        console.error("[Avant-gardE ZIP export]",error);
+        showStatus(error?.message||"Impossible d’extraire le MP4 de l’archive.");
+        input.disabled=false;extract.disabled=false;
       }
     });
-    statusNode.append(intro,pickerLabel,input,selection,assemble);
-    statusNode.classList.add("visible");
+    statusNode.append(intro,input,extract);statusNode.classList.add("visible");
   }
 
   async function decorateMp4(muxedBlob){
@@ -244,35 +212,24 @@
     }
   }
 
-  function showTrackDownloads(tracks){
+  function showArchiveDownload(archive){
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Télécharge chaque piste en touchant directement son lien. Ce sont les liens GenDownload d’origine : Safari reçoit directement le flux, sans copie intermédiaire ni renommage.";
-    const links=document.createElement("div");
-    links.style.cssText="display:flex;flex-direction:column;gap:10px;margin:12px 0";
-    const makeLink=(track,label)=>{
-      const link=document.createElement("a");
-      link.href=track.url;
-      link.textContent="Télécharger la piste "+label;
-      link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
-      link.addEventListener("click",()=>{
-        link.textContent="Demande de téléchargement "+label+" transmise à Safari";
-      },{once:true});
-      links.appendChild(link);
-    };
-    makeLink(tracks.video,"vidéo");
-    makeLink(tracks.audio,"audio");
+    intro.textContent="Une seule archive contient la vidéo avec son. Touche le lien pour la télécharger directement dans Safari, sans onglet supplémentaire ni piste audio séparée.";
+    const link=document.createElement("a");
+    link.href=archive.url;
+    link.textContent="Télécharger l’archive vidéo";
+    link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
+    link.addEventListener("click",()=>{link.textContent="Demande de téléchargement transmise à Safari";},{once:true});
     const hint=document.createElement("p");
     hint.style.cssText="font-size:13px;line-height:1.45";
-    hint.textContent="Sur iPhone, touche d'abord la vidéo, puis reviens ici et touche l'audio. Attends que les deux fichiers soient terminés dans Téléchargements avant de les sélectionner ci-dessous.";
-    const pickerButton=document.createElement("button");
-    pickerButton.type="button";
-    pickerButton.textContent="Sélectionner les deux fichiers";
-    pickerButton.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
-    pickerButton.addEventListener("click",showFilePicker,{once:true});
-    statusNode.append(intro,links,hint,pickerButton);
-    statusNode.classList.add("visible");
+    hint.textContent="Une fois le ZIP entièrement téléchargé et finalisé dans Fichiers, sélectionne-le ci-dessous.";
+    const picker=document.createElement("button");
+    picker.type="button";picker.textContent="Sélectionner l’archive ZIP";
+    picker.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
+    picker.addEventListener("click",showFilePicker,{once:true});
+    statusNode.append(intro,link,hint,picker);statusNode.classList.add("visible");
   }
 
   async function muxSelectedFiles(files){
@@ -335,12 +292,12 @@
     const label=button.textContent||"Extraire les pistes";
     button.disabled=true;
     try{
-      button.textContent="Extraction…";
-      countdown("Extraction",15,"Extraction : le délai est dépassé, GenDownload travaille toujours…");
-      const tracks=await extractTracks(videoUrl);
+      button.textContent="Préparation…";
+      countdown("Préparation de l’archive",15,"GenDownload prépare toujours l’archive…");
+      const archive=await extractArchive(videoUrl);
       button.textContent="Téléchargement…";
-      await showTrackDownloads(tracks);
-      button.textContent="Choisir les fichiers";
+      showArchiveDownload(archive);
+      button.textContent="Choisir l’archive ZIP";
     }catch(error){
       console.error("[Avant-gardE mobile extraction]",error);
       showStatus(error?.message||"Échec de l’extraction.");
