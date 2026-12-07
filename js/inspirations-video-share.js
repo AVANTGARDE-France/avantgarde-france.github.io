@@ -215,7 +215,7 @@ async function attachOriginalAudio(renderedVideoBlob, originalMp4Blob, onProgres
   return new Blob([result], { type: "video/mp4" });
 }
 
-export async function generateVideoShare({ source, mediaUrl, sourceFile = null, onProgress = () => {} }) {
+export async function generateVideoShare({ source, mediaUrl, sourceFile = null, onProgress = () => {}, onDiagnostics = () => {} }) {
   if (!source || !mediaUrl) throw new Error("Carte ou URL source introuvable.");
   if (sourceFile && !(sourceFile instanceof File)) throw new Error("Fichier vidéo local invalide.");
   if (!("VideoEncoder" in window) || !("OffscreenCanvas" in window)) {
@@ -586,14 +586,29 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       const audioStartedAt = performance.now();
       const finalBlob = await attachOriginalAudio(blob, sourceFile, (message) => onProgress(message + " (" + elapsed() + " écoulées)"));
       mark("audioMuxDone");
-      console.info("[Avant-gardE MP4] Réintégration audio :", {
-        audioMuxSeconds: ((performance.now() - audioStartedAt) / 1000).toFixed(1),
-        totalSeconds: elapsed(),
-        stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, (v/1000).toFixed(1)]))
-      });
+      mark("audioMuxDone");
+      const diagnostics = {
+        sourceDurationSeconds: Number(metadata.duration.toFixed(2)),
+        totalSeconds: Number(((performance.now() - profile.startedAt) / 1000).toFixed(1)),
+        stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, Number((v/1000).toFixed(1))])),
+        frameSeekCount: profile.seekCount,
+        cumulativeSeekWaitSeconds: Number((profile.seekWaitMs/1000).toFixed(1)),
+        encodedFrames: profile.encodeFrames,
+        audioMuxSeconds: Number(((performance.now() - audioStartedAt) / 1000).toFixed(1))
+      };
+      onDiagnostics(diagnostics);
       return finalBlob;
     }
-    console.info("[Avant-gardE MP4] Profil total :", { totalSeconds: elapsed(), stagesSeconds: profile.marks });
+    const diagnostics = {
+      sourceDurationSeconds: Number(metadata.duration.toFixed(2)),
+      totalSeconds: Number(((performance.now() - profile.startedAt) / 1000).toFixed(1)),
+      stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, Number((v/1000).toFixed(1))])),
+      frameSeekCount: profile.seekCount,
+      cumulativeSeekWaitSeconds: Number((profile.seekWaitMs/1000).toFixed(1)),
+      encodedFrames: profile.encodeFrames,
+      audioMuxSeconds: 0
+    };
+    onDiagnostics(diagnostics);
     return blob;
   } finally {
     document.removeEventListener("visibilitychange", handleVisibilityChange);
