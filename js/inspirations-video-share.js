@@ -385,9 +385,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
     // On fournit directement au calque un canvas alimenté par le décodeur natif.
     onProgress("Préparation du décodeur vidéo natif…");
-    // La composition finale est en 1080×1350 : un canvas 2× quadruple les pixels à traiter sans augmenter la résolution MP4.
-    // Premier essai d’optimisation : travailler à la résolution native de sortie.
-    const dpr = 1; // Résolution native de sortie ; optimisation 1 conservée pour comparaison.
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const liveVideoCanvas = document.createElement("canvas");
     liveVideoCanvas.width = Math.round(WIDTH * dpr);
     liveVideoCanvas.height = Math.round(HEIGHT * dpr);
@@ -417,82 +415,70 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       });
     }
     const nativeFrameDuration = nativeFrameVideo.duration;
-    // Optimisation 2 : pendant l'export, laisser le décodeur lire la vidéo
-    // en continu au lieu de déclencher un seek indépendant pour chaque image.
-    // Les rares retours en arrière (diagnostic puis remise à zéro) restent gérés.
-    const liveVideoContext = liveVideoCanvas.getContext("2d");
-    if (!liveVideoContext) throw new Error("Canvas du calque vidéo inaccessible.");
-    const sourceWidth = nativeFrameVideo.videoWidth;
-    const sourceHeight = nativeFrameVideo.videoHeight;
-    const videoScale = Math.min(liveVideoCanvas.width / sourceWidth, liveVideoCanvas.height / sourceHeight);
-    const videoDrawWidth = sourceWidth * videoScale;
-    const videoDrawHeight = sourceHeight * videoScale;
-    const videoDrawX = (liveVideoCanvas.width - videoDrawWidth) / 2;
-    const videoDrawY = (liveVideoCanvas.height - videoDrawHeight) / 2;
     let nativeFramePending = Promise.resolve();
     let nativeFrameRequest = 0;
-    const frameTolerance = Math.max(0.5 / FPS, 0.012);
-    const waitForVideoTime = async (targetTime) => {
-      if (targetTime < nativeFrameVideo.currentTime - frameTolerance) {
-        nativeFrameVideo.pause();
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => {
-            cleanup();
-            reject(new Error("Retour au début de la vidéo bloqué."));
-          }, 12000);
-          const cleanup = () => {
-            clearTimeout(timer);
-            nativeFrameVideo.removeEventListener("seeked", onSeeked);
-            nativeFrameVideo.removeEventListener("error", onError);
-          };
-          const onSeeked = () => { cleanup(); resolve(); };
-          const onError = () => { cleanup(); reject(new Error("Impossible de repositionner la vidéo.")); };
-          nativeFrameVideo.addEventListener("seeked", onSeeked, { once: true });
-          nativeFrameVideo.addEventListener("error", onError, { once: true });
-          nativeFrameVideo.currentTime = targetTime;
-        });
-      }
-      if (nativeFrameVideo.currentTime >= targetTime - frameTolerance &&
-          nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-          !nativeFrameVideo.seeking) return;
-      if (typeof nativeFrameVideo.requestVideoFrameCallback === "function") {
-        if (nativeFrameVideo.paused) await nativeFrameVideo.play();
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => {
-            nativeFrameVideo.cancelVideoFrameCallback?.(callbackId);
-            reject(new Error("Lecture continue bloquée à " + targetTime.toFixed(3) + " s."));
-          }, 12000);
-          let callbackId = 0;
-          const onFrame = (_now, metadata) => {
-            if (metadata.mediaTime + frameTolerance >= targetTime) {
-              clearTimeout(timer);
-              resolve();
-            } else {
-              callbackId = nativeFrameVideo.requestVideoFrameCallback(onFrame);
-            }
-          };
-          callbackId = nativeFrameVideo.requestVideoFrameCallback(onFrame);
-        });
-      } else {
-        if (nativeFrameVideo.paused) await nativeFrameVideo.play();
-        const deadline = performance.now() + 12000;
-        while (nativeFrameVideo.currentTime + frameTolerance < targetTime && performance.now() < deadline) {
-          await new Promise(resolve => setTimeout(resolve, 12));
-        }
-        if (nativeFrameVideo.currentTime + frameTolerance < targetTime) {
-          throw new Error("Lecture continue bloquée à " + targetTime.toFixed(3) + " s.");
-        }
-      }
-    };
     videoLayer.wmApplyFrame = (ctx) => {
-      const targetTime = Math.min(Math.max(0, ctx.frame) / ctx.fps, Math.max(0, nativeFrameDuration - 0.001));
+      const localFrame = Math.max(0, ctx.frame);
+      const targetTime = Math.min(localFrame / ctx.fps, Math.max(0, nativeFrameDuration - 0.001));
       const requestId = ++nativeFrameRequest;
-      nativeFramePending = (async () => {
-        await waitForVideoTime(targetTime);
-        if (requestId !== nativeFrameRequest) return;
-        liveVideoContext.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
-        liveVideoContext.drawImage(nativeFrameVideo, videoDrawX, videoDrawY, videoDrawWidth, videoDrawHeight);
-      })();
+      nativeFramePending = new Promise((resolve, reject) => {
+        const draw = () => {
+          if (requestId !== nativeFrameRequest) return resolve();
+          try {
+            const context = liveVideoCanvas.getContext("2d");
+            if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
+            context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
+            const sw = nativeFrameVideo.videoWidth, sh = nativeFrameVideo.videoHeight;
+            const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
+            const dw = sw * scale, dh = sh * scale;
+            context.drawImage(nativeFrameVideo, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
+            resolve();
+          } catch (error) { reject(error); }
+        };
+        // Les MP4 ont souvent une base de temps différente des 30 fps de sortie.
+        // Un seek très proche de l'image courante peut être arrondi par Safari
+        // et ne produire aucun événement seeked.
+        const frameTolerance = Math.max(0.5 / FPS, 0.012);
+        if (Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance &&
+            nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+            !nativeFrameVideo.seeking) {
+          draw();
+          return;
+        }
+        const onSeeked = () => { cleanup(); draw(); };
+        const onError = () => {
+          cleanup();
+          reject(new Error("Échec du décodage natif à " + targetTime.toFixed(3) +
+            " s (readyState " + nativeFrameVideo.readyState +
+            ", currentTime " + nativeFrameVideo.currentTime.toFixed(3) + " s)."));
+        };
+        const timer = setTimeout(() => {
+          // Certains Safari omettent seeked lorsque la cible est arrondie
+          // à la même image de la timebase du MP4.
+          const closeEnough = Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance;
+          if (closeEnough &&
+              nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+              !nativeFrameVideo.seeking) {
+            cleanup();
+            draw();
+            return;
+          }
+          cleanup();
+          reject(new Error("Décodage bloqué à " + targetTime.toFixed(3) +
+            " s (position réelle " + nativeFrameVideo.currentTime.toFixed(3) +
+            " s, readyState " + nativeFrameVideo.readyState +
+            ", seeking " + nativeFrameVideo.seeking +
+            ", networkState " + nativeFrameVideo.networkState + ")."));
+        }, 12000);
+        const cleanup = () => {
+          clearTimeout(timer);
+          nativeFrameVideo.removeEventListener("seeked", onSeeked);
+          nativeFrameVideo.removeEventListener("error", onError);
+        };
+        nativeFrameVideo.addEventListener("seeked", onSeeked, { once: true });
+        nativeFrameVideo.addEventListener("error", onError, { once: true });
+        nativeFrameVideo.currentTime = targetTime;
+      });
       nativeFramePending.catch(() => {});
     };
     videoLayer.wmAwaitFrame = () => nativeFramePending;
