@@ -385,7 +385,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
     // On fournit directement au calque un canvas alimenté par le décodeur natif.
     onProgress("Préparation du décodeur vidéo natif…");
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // OPTIMISATION OPT03 : canvas à la résolution de sortie (1080×1350).
+    // Évite de traiter jusqu'à 4× plus de pixels sur les écrans Retina.
+    // Le cadrage reste "contain" : aucune partie de la vidéo n'est coupée.
+    // Le backup stable reste disponible sur backup/video-share-stable-20261207.
+    const dpr = 1;
     const liveVideoCanvas = document.createElement("canvas");
     liveVideoCanvas.width = Math.round(WIDTH * dpr);
     liveVideoCanvas.height = Math.round(HEIGHT * dpr);
