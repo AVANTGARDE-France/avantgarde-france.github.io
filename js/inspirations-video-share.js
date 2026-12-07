@@ -281,12 +281,12 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     const rect = source.getBoundingClientRect();
     if (!rect.width || !rect.height) throw new Error("Le recto agrandi de la carte est introuvable.");
 
-    // Garder le véritable conteneur modal du recto autour de la carte.
-    // Les règles CSS de référence ciblent #projectModalFront .project-card.
-    frontContainer = source.closest("#projectModalFront") || source.parentElement;
-    if (!frontContainer) throw new Error("Le conteneur original du recto est introuvable.");
-    originalParent = frontContainer.parentNode;
-    originalNext = frontContainer.nextSibling;
+    // Revenir au déplacement du seul élément carte : déplacer tout le visage
+    // modal perturbe l'initialisation du moteur d'export WebMotion sur Safari.
+    // Le même nœud carte reste utilisé (aucun clone ni doublon graphique).
+    frontContainer = source;
+    originalParent = source.parentNode;
+    originalNext = source.nextSibling;
     originalStyle = source.getAttribute("style");
     originalClass = source.getAttribute("class");
     mediaWrap = source.querySelector(".project-card-image-wrap");
@@ -366,7 +366,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
         item.el.hidden = true;
       }
     }
-    overlay.appendChild(frontContainer);
+    overlay.appendChild(source);
     composition.appendChild(overlay);
     document.body.appendChild(composition);
 
@@ -559,9 +559,9 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       nativeFrameVideo.load();
     }
     composition?.remove();
-    if (originalParent && frontContainer && frontContainer.parentNode !== originalParent) {
-      if (originalNext && originalNext.parentNode === originalParent) originalParent.insertBefore(frontContainer, originalNext);
-      else originalParent.appendChild(frontContainer);
+    if (originalParent && source.parentNode !== originalParent) {
+      if (originalNext && originalNext.parentNode === originalParent) originalParent.insertBefore(source, originalNext);
+      else originalParent.appendChild(source);
     }
     if (source) {
       if (originalStyle === null) source.removeAttribute("style");
