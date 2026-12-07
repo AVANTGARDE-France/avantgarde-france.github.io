@@ -1,3 +1,10 @@
+/* MEMO PROJET — NE PAS SUPPRIMER LORS DES ÉVOLUTIONS :
+   Une sauvegarde complète du fonctionnement stable existe sur la branche
+   GitHub "backup/video-share-stable-20261207".
+   Cette sauvegarde est un filet de sécurité pendant les optimisations.
+   Quand tous les tests seront validés, supprimer cette branche de backup
+   (et uniquement à la demande explicite de l'utilisateur).
+*/
 /* ==========================================================================
    AVANT-GARDE — INSPIRATIONS VIDEO SHARE
    Module autonome de test : MP4 direct OU YouTube via GenDownload.
@@ -378,7 +385,9 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
     // On fournit directement au calque un canvas alimenté par le décodeur natif.
     onProgress("Préparation du décodeur vidéo natif…");
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // La composition finale est en 1080×1350 : un canvas 2× quadruple les pixels à traiter sans augmenter la résolution MP4.
+    // Premier essai d’optimisation : travailler à la résolution native de sortie.
+    const dpr = 1;
     const liveVideoCanvas = document.createElement("canvas");
     liveVideoCanvas.width = Math.round(WIDTH * dpr);
     liveVideoCanvas.height = Math.round(HEIGHT * dpr);
