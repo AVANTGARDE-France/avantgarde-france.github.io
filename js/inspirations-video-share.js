@@ -368,13 +368,41 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
             resolve();
           } catch (error) { reject(error); }
         };
-        if (Math.abs(nativeFrameVideo.currentTime - targetTime) < 0.0005 && nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        // Les MP4 ont souvent une base de temps différente des 30 fps de sortie.
+        // Un seek très proche de l'image courante peut être arrondi par Safari
+        // et ne produire aucun événement seeked.
+        const frameTolerance = Math.max(0.5 / FPS, 0.012);
+        if (Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance &&
+            nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+            !nativeFrameVideo.seeking) {
           draw();
           return;
         }
         const onSeeked = () => { cleanup(); draw(); };
-        const onError = () => { cleanup(); reject(new Error("Échec du décodage natif à " + targetTime.toFixed(3) + " s.")); };
-        const timer = setTimeout(() => { cleanup(); reject(new Error("Délai dépassé pendant le décodage de l'image à " + targetTime.toFixed(3) + " s.")); }, 10000);
+        const onError = () => {
+          cleanup();
+          reject(new Error("Échec du décodage natif à " + targetTime.toFixed(3) +
+            " s (readyState " + nativeFrameVideo.readyState +
+            ", currentTime " + nativeFrameVideo.currentTime.toFixed(3) + " s)."));
+        };
+        const timer = setTimeout(() => {
+          // Certains Safari omettent seeked lorsque la cible est arrondie
+          // à la même image de la timebase du MP4.
+          const closeEnough = Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance;
+          if (closeEnough &&
+              nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+              !nativeFrameVideo.seeking) {
+            cleanup();
+            draw();
+            return;
+          }
+          cleanup();
+          reject(new Error("Décodage bloqué à " + targetTime.toFixed(3) +
+            " s (position réelle " + nativeFrameVideo.currentTime.toFixed(3) +
+            " s, readyState " + nativeFrameVideo.readyState +
+            ", seeking " + nativeFrameVideo.seeking +
+            ", networkState " + nativeFrameVideo.networkState + ")."));
+        }, 12000);
         const cleanup = () => {
           clearTimeout(timer);
           nativeFrameVideo.removeEventListener("seeked", onSeeked);
