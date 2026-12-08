@@ -425,19 +425,12 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     if (!sequentialTrack) throw new Error("Aucune piste vidéo exploitable dans le MP4 local.");
     if (!(await sequentialTrack.canDecode())) throw new Error("Mediabunny ne peut pas décoder cette piste vidéo.");
     const sequentialSink = new VideoSampleSink(sequentialTrack);
-    // Le premier échantillon vidéo peut avoir un timestamp différent de 0.
-    // Demander 0 renvoie null si la piste commence légèrement après 0.
-    // On ancre donc la timeline de sortie sur le timestamp réel de la première image.
-    const sequentialFirstTimestamp = await sequentialTrack.getFirstTimestamp();
-    if (!Number.isFinite(sequentialFirstTimestamp)) {
-      throw new Error("Timestamp de la première image vidéo indisponible.");
-    }
-    const makeSequentialTimestampSequence = () => (function* () {
-      for (let frame = 0; frame < durationFrames; frame++) {
-        yield sequentialFirstTimestamp + Math.min(frame / FPS, Math.max(0, metadata.duration - 0.001));
-      }
-    })();
-    sequentialIterator = sequentialSink.samplesAtTimestamps(makeSequentialTimestampSequence());
+    // Décodage réellement séquentiel : samples() émet chaque image dans
+    // l'ordre de présentation et pré-décode les suivantes. Contrairement à
+    // samplesAtTimestamps(), il ne peut pas renvoyer null pour une demande
+    // située avant le premier timestamp de la piste.
+    const makeSequentialIterator = () => sequentialSink.samples();
+    sequentialIterator = makeSequentialIterator();
     mark("nativeDecoderReady");
     let nativeFramePending = Promise.resolve();
     let sequentialFrameCount = 0;
@@ -525,10 +518,10 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     }
     composition.renderFrameAt(0);
     await videoLayer.wmAwaitFrame();
-    // Les trois images de diagnostic ne doivent pas décaler le flux réel :
-    // on réinitialise l'itérateur avant le début de l'encodage.
+    // Les images de diagnostic ne doivent pas décaler le flux réel :
+    // on réinitialise l'itérateur séquentiel avant le début de l'encodage.
     await sequentialIterator.return();
-    sequentialIterator = sequentialSink.samplesAtTimestamps(makeSequentialTimestampSequence());
+    sequentialIterator = makeSequentialIterator();
     sequentialFrameCount = 0;
     sequentialDecodeWaitMs = 0;
     onProgress("Images animées vérifiées. Vérification de la composition…");
