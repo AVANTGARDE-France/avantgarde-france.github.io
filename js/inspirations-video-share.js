@@ -299,21 +299,12 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     mediaWrap = source.querySelector(".project-card-image-wrap");
     originalMediaStyle = mediaWrap?.getAttribute("style") ?? null;
 
-    // Le recto agrandi conserve son fond bleu opaque dans le DOM.
-    // Dans le rendu vidéo, ce fond recouvrait le calque MP4 placé dessous.
-    // On rend transparents uniquement les fonds des conteneurs de carte,
-    // sans supprimer les cadres, textes, pseudo-éléments ni décorations.
-    const cardRoot = source.querySelector(".project-card");
-    const surfaces = [cardRoot, ...source.querySelectorAll(".project-card-inner, .project-card-face, .project-card-front")]
-      .filter(Boolean);
-    transparentLayers = surfaces.map(el => ({
-      el,
-      style: el.getAttribute("style")
-    }));
-    for (const { el } of transparentLayers) {
-      el.style.setProperty("background", "transparent", "important");
-      el.style.setProperty("background-color", "transparent", "important");
-      el.style.setProperty("background-image", "none", "important");
+    // RÉFÉRENCE UNIQUE : #projectModalFront reste le DOM réel du recto agrandi.
+    // Aucun clone, aucune reconstruction des textes/cadres, aucune neutralisation
+    // des fonds de la carte. La vidéo sera placée uniquement sous la zone image.
+    const mediaRect = mediaWrap?.getBoundingClientRect();
+    if (!mediaRect || !mediaRect.width || !mediaRect.height) {
+      throw new Error("La zone image du recto agrandi est introuvable.");
     }
 
     onProgress("Préparation de la composition vidéo…");
@@ -349,6 +340,17 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     overlay.style.cssText = "display:block;width:1080px;height:1350px;overflow:hidden";
 
     const scale = Math.min(WIDTH / rect.width, HEIGHT / rect.height);
+    const cardOffsetX = (WIDTH - rect.width * scale) / 2;
+    const cardOffsetY = (HEIGHT - rect.height * scale) / 2;
+
+    // Le MP4 remplace seulement l'image de fond, dans les coordonnées exactes
+    // du recto agrandi. Tous les cadres, polices, textes et fonds restent ceux
+    // du DOM original, avec leurs styles CSS normaux.
+    videoLayer.setAttribute("x", String(cardOffsetX + (mediaRect.left - rect.left) * scale));
+    videoLayer.setAttribute("y", String(cardOffsetY + (mediaRect.top - rect.top) * scale));
+    videoLayer.setAttribute("width", String(mediaRect.width * scale));
+    videoLayer.setAttribute("height", String(mediaRect.height * scale));
+
     source.style.setProperty("position", "absolute", "important");
     source.style.setProperty("left", ((WIDTH - rect.width * scale) / 2) + "px", "important");
     source.style.setProperty("top", ((HEIGHT - rect.height * scale) / 2) + "px", "important");
@@ -360,8 +362,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     source.style.setProperty("transform-origin", "top left", "important");
     source.style.setProperty("margin", "0", "important");
 
-    // Garder le conteneur et ses dégradés décoratifs, mais masquer toute
-    // image/vidéo de prévisualisation qui pourrait recouvrir la vraie vidéo.
+    // Seule l'image de prévisualisation est masquée : le conteneur, ses styles
+    // calculés et ses pseudo-éléments décoratifs restent ceux du recto original.
     if (mediaWrap) {
       mediaWrap.style.setProperty("background", "transparent", "important");
       mediaWrap.style.setProperty("background-image", "none", "important");
