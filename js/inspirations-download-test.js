@@ -173,7 +173,7 @@
   function showFilePicker(){
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Sélectionne l’archive ZIP téléchargée. La page en extraira le MP4 pour appliquer les décorations Avant-gardE.";
+    intro.textContent="Sélectionne le ZIP téléchargé gendownload.zip puis télécharge. Attention : ne quitte pas la page, même pour lire un sms!";
     const input=document.createElement("input");
     input.type="file";input.accept=".zip,application/zip";
     input.style.cssText="display:block;width:100%;padding:10px 0;color:inherit";
@@ -210,7 +210,7 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-share.js?v=20261207-opt11");
+    const exporter=await import("./inspirations-video-share.js?v=20261207-opt12");
     if(typeof exporter.generateVideoShare!=="function")
       throw new Error("Le moteur de décoration HTML est indisponible.");
     if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
@@ -234,7 +234,7 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Une seule archive contient la vidéo avec son. Touche le lien pour la télécharger directement dans Safari, sans onglet supplémentaire ni piste audio séparée.";
+    intro.textContent="ETAPE 1";
     const link=document.createElement("a");
     link.href=archive.url;
     link.textContent="Télécharger l’archive vidéo";
@@ -242,7 +242,7 @@
     link.addEventListener("click",()=>{link.textContent="Demande de téléchargement transmise à Safari";},{once:true});
     const hint=document.createElement("p");
     hint.style.cssText="font-size:13px;line-height:1.45";
-    hint.textContent="Une fois le ZIP entièrement téléchargé et finalisé dans Fichiers, sélectionne-le ci-dessous.";
+    hint.textContent="ETAPE 2";
     const picker=document.createElement("button");
     picker.type="button";picker.textContent="Sélectionner l’archive ZIP";
     picker.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
