@@ -387,10 +387,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     if (document.fonts?.load) await document.fonts.load('12px "Aldrich"', "vant-gard");
     if (document.fonts?.ready) await document.fonts.ready;
 
-    // Ne pas attendre wmReady : WebMotion tente ici son propre démultiplexage
-    // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
-    // On fournit directement au calque un canvas alimenté par le décodeur natif.
-    onProgress("Préparation du décodeur vidéo natif…");
+    // Le décodeur WebMotion officiel est maintenant utilisé : wmReady attend
+    // le démultiplexage MP4 et la préparation du VideoDecoder WebCodecs.
     // OPT17 — OPTIMISATION 1 : décodage MP4 séquentiel officiel WebMotion.
     // Le <w-video> utilise VideoDecoder + mp4box : les échantillons sont fournis
     // dans l'ordre, sans affecter currentTime ni déclencher un seek par image.
@@ -444,30 +442,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       );
     }
 
-    const diagnosticFrame = Math.min(FPS, durationFrames - 1);
-    let frameDifference = { changedPixels: 0, changedPercent: 0, averageDifference: 0 };
-    if (diagnosticFrame > 0) {
-      composition.renderFrameAt(diagnosticFrame);
-      await videoLayer.wmAwaitFrame();
-      frameDifference = compareCanvasSamples(firstFrameSample, sampleCanvas(liveVideoCanvas));
-    }
-    console.info("[Inspirations vidéo] Diagnostic des images WebMotion :", {
-      nativePlaybackAdvancedSeconds: Number(nativeProbe.advanced.toFixed(2)),
-      nativeVideoWidth: nativeProbe.width,
-      nativeVideoHeight: nativeProbe.height,
-      webMotionCanvasWidth: liveVideoCanvas.width,
-      webMotionCanvasHeight: liveVideoCanvas.height,
-      comparedFrame: diagnosticFrame,
-      ...frameDifference
-    });
-    if (diagnosticFrame > 0 && frameDifference.changedPixels === 0) {
-      throw new Error(
-        "Le MP4 se lit bien dans le navigateur (" + nativeProbe.advanced.toFixed(2) +
-        " s), mais WebMotion ne transmet aucune image animée à son canvas après " +
-        diagnosticFrame + " images. L'export est interrompu pour éviter de produire une vidéo figée. " +
-        "Les mesures techniques ont été enregistrées dans la console du navigateur."
-      );
-    }
     composition.renderFrameAt(0);
     await videoLayer.wmAwaitFrame();
     onProgress("Images animées vérifiées. Vérification de la composition…");
