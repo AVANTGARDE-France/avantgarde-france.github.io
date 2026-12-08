@@ -309,8 +309,7 @@
       const rows=[
         ["Durée source",diagnostics.sourceDurationSeconds+" s"],
         ["Décodage / préparation",diagnostics.stagesSeconds.nativeDecoderReady??"n/d"],
-        ["Appels de rendu WebMotion",diagnostics.webMotionFrameRequests],
-        ["Attente cumulée du décodeur WebMotion",diagnostics.webMotionDecodeWaitSeconds+" s"],
+        ["Pixels modifiés entre les images 0 et 30",diagnostics.webMotionCanvasChangedPixels],
         ["Encodage vidéo",diagnostics.stagesSeconds.videoEncodingDone??"n/d"],
         ["Réintégration audio",diagnostics.audioMuxSeconds+" s"],
         ["Images encodées",diagnostics.encodedFrames]
