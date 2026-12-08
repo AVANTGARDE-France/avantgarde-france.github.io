@@ -13,7 +13,7 @@
    à télécharger.
    ========================================================================== */
 // OPT12 — cadence divisée par deux pour réduire de moitié les images à encoder.
-const FPS = 15;
+const FPS = 30;
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const WEBMOTION = "https://esm.sh/@superhq/webmotion@0.18.2";
