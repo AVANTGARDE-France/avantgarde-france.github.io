@@ -435,7 +435,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     let nativeFramePending = Promise.resolve();
     let sequentialFrameCount = 0;
     let sequentialDecodeWaitMs = 0;
-    let lastSequentialSample = null;
     videoLayer.wmApplyFrame = (ctx) => {
       nativeFramePending = (async () => {
         const waitStartedAt = performance.now();
@@ -519,6 +518,16 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     }
     composition.renderFrameAt(0);
     await videoLayer.wmAwaitFrame();
+    // Les trois images de diagnostic ne doivent pas décaler le flux réel :
+    // on réinitialise l'itérateur avant le début de l'encodage.
+    await sequentialIterator.return();
+    sequentialIterator = sequentialSink.samplesAtTimestamps((function* () {
+      for (let frame = 0; frame < durationFrames; frame++) {
+        yield Math.min(frame / FPS, Math.max(0, metadata.duration - 0.001));
+      }
+    })());
+    sequentialFrameCount = 0;
+    sequentialDecodeWaitMs = 0;
     onProgress("Images animées vérifiées. Vérification de la composition…");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
