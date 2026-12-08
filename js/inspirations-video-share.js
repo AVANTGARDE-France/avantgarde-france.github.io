@@ -385,7 +385,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
     // On fournit directement au calque un canvas alimenté par le décodeur natif.
     onProgress("Préparation du décodeur vidéo natif…");
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // OPT12 — Le canvas vidéo est déjà composé dans une sortie 1080x1350.
+    // Le suréchantillonnage DPR 2 créait un canvas 2160x2700 (4x plus de pixels)
+    // sans augmenter la résolution du MP4 final. Rester à 1 évite ce travail
+    // et cette mémoire inutiles, sans réduire la définition de sortie.
+    const dpr = 1;
     const liveVideoCanvas = document.createElement("canvas");
     liveVideoCanvas.width = Math.round(WIDTH * dpr);
     liveVideoCanvas.height = Math.round(HEIGHT * dpr);
