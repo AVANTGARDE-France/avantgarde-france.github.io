@@ -229,8 +229,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
   let audioObjectUrl = null;
   let composition = null;
   let nativeFrameVideo = null;
-  let sequentialIterator = null;
-  let sequentialInput = null;
   let originalParent = null;
   let originalNext = null;
   let frontContainer = null;
@@ -391,160 +389,46 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     if (document.fonts?.load) await document.fonts.load('12px "Aldrich"', "vant-gard");
     if (document.fonts?.ready) await document.fonts.ready;
 
-    // Ne pas attendre wmReady : WebMotion tente ici son propre démultiplexage
-    // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
-    // On fournit directement au calque un canvas alimenté par le décodeur natif.
-    onProgress("Préparation du décodeur vidéo natif…");
-    // OPTIMISATION OPT03 : canvas à la résolution de sortie (1080×1350).
-    // Évite de traiter jusqu'à 4× plus de pixels sur les écrans Retina.
-    // Le cadrage reste "contain" : aucune partie de la vidéo n'est coupée.
-    // Le backup stable reste disponible sur backup/video-share-stable-20261207.
-    const dpr = 1;
-    const liveVideoCanvas = document.createElement("canvas");
-    liveVideoCanvas.width = Math.round(WIDTH * dpr);
-    liveVideoCanvas.height = Math.round(HEIGHT * dpr);
-    liveVideoCanvas.style.width = WIDTH + "px";
-    liveVideoCanvas.style.height = HEIGHT + "px";
-    videoLayer.wmLiveCanvas = () => liveVideoCanvas;
-
-    // OPT06 — décodage séquentiel expérimental via Mediabunny VideoSampleSink.
-    // Le backup stable reste disponible sur backup/video-share-stable-20261207.
-    // Contrairement à l'ancien chemin, aucune affectation répétée de currentTime :
-    // VideoSampleSink pré-décode quelques images et samplesAtTimestamps traite
-    // les timestamps croissants en un seul flux de décodage.
-    if (!sourceFile) {
-      throw new Error("OPT06 séquentiel nécessite le MP4 local téléchargé. Le décodage distant reste désactivé pour ce test.");
-    }
-    const media = await import("https://cdn.jsdelivr.net/npm/mediabunny/+esm");
-    const { Input, BlobSource, ALL_FORMATS, VideoSampleSink } = media;
-    sequentialInput = new Input({
-      formats: ALL_FORMATS,
-      source: new BlobSource(sourceFile)
-    });
-    const sequentialTrack = await sequentialInput.getPrimaryVideoTrack();
-    if (!sequentialTrack) throw new Error("Aucune piste vidéo exploitable dans le MP4 local.");
-    if (!(await sequentialTrack.canDecode())) throw new Error("Mediabunny ne peut pas décoder cette piste vidéo.");
-    const sequentialSink = new VideoSampleSink(sequentialTrack);
-    // Décodage réellement séquentiel : samples() émet chaque image dans
-    // l'ordre de présentation et pré-décode les suivantes. Contrairement à
-    // samplesAtTimestamps(), il ne peut pas renvoyer null pour une demande
-    // située avant le premier timestamp de la piste.
-    const makeSequentialIterator = () => sequentialSink.samples();
-    sequentialIterator = makeSequentialIterator();
+    // OPT09 — utiliser le décodeur natif de WebMotion, qui est conçu pour
+    // le rendu frame-exact et le décodage séquentiel pendant l'export.
+    // Ne pas remplacer wmApplyFrame / wmAwaitFrame / wmLiveCanvas :
+    // ce sont les hooks officiels du composant <w-video>.
+    onProgress("Initialisation du décodeur séquentiel WebMotion…");
+    const originalApplyFrame = videoLayer.wmApplyFrame.bind(videoLayer);
+    const originalAwaitFrame = videoLayer.wmAwaitFrame.bind(videoLayer);
+    let webMotionFrameRequests = 0;
+    let webMotionDecodeWaitMs = 0;
+    videoLayer.wmApplyFrame = (frameContext) => {
+      webMotionFrameRequests++;
+      return originalApplyFrame(frameContext);
+    };
+    videoLayer.wmAwaitFrame = () => {
+      const waitStartedAt = performance.now();
+      return Promise.resolve(originalAwaitFrame()).finally(() => {
+        webMotionDecodeWaitMs += performance.now() - waitStartedAt;
+      });
+    };
+    await videoLayer.wmReady;
     mark("nativeDecoderReady");
-    let nativeFramePending = Promise.resolve();
-    let sequentialFrameCount = 0;
-    let sequentialDecodeWaitMs = 0;
-    videoLayer.wmApplyFrame = (ctx) => {
-      nativeFramePending = (async () => {
-        const waitStartedAt = performance.now();
-        const result = await sequentialIterator.next();
-        sequentialDecodeWaitMs += performance.now() - waitStartedAt;
-        if (result.done || !result.value) {
-          throw new Error("Le décodeur séquentiel n'a pas fourni l'image " + sequentialFrameCount + ".");
-        }
-        const sample = result.value;
-        try {
-          const context = liveVideoCanvas.getContext("2d");
-          if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
-          context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
-          const sw = sample.displayWidth || sample.codedWidth;
-          const sh = sample.displayHeight || sample.codedHeight;
-          const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
-          const dw = sw * scale, dh = sh * scale;
-          sample.draw(context, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
-          sequentialFrameCount++;
-        } finally {
-          sample.close();
-        }
-      })();
-      nativeFramePending.catch(() => {});
-    };
-    videoLayer.wmAwaitFrame = () => nativeFramePending;
-    videoLayer.wmLiveCanvas = () => liveVideoCanvas;
-
-    const expectedCanvasWidth = Math.round(WIDTH * dpr);
-    const expectedCanvasHeight = Math.round(HEIGHT * dpr);
-    if (liveVideoCanvas.width !== expectedCanvasWidth ||
-        liveVideoCanvas.height !== expectedCanvasHeight) {
-      throw new Error("Impossible de préparer le canvas vidéo natif.");
-    }
-
-    // Le seek déclenche le décodage frame-exact de WebMotion. On attend la
-    // promesse du calque après chaque navigation, sans comparer les pixels :
-    // deux images légitimement proches ou identiques ne doivent pas bloquer
-    // la génération d'une vidéo pourtant décodable.
-    // Pour le diagnostic, appeler directement le frame renderer : seek() passe
-    // par PlaybackController et peut ne pas peindre immédiatement une frame
-    // lorsque la composition est en pause. renderFrameAt() applique le FrameContext
-    // de façon synchrone, puis wmAwaitFrame() attend le décodage vidéo réel.
-    // Le décodeur est séquentiel : renderFrameAt(30) ne peut pas lui demander
-    // directement la frame 30, car WebMotion ne rejoue pas nécessairement les
-    // 30 frames intermédiaires lors d'un saut d'index. On valide donc le flux
-    // en consommant réellement les échantillons 0..90, dans l'ordre.
-    const drawSequentialSample = (sample) => {
-      const context = liveVideoCanvas.getContext("2d");
-      if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
-      context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
-      const sw = sample.displayWidth || sample.codedWidth;
-      const sh = sample.displayHeight || sample.codedHeight;
-      const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
-      const dw = sw * scale, dh = sh * scale;
-      sample.draw(context, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
-    };
-    const firstSequentialResult = await sequentialIterator.next();
-    if (firstSequentialResult.done || !firstSequentialResult.value) {
-      throw new Error("Le décodeur séquentiel n'a pas fourni l'image 0.");
-    }
-    const firstSequentialSample = firstSequentialResult.value;
-    const firstSequentialTimestamp = firstSequentialSample.timestamp;
-    drawSequentialSample(firstSequentialSample);
-    firstSequentialSample.close();
-    const firstFrameSample = sampleCanvas(liveVideoCanvas);
-    const diagnosticFrame = Math.min(90, durationFrames - 1);
-    let diagnosticTimestamp = firstSequentialTimestamp;
-    for (let frame = 1; frame <= diagnosticFrame; frame++) {
-      const result = await sequentialIterator.next();
-      if (result.done || !result.value) {
-        throw new Error("Le décodeur séquentiel s'est arrêté à l'image " + frame + ".");
-      }
-      const sample = result.value;
-      diagnosticTimestamp = sample.timestamp;
-      try {
-        drawSequentialSample(sample);
-      } finally {
-        sample.close();
-      }
-    }
-    const frameDifference = compareCanvasSamples(firstFrameSample, sampleCanvas(liveVideoCanvas));
-    console.info("[Inspirations vidéo] Diagnostic séquentiel Mediabunny :", {
+    onProgress("Décodeur WebMotion prêt. Vérification des premières images…");
+    await composition.renderFrameAt(0);
+    await videoLayer.wmAwaitFrame();
+    const firstWebMotionFrame = sampleCanvas(videoLayer.wmLiveCanvas());
+    const diagnosticFrame = Math.min(30, durationFrames - 1);
+    await composition.renderFrameAt(diagnosticFrame);
+    await videoLayer.wmAwaitFrame();
+    const nextWebMotionFrame = sampleCanvas(videoLayer.wmLiveCanvas());
+    const webMotionFrameDifference = compareCanvasSamples(firstWebMotionFrame, nextWebMotionFrame);
+    console.info("[Inspirations vidéo] Diagnostic décodeur WebMotion natif :", {
       nativePlaybackAdvancedSeconds: Number(nativeProbe.advanced.toFixed(2)),
-      sequentialFirstTimestamp,
-      sequentialComparedTimestamp: diagnosticTimestamp,
       comparedFrame: diagnosticFrame,
-      sequentialFramesDecodedForTest: diagnosticFrame + 1,
-      ...frameDifference
+      frameRequests: webMotionFrameRequests,
+      decodeWaitSeconds: Number((webMotionDecodeWaitMs / 1000).toFixed(2)),
+      ...webMotionFrameDifference
     });
-    if (diagnosticFrame > 0 && frameDifference.changedPixels === 0) {
-      throw new Error(
-        "Mediabunny a bien fourni " + (diagnosticFrame + 1) +
-        " échantillons séquentiels, mais le canvas n'a pas changé entre la première image et l'image " +
-        diagnosticFrame + ". L'export est interrompu pour éviter une vidéo figée."
-      );
+    if (diagnosticFrame > 0 && webMotionFrameDifference.changedPixels === 0) {
+      throw new Error("Le décodeur natif WebMotion n'a pas animé son canvas entre les images 0 et " + diagnosticFrame + ". Export interrompu pour éviter une vidéo figée.");
     }
-    // Les images du diagnostic ne doivent pas décaler le flux de production.
-    await sequentialIterator.return();
-    sequentialIterator = makeSequentialIterator();
-    sequentialFrameCount = 0;
-    sequentialDecodeWaitMs = 0;
-    onProgress("Images animées vérifiées. Vérification de la composition…");
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
-    // L’exporteur WebMotion attend toutes les promesses wmReady du DOM.
-    // Le décodeur WebMotion natif a volontairement été remplacé par le lecteur
-    // Safari : sa promesse wmReady d’origine peut donc rester pendante.
-    // Le canvas natif est déjà prêt et wmAwaitFrame gère désormais chaque image.
-    videoLayer.wmReady = Promise.resolve();
     onProgress("Encodage MP4 : démarrage…");
     const blob = await exportVideoAwaitingDecodedFrames({
       compositionElement: composition,
@@ -584,10 +468,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       sourceDurationSeconds: Number(metadata.duration.toFixed(2)),
       totalSeconds: Number(((performance.now() - profile.startedAt) / 1000).toFixed(1)),
       stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, Number((v/1000).toFixed(1))])),
-      frameSeekCount: profile.seekCount,
-      cumulativeSeekWaitSeconds: Number((profile.seekWaitMs/1000).toFixed(1)),
-      sequentialDecodedFrames: typeof sequentialFrameCount === "number" ? sequentialFrameCount : 0,
-      sequentialDecodeWaitSeconds: typeof sequentialDecodeWaitMs === "number" ? Number((sequentialDecodeWaitMs/1000).toFixed(1)) : 0,
+      webMotionFrameRequests,
+      webMotionDecodeWaitSeconds: Number((webMotionDecodeWaitMs/1000).toFixed(1)),
       encodedFrames: profile.encodeFrames,
       audioMuxSeconds: 0
     };
@@ -604,8 +486,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       nativeFrameVideo.removeAttribute("src");
       nativeFrameVideo.load();
     }
-    try { await sequentialIterator?.return?.(); } catch (_) {}
-    try { sequentialInput?.dispose?.(); } catch (_) {}
+
     composition?.remove();
     if (originalParent && source.parentNode !== originalParent) {
       if (originalNext && originalNext.parentNode === originalParent) originalParent.insertBefore(source, originalNext);
