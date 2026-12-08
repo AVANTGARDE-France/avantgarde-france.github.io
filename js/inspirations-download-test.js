@@ -173,12 +173,13 @@
   function showFilePicker(){
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="Sélectionne le ZIP téléchargé gendownload.zip puis télécharge. Attention : ne quitte pas la page, même pour lire un sms!";
+    intro.textContent="Sélectionne le ZIP téléchargé gendownload.zip puis télécharge.\\nAttention : ne quitte pas la page, même pour lire un SMS !";
+    intro.style.cssText="white-space:pre-line;line-height:1.5";
     const input=document.createElement("input");
     input.type="file";input.accept=".zip,application/zip";
     input.style.cssText="display:block;width:100%;padding:10px 0;color:inherit";
     const extract=document.createElement("button");
-    extract.type="button";extract.textContent="Extraire le MP4 et décorer";
+    extract.type="button";extract.textContent="Télécharger";
     extract.disabled=true;
     extract.style.cssText="margin-top:10px;padding:12px 16px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
     let selected=null;
@@ -210,7 +211,7 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-share.js?v=20261207-opt14");
+    const exporter=await import("./inspirations-video-share.js?v=20261207-opt15");
     if(typeof exporter.generateVideoShare!=="function")
       throw new Error("Le moteur de décoration HTML est indisponible.");
     if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
@@ -234,15 +235,16 @@
     stopTimer();
     statusNode.replaceChildren();
     const intro=document.createElement("p");
-    intro.textContent="ETAPE 1";
+    intro.textContent="ÉTAPE 1";
+    intro.style.cssText="font-size:14px;font-weight:700;line-height:1.4;margin:12px 0 6px";
     const link=document.createElement("a");
     link.href=archive.url;
     link.textContent="Télécharger l’archive vidéo";
     link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
     link.addEventListener("click",()=>{link.textContent="Demande de téléchargement transmise à Safari";},{once:true});
     const hint=document.createElement("p");
-    hint.style.cssText="font-size:13px;line-height:1.45";
-    hint.textContent="ETAPE 2";
+    hint.style.cssText="font-size:14px;font-weight:700;line-height:1.4;margin:12px 0 6px";
+    hint.textContent="ÉTAPE 2";
     const picker=document.createElement("button");
     picker.type="button";picker.textContent="Sélectionner l’archive ZIP";
     picker.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
