@@ -253,6 +253,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
   let videoObjectUrl = null;
   let audioObjectUrl = null;
   let composition = null;
+  let nativeFrameVideo = null;
   let originalParent = null;
   let originalNext = null;
   let frontContainer = null;
@@ -424,47 +425,153 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     if (document.fonts?.load) await document.fonts.load('12px "Aldrich"', "vant-gard");
     if (document.fonts?.ready) await document.fonts.ready;
 
-    // Le décodeur WebMotion officiel est maintenant utilisé : wmReady attend
-    // le démultiplexage MP4 et la préparation du VideoDecoder WebCodecs.
-    // OPT17 — OPTIMISATION 1 : décodage MP4 séquentiel officiel WebMotion.
-    // Le <w-video> utilise VideoDecoder + mp4box : les échantillons sont fournis
-    // dans l'ordre, sans affecter currentTime ni déclencher un seek par image.
-    // Ne pas remplacer wmApplyFrame / wmAwaitFrame : ces hooks assurent le
-    // décodage séquentiel et la capture du canvas vivant.
-    if (typeof VideoDecoder === "undefined") {
-      throw new Error("Ce navigateur ne prend pas en charge VideoDecoder pour le décodage séquentiel.");
+    // Ne pas attendre wmReady : WebMotion tente ici son propre démultiplexage
+    // MP4, qui peut rester bloqué sur certains fichiers pourtant lisibles par Safari.
+    // On fournit directement au calque un canvas alimenté par le décodeur natif.
+    onProgress("Préparation du décodeur vidéo natif…");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const liveVideoCanvas = document.createElement("canvas");
+    liveVideoCanvas.width = Math.round(WIDTH * dpr);
+    liveVideoCanvas.height = Math.round(HEIGHT * dpr);
+    liveVideoCanvas.style.width = WIDTH + "px";
+    liveVideoCanvas.style.height = HEIGHT + "px";
+    videoLayer.wmLiveCanvas = () => liveVideoCanvas;
+
+    // Le MP4 local reste intact : Safari décode les images, WebMotion compose
+    // le calque de décoration. On évite ainsi son démultiplexage interne bloquant.
+    nativeFrameVideo = document.createElement("video");
+    nativeFrameVideo.muted = true;
+    nativeFrameVideo.playsInline = true;
+    nativeFrameVideo.preload = "auto";
+    nativeFrameVideo.src = videoSource;
+    await new Promise((resolve, reject) => {
+      if (nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_METADATA) return resolve();
+      const timer = setTimeout(() => reject(new Error("Le lecteur vidéo natif n'a pas préparé les images à temps.")), 20000);
+      nativeFrameVideo.addEventListener("loadedmetadata", () => { clearTimeout(timer); resolve(); }, { once: true });
+      nativeFrameVideo.addEventListener("error", () => { clearTimeout(timer); reject(new Error("Le lecteur natif ne peut pas décoder le MP4 (erreur " + (nativeFrameVideo.error?.code || "inconnue") + ").")); }, { once: true });
+      nativeFrameVideo.load();
+    });
+    if (nativeFrameVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("Le navigateur n'a pas fourni la première image décodée du MP4.")), 15000);
+        nativeFrameVideo.addEventListener("loadeddata", () => { clearTimeout(timer); resolve(); }, { once: true });
+        nativeFrameVideo.addEventListener("error", () => { clearTimeout(timer); reject(new Error("Échec du décodage de la première image MP4.")); }, { once: true });
+      });
     }
-    onProgress("Initialisation du décodeur séquentiel WebCodecs…");
-    await videoLayer.wmReady;
-    finishStage("nativeDecoderReady");
-    const liveVideoCanvas = videoLayer.wmLiveCanvas?.();
-    if (!(liveVideoCanvas instanceof HTMLCanvasElement)) {
-      throw new Error("Le décodeur séquentiel WebMotion n'a pas créé son canvas vidéo.");
+    const nativeFrameDuration = nativeFrameVideo.duration;
+    let nativeFramePending = Promise.resolve();
+    let nativeFrameRequest = 0;
+    videoLayer.wmApplyFrame = (ctx) => {
+      const localFrame = Math.max(0, ctx.frame);
+      const targetTime = Math.min(localFrame / ctx.fps, Math.max(0, nativeFrameDuration - 0.001));
+      const requestId = ++nativeFrameRequest;
+      nativeFramePending = new Promise((resolve, reject) => {
+        const draw = () => {
+          if (requestId !== nativeFrameRequest) return resolve();
+          try {
+            const context = liveVideoCanvas.getContext("2d");
+            if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
+            context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
+            const sw = nativeFrameVideo.videoWidth, sh = nativeFrameVideo.videoHeight;
+            const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
+            const dw = sw * scale, dh = sh * scale;
+            context.drawImage(nativeFrameVideo, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
+            resolve();
+          } catch (error) { reject(error); }
+        };
+        // Les MP4 ont souvent une base de temps différente des 30 fps de sortie.
+        // Un seek très proche de l'image courante peut être arrondi par Safari
+        // et ne produire aucun événement seeked.
+        const frameTolerance = Math.max(0.5 / FPS, 0.012);
+        if (Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance &&
+            nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+            !nativeFrameVideo.seeking) {
+          draw();
+          return;
+        }
+        const onSeeked = () => { cleanup(); draw(); };
+        const onError = () => {
+          cleanup();
+          reject(new Error("Échec du décodage natif à " + targetTime.toFixed(3) +
+            " s (readyState " + nativeFrameVideo.readyState +
+            ", currentTime " + nativeFrameVideo.currentTime.toFixed(3) + " s)."));
+        };
+        const timer = setTimeout(() => {
+          // Certains Safari omettent seeked lorsque la cible est arrondie
+          // à la même image de la timebase du MP4.
+          const closeEnough = Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance;
+          if (closeEnough &&
+              nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+              !nativeFrameVideo.seeking) {
+            cleanup();
+            draw();
+            return;
+          }
+          cleanup();
+          reject(new Error("Décodage bloqué à " + targetTime.toFixed(3) +
+            " s (position réelle " + nativeFrameVideo.currentTime.toFixed(3) +
+            " s, readyState " + nativeFrameVideo.readyState +
+            ", seeking " + nativeFrameVideo.seeking +
+            ", networkState " + nativeFrameVideo.networkState + ")."));
+        }, 12000);
+        const cleanup = () => {
+          clearTimeout(timer);
+          nativeFrameVideo.removeEventListener("seeked", onSeeked);
+          nativeFrameVideo.removeEventListener("error", onError);
+        };
+        nativeFrameVideo.addEventListener("seeked", onSeeked, { once: true });
+        nativeFrameVideo.addEventListener("error", onError, { once: true });
+        nativeFrameVideo.currentTime = targetTime;
+      });
+      nativeFramePending.catch(() => {});
+    };
+    videoLayer.wmAwaitFrame = () => nativeFramePending;
+    videoLayer.wmLiveCanvas = () => liveVideoCanvas;
+
+    const expectedCanvasWidth = Math.round(WIDTH * dpr);
+    const expectedCanvasHeight = Math.round(HEIGHT * dpr);
+    if (liveVideoCanvas.width !== expectedCanvasWidth ||
+        liveVideoCanvas.height !== expectedCanvasHeight) {
+      throw new Error("Impossible de préparer le canvas vidéo natif.");
     }
 
+    // Le seek déclenche le décodage frame-exact de WebMotion. On attend la
+    // promesse du calque après chaque navigation, sans comparer les pixels :
+    // deux images légitimement proches ou identiques ne doivent pas bloquer
+    // la génération d'une vidéo pourtant décodable.
+    // Pour le diagnostic, appeler directement le frame renderer : seek() passe
+    // par PlaybackController et peut ne pas peindre immédiatement une frame
+    // lorsque la composition est en pause. renderFrameAt() applique le FrameContext
+    // de façon synchrone, puis wmAwaitFrame() attend le décodage vidéo réel.
     composition.renderFrameAt(0);
     await videoLayer.wmAwaitFrame();
     const firstFrameContext = liveVideoCanvas.getContext("2d", { willReadFrequently: true });
-    if (!firstFrameContext) throw new Error("Canvas du décodeur séquentiel inaccessible.");
+    if (!firstFrameContext) throw new Error("Canvas du décodeur WebMotion inaccessible.");
     const firstFramePixels = firstFrameContext.getImageData(
       Math.floor(liveVideoCanvas.width / 2),
       Math.floor(liveVideoCanvas.height / 2),
       1, 1
     ).data;
     if (firstFramePixels[3] === 0) {
-      throw new Error("Le décodeur séquentiel WebCodecs n'a pas fourni l'image 0.");
+      throw new Error("WebMotion a créé son canvas, mais n'a pas peint la première image du MP4.");
     }
     const firstFrameSample = sampleCanvas(liveVideoCanvas);
+    finishStage("nativeDecoderReady");
+    diagnostics.webMotionCanvasChangedPixels = 0;
+    diagnostics.webMotionCanvasChangedPercent = 0;
+    diagnostics.webMotionCanvasAverageDifference = 0;
 
-    // Contrôle d'animation à +1 seconde, puis retour à l'image 0 avant export.
     const diagnosticFrame = Math.min(FPS, durationFrames - 1);
     let frameDifference = { changedPixels: 0, changedPercent: 0, averageDifference: 0 };
     if (diagnosticFrame > 0) {
       composition.renderFrameAt(diagnosticFrame);
       await videoLayer.wmAwaitFrame();
       frameDifference = compareCanvasSamples(firstFrameSample, sampleCanvas(liveVideoCanvas));
+      diagnostics.webMotionCanvasChangedPixels = frameDifference.changedPixels;
+      diagnostics.webMotionCanvasChangedPercent = frameDifference.changedPercent;
+      diagnostics.webMotionCanvasAverageDifference = frameDifference.averageDifference;
     }
-    console.info("[Inspirations vidéo] Diagnostic du décodeur séquentiel WebCodecs :", {
+    console.info("[Inspirations vidéo] Diagnostic des images WebMotion :", {
       nativePlaybackAdvancedSeconds: Number(nativeProbe.advanced.toFixed(2)),
       nativeVideoWidth: nativeProbe.width,
       nativeVideoHeight: nativeProbe.height,
@@ -473,21 +580,24 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       comparedFrame: diagnosticFrame,
       ...frameDifference
     });
-    diagnostics.webMotionCanvasChangedPixels = frameDifference.changedPixels;
-    diagnostics.webMotionCanvasChangedPercent = frameDifference.changedPercent;
-    diagnostics.webMotionCanvasAverageDifference = frameDifference.averageDifference;
     if (diagnosticFrame > 0 && frameDifference.changedPixels === 0) {
       throw new Error(
-        "Le décodeur séquentiel WebCodecs n'a pas fourni d'image animée après " +
-        diagnosticFrame + " images. L'export est interrompu pour éviter une vidéo figée."
+        "Le MP4 se lit bien dans le navigateur (" + nativeProbe.advanced.toFixed(2) +
+        " s), mais WebMotion ne transmet aucune image animée à son canvas après " +
+        diagnosticFrame + " images. L'export est interrompu pour éviter de produire une vidéo figée. " +
+        "Les mesures techniques ont été enregistrées dans la console du navigateur."
       );
     }
-
     composition.renderFrameAt(0);
     await videoLayer.wmAwaitFrame();
     onProgress("Images animées vérifiées. Vérification de la composition…");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
+    // L’exporteur WebMotion attend toutes les promesses wmReady du DOM.
+    // Le décodeur WebMotion natif a volontairement été remplacé par le lecteur
+    // Safari : sa promesse wmReady d’origine peut donc rester pendante.
+    // Le canvas natif est déjà prêt et wmAwaitFrame gère désormais chaque image.
+    videoLayer.wmReady = Promise.resolve();
     onProgress("Encodage MP4 : démarrage…");
     const blob = await exportVideoAwaitingDecodedFrames({
       compositionElement: composition,
@@ -544,6 +654,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       else item.el.setAttribute("style", item.style);
     }
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
+    nativeFrameVideo?.pause();
+    if (nativeFrameVideo) {
+      nativeFrameVideo.removeAttribute("src");
+      nativeFrameVideo.load();
+    }
     if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
     diagnostics.totalSeconds = Number(((performance.now() - diagnosticStartedAt) / 1000).toFixed(2));
     diagnostics.finishedAt = new Date().toISOString();
