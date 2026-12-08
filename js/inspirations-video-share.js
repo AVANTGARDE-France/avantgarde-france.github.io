@@ -456,8 +456,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
         sourceDurationSeconds: Number(metadata.duration.toFixed(2)),
         totalSeconds: Number(((performance.now() - profile.startedAt) / 1000).toFixed(1)),
         stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, Number((v/1000).toFixed(1))])),
-        frameSeekCount: profile.seekCount,
-        cumulativeSeekWaitSeconds: Number((profile.seekWaitMs/1000).toFixed(1)),
+        webMotionFrameRequests,
+        webMotionDecodeWaitSeconds: Number((webMotionDecodeWaitMs/1000).toFixed(1)),
         encodedFrames: profile.encodeFrames,
         audioMuxSeconds: Number(((performance.now() - audioStartedAt) / 1000).toFixed(1))
       };
