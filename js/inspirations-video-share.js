@@ -222,7 +222,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     throw new Error("L'export MP4 nécessite un navigateur Chromium récent (WebCodecs), comme Edge ou Chrome.");
   }
 
-  const profile = { startedAt: performance.now(), marks: {}, seekCount: 0, seekWaitMs: 0, encodeFrames: 0 };
+  const profile = { startedAt: performance.now(), marks: {}, encodeFrames: 0 };
   const mark = (name) => { profile.marks[name] = Math.round(performance.now() - profile.startedAt); };
   const elapsed = () => ((performance.now() - profile.startedAt) / 1000).toFixed(1) + " s";
   let videoObjectUrl = null;
@@ -394,20 +394,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     // Ne pas remplacer wmApplyFrame / wmAwaitFrame / wmLiveCanvas :
     // ce sont les hooks officiels du composant <w-video>.
     onProgress("Initialisation du décodeur séquentiel WebMotion…");
-    const originalApplyFrame = videoLayer.wmApplyFrame.bind(videoLayer);
-    const originalAwaitFrame = videoLayer.wmAwaitFrame.bind(videoLayer);
-    let webMotionFrameRequests = 0;
-    let webMotionDecodeWaitMs = 0;
-    videoLayer.wmApplyFrame = (frameContext) => {
-      webMotionFrameRequests++;
-      return originalApplyFrame(frameContext);
-    };
-    videoLayer.wmAwaitFrame = () => {
-      const waitStartedAt = performance.now();
-      return Promise.resolve(originalAwaitFrame()).finally(() => {
-        webMotionDecodeWaitMs += performance.now() - waitStartedAt;
-      });
-    };
     await videoLayer.wmReady;
     mark("nativeDecoderReady");
     onProgress("Décodeur WebMotion prêt. Vérification des premières images…");
@@ -422,8 +408,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     console.info("[Inspirations vidéo] Diagnostic décodeur WebMotion natif :", {
       nativePlaybackAdvancedSeconds: Number(nativeProbe.advanced.toFixed(2)),
       comparedFrame: diagnosticFrame,
-      frameRequests: webMotionFrameRequests,
-      decodeWaitSeconds: Number((webMotionDecodeWaitMs / 1000).toFixed(2)),
       ...webMotionFrameDifference
     });
     if (diagnosticFrame > 0 && webMotionFrameDifference.changedPixels === 0) {
@@ -456,8 +440,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
         sourceDurationSeconds: Number(metadata.duration.toFixed(2)),
         totalSeconds: Number(((performance.now() - profile.startedAt) / 1000).toFixed(1)),
         stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, Number((v/1000).toFixed(1))])),
-        webMotionFrameRequests,
-        webMotionDecodeWaitSeconds: Number((webMotionDecodeWaitMs/1000).toFixed(1)),
+        webMotionCanvasChangedPixels: webMotionFrameDifference.changedPixels,
         encodedFrames: profile.encodeFrames,
         audioMuxSeconds: Number(((performance.now() - audioStartedAt) / 1000).toFixed(1))
       };
@@ -468,8 +451,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       sourceDurationSeconds: Number(metadata.duration.toFixed(2)),
       totalSeconds: Number(((performance.now() - profile.startedAt) / 1000).toFixed(1)),
       stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, Number((v/1000).toFixed(1))])),
-      webMotionFrameRequests,
-      webMotionDecodeWaitSeconds: Number((webMotionDecodeWaitMs/1000).toFixed(1)),
+      webMotionCanvasChangedPixels: webMotionFrameDifference.changedPixels,
       encodedFrames: profile.encodeFrames,
       audioMuxSeconds: 0
     };
