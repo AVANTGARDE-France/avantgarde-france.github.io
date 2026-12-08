@@ -12,7 +12,7 @@
    Utiliser uniquement des vidéos que l'utilisateur possède ou est autorisé
    à télécharger.
    ========================================================================== */
-// OPT12 — cadence divisée par deux pour réduire de moitié les images à encoder.
+// OPT16 — retour à 30 FPS pour retrouver une lecture fluide.
 const FPS = 30;
 const WIDTH = 1080;
 const HEIGHT = 1350;
