@@ -202,6 +202,7 @@
       }catch(error){
         console.error("[Avant-gardE ZIP export]",error);
         showStatus(error?.message||"Impossible d’extraire le MP4 de l’archive.");
+        addDiagnosticsDownload(statusNode,lastExportDiagnostics);
         input.disabled=false;extract.disabled=false;
       }
     });
@@ -291,6 +292,31 @@
     }finally{for(const input of inputs)input.dispose()}
   }
 
+  function downloadDiagnosticsReport(diagnostics){
+    if(!diagnostics)return;
+    const payload=JSON.stringify(diagnostics,null,2);
+    const reportBlob=new Blob([payload],{type:"application/json"});
+    const url=URL.createObjectURL(reportBlob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="avant-garde-diagnostic-montage-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+    link.style.display="none";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+
+  function addDiagnosticsDownload(container,diagnostics){
+    if(!diagnostics)return;
+    const reportButton=document.createElement("button");
+    reportButton.type="button";
+    reportButton.textContent="Télécharger le rapport JSON";
+    reportButton.style.cssText="display:block;margin-top:10px;padding:10px 14px;border:0;border-radius:6px;background:#d6ad55;color:#07152d;font-weight:700";
+    reportButton.addEventListener("click",()=>downloadDiagnosticsReport(diagnostics));
+    container.append(reportButton);
+  }
+
   function showFinalFile(blob,diagnostics){
     statusNode.replaceChildren();
     const info=document.createElement("p");
@@ -329,6 +355,7 @@
         catch(_){copy.textContent="Sélectionne le rapport pour le copier";}
       });
       report.append(copy);statusNode.append(report);
+      addDiagnosticsDownload(statusNode,diagnostics);
     }
     statusNode.classList.add("visible");
   }
