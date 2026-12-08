@@ -443,8 +443,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       sourceDurationSeconds: metadata.duration,
       elapsedSeconds: elapsed(),
       stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, (v/1000).toFixed(1)])),
-      frameSeekCount: profile.seekCount,
-      cumulativeSeekWaitSeconds: (profile.seekWaitMs/1000).toFixed(1),
+      webMotionFrameRequests,
+      webMotionDecodeWaitSeconds: (webMotionDecodeWaitMs/1000).toFixed(1),
       encodedFrames: profile.encodeFrames
     });
     if (!(blob instanceof Blob) || blob.size < 10000) throw new Error("WebMotion n'a pas produit de MP4 exploitable.");
