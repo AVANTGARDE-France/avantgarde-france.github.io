@@ -229,6 +229,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
   let audioObjectUrl = null;
   let composition = null;
   let nativeFrameVideo = null;
+  let sequentialIterator = null;
+  let sequentialInput = null;
   let originalParent = null;
   let originalNext = null;
   let frontContainer = null;
@@ -405,96 +407,58 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     liveVideoCanvas.style.height = HEIGHT + "px";
     videoLayer.wmLiveCanvas = () => liveVideoCanvas;
 
-    // Le MP4 local reste intact : Safari décode les images, WebMotion compose
-    // le calque de décoration. On évite ainsi son démultiplexage interne bloquant.
-    nativeFrameVideo = document.createElement("video");
-    nativeFrameVideo.muted = true;
-    nativeFrameVideo.playsInline = true;
-    nativeFrameVideo.preload = "auto";
-    nativeFrameVideo.src = videoSource;
-    await new Promise((resolve, reject) => {
-      if (nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_METADATA) return resolve();
-      const timer = setTimeout(() => reject(new Error("Le lecteur vidéo natif n'a pas préparé les images à temps.")), 20000);
-      nativeFrameVideo.addEventListener("loadedmetadata", () => { clearTimeout(timer); resolve(); }, { once: true });
-      nativeFrameVideo.addEventListener("error", () => { clearTimeout(timer); reject(new Error("Le lecteur natif ne peut pas décoder le MP4 (erreur " + (nativeFrameVideo.error?.code || "inconnue") + ").")); }, { once: true });
-      nativeFrameVideo.load();
-    });
-    if (nativeFrameVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-      await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("Le navigateur n'a pas fourni la première image décodée du MP4.")), 15000);
-        nativeFrameVideo.addEventListener("loadeddata", () => { clearTimeout(timer); resolve(); }, { once: true });
-        nativeFrameVideo.addEventListener("error", () => { clearTimeout(timer); reject(new Error("Échec du décodage de la première image MP4.")); }, { once: true });
-      });
+    // OPT06 — décodage séquentiel expérimental via Mediabunny VideoSampleSink.
+    // Le backup stable reste disponible sur backup/video-share-stable-20261207.
+    // Contrairement à l'ancien chemin, aucune affectation répétée de currentTime :
+    // VideoSampleSink pré-décode quelques images et samplesAtTimestamps traite
+    // les timestamps croissants en un seul flux de décodage.
+    if (!sourceFile) {
+      throw new Error("OPT06 séquentiel nécessite le MP4 local téléchargé. Le décodage distant reste désactivé pour ce test.");
     }
-    const nativeFrameDuration = nativeFrameVideo.duration;
+    const media = await import("https://cdn.jsdelivr.net/npm/mediabunny/+esm");
+    const { Input, BlobSource, ALL_FORMATS, VideoSampleSink } = media;
+    sequentialInput = new Input({
+      formats: ALL_FORMATS,
+      source: new BlobSource(sourceFile)
+    });
+    const sequentialTrack = await sequentialInput.getPrimaryVideoTrack();
+    if (!sequentialTrack) throw new Error("Aucune piste vidéo exploitable dans le MP4 local.");
+    if (!(await sequentialTrack.canDecode())) throw new Error("Mediabunny ne peut pas décoder cette piste vidéo.");
+    const sequentialSink = new VideoSampleSink(sequentialTrack);
+    const timestampSequence = (function* () {
+      for (let frame = 0; frame < durationFrames; frame++) {
+        yield Math.min(frame / FPS, Math.max(0, metadata.duration - 0.001));
+      }
+    })();
+    sequentialIterator = sequentialSink.samplesAtTimestamps(timestampSequence);
     mark("nativeDecoderReady");
     let nativeFramePending = Promise.resolve();
-    let nativeFrameRequest = 0;
+    let sequentialFrameCount = 0;
+    let sequentialDecodeWaitMs = 0;
+    let lastSequentialSample = null;
     videoLayer.wmApplyFrame = (ctx) => {
-      const localFrame = Math.max(0, ctx.frame);
-      const targetTime = Math.min(localFrame / ctx.fps, Math.max(0, nativeFrameDuration - 0.001));
-      const requestId = ++nativeFrameRequest;
-      const seekStartedAt = performance.now();
-      profile.seekCount++;
-      nativeFramePending = new Promise((resolve, reject) => {
-        const draw = () => {
-          profile.seekWaitMs += performance.now() - seekStartedAt;
-          if (requestId !== nativeFrameRequest) return resolve();
-          try {
-            const context = liveVideoCanvas.getContext("2d");
-            if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
-            context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
-            const sw = nativeFrameVideo.videoWidth, sh = nativeFrameVideo.videoHeight;
-            const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
-            const dw = sw * scale, dh = sh * scale;
-            context.drawImage(nativeFrameVideo, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
-            resolve();
-          } catch (error) { reject(error); }
-        };
-        // Les MP4 ont souvent une base de temps différente des 30 fps de sortie.
-        // Un seek très proche de l'image courante peut être arrondi par Safari
-        // et ne produire aucun événement seeked.
-        const frameTolerance = Math.max(0.5 / FPS, 0.012);
-        if (Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance &&
-            nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-            !nativeFrameVideo.seeking) {
-          draw();
-          return;
+      nativeFramePending = (async () => {
+        const waitStartedAt = performance.now();
+        const result = await sequentialIterator.next();
+        sequentialDecodeWaitMs += performance.now() - waitStartedAt;
+        if (result.done || !result.value) {
+          throw new Error("Le décodeur séquentiel n'a pas fourni l'image " + sequentialFrameCount + ".");
         }
-        const onSeeked = () => { cleanup(); draw(); };
-        const onError = () => {
-          cleanup();
-          reject(new Error("Échec du décodage natif à " + targetTime.toFixed(3) +
-            " s (readyState " + nativeFrameVideo.readyState +
-            ", currentTime " + nativeFrameVideo.currentTime.toFixed(3) + " s)."));
-        };
-        const timer = setTimeout(() => {
-          // Certains Safari omettent seeked lorsque la cible est arrondie
-          // à la même image de la timebase du MP4.
-          const closeEnough = Math.abs(nativeFrameVideo.currentTime - targetTime) <= frameTolerance;
-          if (closeEnough &&
-              nativeFrameVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-              !nativeFrameVideo.seeking) {
-            cleanup();
-            draw();
-            return;
-          }
-          cleanup();
-          reject(new Error("Décodage bloqué à " + targetTime.toFixed(3) +
-            " s (position réelle " + nativeFrameVideo.currentTime.toFixed(3) +
-            " s, readyState " + nativeFrameVideo.readyState +
-            ", seeking " + nativeFrameVideo.seeking +
-            ", networkState " + nativeFrameVideo.networkState + ")."));
-        }, 12000);
-        const cleanup = () => {
-          clearTimeout(timer);
-          nativeFrameVideo.removeEventListener("seeked", onSeeked);
-          nativeFrameVideo.removeEventListener("error", onError);
-        };
-        nativeFrameVideo.addEventListener("seeked", onSeeked, { once: true });
-        nativeFrameVideo.addEventListener("error", onError, { once: true });
-        nativeFrameVideo.currentTime = targetTime;
-      });
+        const sample = result.value;
+        try {
+          const context = liveVideoCanvas.getContext("2d");
+          if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
+          context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
+          const sw = sample.displayWidth || sample.codedWidth;
+          const sh = sample.displayHeight || sample.codedHeight;
+          const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
+          const dw = sw * scale, dh = sh * scale;
+          sample.draw(context, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
+          sequentialFrameCount++;
+        } finally {
+          sample.close();
+        }
+      })();
       nativeFramePending.catch(() => {});
     };
     videoLayer.wmAwaitFrame = () => nativeFramePending;
@@ -604,6 +568,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       stagesSeconds: Object.fromEntries(Object.entries(profile.marks).map(([k,v]) => [k, Number((v/1000).toFixed(1))])),
       frameSeekCount: profile.seekCount,
       cumulativeSeekWaitSeconds: Number((profile.seekWaitMs/1000).toFixed(1)),
+      sequentialDecodedFrames: typeof sequentialFrameCount === "number" ? sequentialFrameCount : 0,
+      sequentialDecodeWaitSeconds: typeof sequentialDecodeWaitMs === "number" ? Number((sequentialDecodeWaitMs/1000).toFixed(1)) : 0,
       encodedFrames: profile.encodeFrames,
       audioMuxSeconds: 0
     };
@@ -620,6 +586,8 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       nativeFrameVideo.removeAttribute("src");
       nativeFrameVideo.load();
     }
+    try { await sequentialIterator?.return?.(); } catch (_) {}
+    try { sequentialInput?.dispose?.(); } catch (_) {}
     composition?.remove();
     if (originalParent && source.parentNode !== originalParent) {
       if (originalNext && originalNext.parentNode === originalParent) originalParent.insertBefore(source, originalNext);
