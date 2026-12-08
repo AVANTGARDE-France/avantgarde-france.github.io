@@ -235,22 +235,62 @@
   function showArchiveDownload(archive){
     stopTimer();
     statusNode.replaceChildren();
+
     const intro=document.createElement("p");
-    intro.textContent="ÉTAPE 1";
+    intro.textContent="ÉTAPE 1 — TÉLÉCHARGEMENT DU ZIP";
     intro.style.cssText="font-size:14px;font-weight:700;line-height:1.4;margin:12px 0 6px";
+
     const link=document.createElement("a");
     link.href=archive.url;
     link.textContent="Télécharger l’archive vidéo";
     link.style.cssText="display:block;width:100%;box-sizing:border-box;padding:13px 18px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-align:center;text-decoration:none";
-    link.addEventListener("click",()=>{link.textContent="Demande de téléchargement transmise à Safari";},{once:true});
+
+    const progress=document.createElement("div");
+    progress.setAttribute("role","status");
+    progress.setAttribute("aria-live","polite");
+    progress.style.cssText="display:none;margin-top:12px;padding:12px;border:1px solid rgba(214,173,85,.55);border-radius:8px;line-height:1.5";
+    const progressTitle=document.createElement("strong");
+    progressTitle.textContent="Téléchargement lancé dans Safari";
+    const progressText=document.createElement("p");
+    progressText.textContent="Le ZIP peut être volumineux : cette étape peut prendre plusieurs minutes. Laisse Safari terminer le téléchargement avant de passer à l’étape 2. Garde cette page ouverte.";
+    progressText.style.cssText="margin:6px 0 0;font-size:13px";
+    const progressTrack=document.createElement("div");
+    progressTrack.style.cssText="height:5px;margin-top:10px;background:rgba(127,127,127,.25);border-radius:5px;overflow:hidden";
+    const progressBar=document.createElement("div");
+    progressBar.style.cssText="height:100%;width:35%;background:#d6ad55;border-radius:5px;animation:avantgardeDownloadIndeterminate 1.4s ease-in-out infinite alternate";
+    progressTrack.append(progressBar);
+    const progressStyle=document.createElement("style");
+    progressStyle.textContent="@keyframes avantgardeDownloadIndeterminate{from{transform:translateX(-100%)}to{transform:translateX(185%)}}";
+    progress.append(progressStyle,progressTitle,progressText,progressTrack);
+
     const hint=document.createElement("p");
-    hint.style.cssText="font-size:14px;font-weight:700;line-height:1.4;margin:12px 0 6px";
-    hint.textContent="ÉTAPE 2";
-    const picker=document.createElement("button");
-    picker.type="button";picker.textContent="Sélectionner l’archive ZIP";
-    picker.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700";
-    picker.addEventListener("click",showFilePicker,{once:true});
-    statusNode.append(intro,link,hint,picker);statusNode.classList.add("visible");
+    hint.style.cssText="font-size:14px;font-weight:700;line-height:1.4;margin:16px 0 6px";
+    hint.textContent="ÉTAPE 2 — APRÈS LA FIN DU TÉLÉCHARGEMENT";
+
+    const confirmation=document.createElement("button");
+    confirmation.type="button";
+    confirmation.textContent="Le ZIP est entièrement téléchargé — continuer";
+    confirmation.disabled=true;
+    confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#888;color:#fff;font-weight:700;opacity:.65";
+    confirmation.addEventListener("click",()=>{
+      if(confirmation.disabled)return;
+      showFilePicker();
+    });
+
+    link.addEventListener("click",()=>{
+      progress.style.display="block";
+      link.textContent="Téléchargement relancé dans Safari";
+      progressTitle.textContent="Téléchargement en cours — patiente";
+      progressText.textContent="Cela peut durer plusieurs minutes selon la taille du ZIP et ta connexion. Safari gère le transfert en arrière-plan : cette page ne peut pas lire son pourcentage réel. Vérifie dans Téléchargements que gendownload.zip est entièrement reçu, puis confirme ci-dessous.";
+      confirmation.disabled=false;
+      confirmation.textContent="Confirmer la fin du téléchargement — étape 2";
+      confirmation.style.background="#d6ad55";
+      confirmation.style.color="#07152d";
+      confirmation.style.opacity="1";
+    });
+
+    statusNode.append(intro,link,progress,hint,confirmation);
+    statusNode.classList.add("visible");
   }
 
   async function muxSelectedFiles(files){
