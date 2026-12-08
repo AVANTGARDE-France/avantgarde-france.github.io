@@ -211,7 +211,7 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-share.js?v=20261207-opt15");
+    const exporter=await import("./inspirations-video-share.js?v=20261207-opt16");
     if(typeof exporter.generateVideoShare!=="function")
       throw new Error("Le moteur de décoration HTML est indisponible.");
     if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
