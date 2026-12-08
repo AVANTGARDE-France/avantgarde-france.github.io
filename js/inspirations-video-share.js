@@ -478,48 +478,61 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     // par PlaybackController et peut ne pas peindre immédiatement une frame
     // lorsque la composition est en pause. renderFrameAt() applique le FrameContext
     // de façon synchrone, puis wmAwaitFrame() attend le décodage vidéo réel.
-    composition.renderFrameAt(0);
-    await videoLayer.wmAwaitFrame();
-    const firstFrameContext = liveVideoCanvas.getContext("2d", { willReadFrequently: true });
-    if (!firstFrameContext) throw new Error("Canvas du décodeur WebMotion inaccessible.");
-    const firstFramePixels = firstFrameContext.getImageData(
-      Math.floor(liveVideoCanvas.width / 2),
-      Math.floor(liveVideoCanvas.height / 2),
-      1, 1
-    ).data;
-    if (firstFramePixels[3] === 0) {
-      throw new Error("WebMotion a créé son canvas, mais n'a pas peint la première image du MP4.");
+    // Le décodeur est séquentiel : renderFrameAt(30) ne peut pas lui demander
+    // directement la frame 30, car WebMotion ne rejoue pas nécessairement les
+    // 30 frames intermédiaires lors d'un saut d'index. On valide donc le flux
+    // en consommant réellement les échantillons 0..90, dans l'ordre.
+    const drawSequentialSample = (sample) => {
+      const context = liveVideoCanvas.getContext("2d");
+      if (!context) throw new Error("Canvas du calque vidéo inaccessible.");
+      context.clearRect(0, 0, liveVideoCanvas.width, liveVideoCanvas.height);
+      const sw = sample.displayWidth || sample.codedWidth;
+      const sh = sample.displayHeight || sample.codedHeight;
+      const scale = Math.min(liveVideoCanvas.width / sw, liveVideoCanvas.height / sh);
+      const dw = sw * scale, dh = sh * scale;
+      sample.draw(context, (liveVideoCanvas.width - dw) / 2, (liveVideoCanvas.height - dh) / 2, dw, dh);
+    };
+    const firstSequentialResult = await sequentialIterator.next();
+    if (firstSequentialResult.done || !firstSequentialResult.value) {
+      throw new Error("Le décodeur séquentiel n'a pas fourni l'image 0.");
     }
+    const firstSequentialSample = firstSequentialResult.value;
+    const firstSequentialTimestamp = firstSequentialSample.timestamp;
+    drawSequentialSample(firstSequentialSample);
+    firstSequentialSample.close();
     const firstFrameSample = sampleCanvas(liveVideoCanvas);
-
-    const diagnosticFrame = Math.min(FPS, durationFrames - 1);
-    let frameDifference = { changedPixels: 0, changedPercent: 0, averageDifference: 0 };
-    if (diagnosticFrame > 0) {
-      composition.renderFrameAt(diagnosticFrame);
-      await videoLayer.wmAwaitFrame();
-      frameDifference = compareCanvasSamples(firstFrameSample, sampleCanvas(liveVideoCanvas));
+    const diagnosticFrame = Math.min(90, durationFrames - 1);
+    let diagnosticTimestamp = firstSequentialTimestamp;
+    for (let frame = 1; frame <= diagnosticFrame; frame++) {
+      const result = await sequentialIterator.next();
+      if (result.done || !result.value) {
+        throw new Error("Le décodeur séquentiel s'est arrêté à l'image " + frame + ".");
+      }
+      const sample = result.value;
+      diagnosticTimestamp = sample.timestamp;
+      try {
+        drawSequentialSample(sample);
+      } finally {
+        sample.close();
+      }
     }
-    console.info("[Inspirations vidéo] Diagnostic des images WebMotion :", {
+    const frameDifference = compareCanvasSamples(firstFrameSample, sampleCanvas(liveVideoCanvas));
+    console.info("[Inspirations vidéo] Diagnostic séquentiel Mediabunny :", {
       nativePlaybackAdvancedSeconds: Number(nativeProbe.advanced.toFixed(2)),
-      nativeVideoWidth: nativeProbe.width,
-      nativeVideoHeight: nativeProbe.height,
-      webMotionCanvasWidth: liveVideoCanvas.width,
-      webMotionCanvasHeight: liveVideoCanvas.height,
+      sequentialFirstTimestamp,
+      sequentialComparedTimestamp: diagnosticTimestamp,
       comparedFrame: diagnosticFrame,
+      sequentialFramesDecodedForTest: diagnosticFrame + 1,
       ...frameDifference
     });
     if (diagnosticFrame > 0 && frameDifference.changedPixels === 0) {
       throw new Error(
-        "Le MP4 se lit bien dans le navigateur (" + nativeProbe.advanced.toFixed(2) +
-        " s), mais WebMotion ne transmet aucune image animée à son canvas après " +
-        diagnosticFrame + " images. L'export est interrompu pour éviter de produire une vidéo figée. " +
-        "Les mesures techniques ont été enregistrées dans la console du navigateur."
+        "Mediabunny a bien fourni " + (diagnosticFrame + 1) +
+        " échantillons séquentiels, mais le canvas n'a pas changé entre la première image et l'image " +
+        diagnosticFrame + ". L'export est interrompu pour éviter une vidéo figée."
       );
     }
-    composition.renderFrameAt(0);
-    await videoLayer.wmAwaitFrame();
-    // Les images de diagnostic ne doivent pas décaler le flux réel :
-    // on réinitialise l'itérateur séquentiel avant le début de l'encodage.
+    // Les images du diagnostic ne doivent pas décaler le flux de production.
     await sequentialIterator.return();
     sequentialIterator = makeSequentialIterator();
     sequentialFrameCount = 0;
