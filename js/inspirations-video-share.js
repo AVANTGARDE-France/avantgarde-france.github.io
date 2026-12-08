@@ -12,7 +12,8 @@
    Utiliser uniquement des vidéos que l'utilisateur possède ou est autorisé
    à télécharger.
    ========================================================================== */
-const FPS = 30;
+// OPT12 — cadence divisée par deux pour réduire de moitié les images à encoder.
+const FPS = 15;
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const WEBMOTION = "https://esm.sh/@superhq/webmotion@0.18.2";
@@ -435,7 +436,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
             resolve();
           } catch (error) { reject(error); }
         };
-        // Les MP4 ont souvent une base de temps différente des 30 fps de sortie.
+        // Les MP4 ont souvent une base de temps différente des 15 fps de sortie.
         // Un seek très proche de l'image courante peut être arrondi par Safari
         // et ne produire aucun événement seeked.
         const frameTolerance = Math.max(0.5 / FPS, 0.012);
