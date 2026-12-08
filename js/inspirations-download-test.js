@@ -210,7 +210,7 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-share.js?v=20261207-opt08");
+    const exporter=await import("./inspirations-video-share.js?v=20261207-opt09");
     if(typeof exporter.generateVideoShare!=="function")
       throw new Error("Le moteur de décoration HTML est indisponible.");
     if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
@@ -309,8 +309,8 @@
       const rows=[
         ["Durée source",diagnostics.sourceDurationSeconds+" s"],
         ["Décodage / préparation",diagnostics.stagesSeconds.nativeDecoderReady??"n/d"],
-        ["Recherches d’images",diagnostics.frameSeekCount],
-        ["Attente cumulée des images",diagnostics.cumulativeSeekWaitSeconds+" s"],
+        ["Appels de rendu WebMotion",diagnostics.frameSeekCount],
+        ["Attente cumulée du décodeur WebMotion",diagnostics.cumulativeSeekWaitSeconds+" s"],
         ["Encodage vidéo",diagnostics.stagesSeconds.videoEncodingDone??"n/d"],
         ["Réintégration audio",diagnostics.audioMuxSeconds+" s"],
         ["Images encodées",diagnostics.encodedFrames]
