@@ -165,7 +165,7 @@ function compareCanvasSamples(first, second) {
   };
 }
 
-async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress }) {
+async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress, diagnostics }) {
   // Utiliser l'export officiel du module elements de WebMotion.
   // Il installe StageLayerPlanner : les <w-video> sont capturés comme calques
   // vivants via wmLiveCanvas(), après wmAwaitFrame(), et non comme DOM statique.
@@ -177,6 +177,10 @@ async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress
     bitrate: 8_000_000,
     onProgress: ({ frame, total }) => {
       const percent = total ? Math.min(100, Math.round(frame / total * 100)) : 0;
+      if (diagnostics) {
+        diagnostics.encodedFrames = Math.max(diagnostics.encodedFrames || 0, Number(frame) || 0);
+        diagnostics.totalFrames = Number(total) || diagnostics.totalFrames || 0;
+      }
       onProgress("Création du MP4 " + percent + " %…");
     }
   });
@@ -215,13 +219,37 @@ async function attachOriginalAudio(renderedVideoBlob, originalMp4Blob, onProgres
   return new Blob([result], { type: "video/mp4" });
 }
 
-export async function generateVideoShare({ source, mediaUrl, sourceFile = null, onProgress = () => {} }) {
+export async function generateVideoShare({ source, mediaUrl, sourceFile = null, onProgress = () => {}, onDiagnostics = () => {} }) {
   if (!source || !mediaUrl) throw new Error("Carte ou URL source introuvable.");
   if (sourceFile && !(sourceFile instanceof File)) throw new Error("Fichier vidéo local invalide.");
   if (!("VideoEncoder" in window) || !("OffscreenCanvas" in window)) {
     throw new Error("L'export MP4 nécessite un navigateur Chromium récent (WebCodecs), comme Edge ou Chrome.");
   }
 
+  const diagnosticStartedAt = performance.now();
+  const diagnostics = {
+    reportVersion: 1,
+    optimization: "OPT17 + rapport de diagnostic",
+    startedAt: new Date().toISOString(),
+    sourceDurationSeconds: null,
+    sourceWidth: null,
+    sourceHeight: null,
+    fps: FPS,
+    outputWidth: WIDTH,
+    outputHeight: HEIGHT,
+    totalFrames: null,
+    encodedFrames: 0,
+    webMotionCanvasChangedPixels: null,
+    audioMuxSeconds: null,
+    totalSeconds: null,
+    stagesSeconds: {},
+    error: null
+  };
+  let stageStartedAt = diagnosticStartedAt;
+  const finishStage = name => {
+    diagnostics.stagesSeconds[name] = Number(((performance.now() - stageStartedAt) / 1000).toFixed(2));
+    stageStartedAt = performance.now();
+  };
   let videoObjectUrl = null;
   let audioObjectUrl = null;
   let composition = null;
@@ -274,8 +302,15 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
 
     onProgress("Analyse de la vidéo récupérée…");
     const metadata = await waitForMetadata(videoSource);
+    diagnostics.sourceDurationSeconds = Number(metadata.duration.toFixed(2));
+    diagnostics.sourceWidth = metadata.width;
+    diagnostics.sourceHeight = metadata.height;
+    diagnostics.totalFrames = Math.max(1, Math.ceil(metadata.duration * FPS));
+    finishStage("metadata");
     onProgress("Vérification de la lecture native du MP4…");
     const nativeProbe = await probeNativePlayback(videoSource);
+    diagnostics.nativeProbe = nativeProbe;
+    finishStage("nativeProbe");
     console.info("[Inspirations vidéo] Lecture native MP4 validée :", nativeProbe);
     const durationFrames = Math.max(1, Math.ceil(metadata.duration * FPS));
 
@@ -284,6 +319,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       import(WEBMOTION + "/elements?bundle&deps=mp4box@2.4.1"),
       import(WEBMOTION + "/video?bundle&deps=mp4box@2.4.1")
     ]);
+    finishStage("webmotionImports");
 
     const rect = source.getBoundingClientRect();
     if (!rect.width || !rect.height) throw new Error("Le recto agrandi de la carte est introuvable.");
@@ -384,6 +420,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     document.body.appendChild(composition);
 
     await composition.ready;
+    finishStage("compositionReady");
     if (document.fonts?.load) await document.fonts.load('12px "Aldrich"', "vant-gard");
     if (document.fonts?.ready) await document.fonts.ready;
 
@@ -399,6 +436,7 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     }
     onProgress("Initialisation du décodeur séquentiel WebCodecs…");
     await videoLayer.wmReady;
+    finishStage("nativeDecoderReady");
     const liveVideoCanvas = videoLayer.wmLiveCanvas?.();
     if (!(liveVideoCanvas instanceof HTMLCanvasElement)) {
       throw new Error("Le décodeur séquentiel WebMotion n'a pas créé son canvas vidéo.");
@@ -435,6 +473,9 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
       comparedFrame: diagnosticFrame,
       ...frameDifference
     });
+    diagnostics.webMotionCanvasChangedPixels = frameDifference.changedPixels;
+    diagnostics.webMotionCanvasChangedPercent = frameDifference.changedPercent;
+    diagnostics.webMotionCanvasAverageDifference = frameDifference.averageDifference;
     if (diagnosticFrame > 0 && frameDifference.changedPixels === 0) {
       throw new Error(
         "Le décodeur séquentiel WebCodecs n'a pas fourni d'image animée après " +
@@ -450,11 +491,28 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     onProgress("Encodage MP4 : démarrage…");
     const blob = await exportVideoAwaitingDecodedFrames({
       compositionElement: composition,
-      onProgress
+      onProgress,
+      diagnostics
     });
+    finishStage("videoEncodingDone");
     if (!(blob instanceof Blob) || blob.size < 10000) throw new Error("WebMotion n'a pas produit de MP4 exploitable.");
-    if (sourceFile) return await attachOriginalAudio(blob, sourceFile, onProgress);
+    diagnostics.videoBlobBytes = blob.size;
+    if (sourceFile) {
+      const audioStartedAt = performance.now();
+      const finalBlob = await attachOriginalAudio(blob, sourceFile, onProgress);
+      diagnostics.audioMuxSeconds = Number(((performance.now() - audioStartedAt) / 1000).toFixed(2));
+      diagnostics.finalBlobBytes = finalBlob.size;
+      finishStage("audioMuxDone");
+      return finalBlob;
+    }
+    diagnostics.finalBlobBytes = blob.size;
     return blob;
+  } catch (error) {
+    diagnostics.error = {
+      name: error?.name || "Error",
+      message: error?.message || String(error)
+    };
+    throw error;
   } finally {
     document.removeEventListener("visibilitychange", handleVisibilityChange);
     if (screenWakeLock) {
@@ -487,5 +545,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     }
     if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
     if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+    diagnostics.totalSeconds = Number(((performance.now() - diagnosticStartedAt) / 1000).toFixed(2));
+    diagnostics.finishedAt = new Date().toISOString();
+    diagnostics.browser = navigator.userAgent;
+    diagnostics.visibilityAtFinish = document.visibilityState;
+    try { onDiagnostics(diagnostics); }
+    catch (reportError) { console.warn("[Inspirations vidéo] Impossible de transmettre le diagnostic :", reportError); }
   }
 }
