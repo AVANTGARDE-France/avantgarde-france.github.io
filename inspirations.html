@@ -1081,7 +1081,7 @@ modal?.addEventListener("click",e=>{if(e.target===modal&&["AGRANDISSEMENT","RECT
 document.querySelector("#projectModalCard")?.addEventListener("click",e=>{if(e.target.closest("button,a,input,select,textarea,[contenteditable=true],[data-vote]"))return;if(modal?.dataset.cardStage==="VERSO")closeInspirationModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeInspirationModal()});
 async function loadVoteData(){const statsResult=await supabase.from("inspiration_vote_stats").select("*");if(statsResult.error)throw statsResult.error;voteStats=new Map((statsResult.data||[]).map(x=>[String(x.contenu_id),x]));myVotes=new Map();if(currentUser){const own=await supabase.from("inspiration_votes").select("contenu_id,vote").eq("user_id",currentUser.id);if(own.error)throw own.error;for(const v of own.data||[])myVotes.set(String(v.contenu_id),Number(v.vote))}}
-async function load(){try{const auth=await supabase.auth.getSession().catch(e=>({data:{session:null},error:e}));currentUser=auth?.data?.session?.user||null;const [m,s,c]=await Promise.all([supabase.from("inspiration_menus").select("*").eq("valide",true).order("position"),supabase.from("inspiration_sous_menus").select("*").eq("valide",true).order("position"),supabase.from("inspiration_contenus").select("*").eq("valide",true).order("position")]);for(const r of [m,s,c])if(r.error)throw r.error;menus=m.data||[];subs=s.data||[];items=c.data||[];if(voteFilterWrap)voteFilterWrap.hidden=!currentUser;renderFilters();render();try{await loadVoteData()}catch(voteError){console.warn("Statistiques/notes des inspirations indisponibles : les cartes restent accessibles.",voteError);voteStats=new Map();myVotes=new Map()}render()}catch(e){console.error("Erreur chargement inspirations",e);grid.innerHTML='<div class="project-error">Impossible de charger les inspirations. Réessayez dans quelques instants.</div>'}}
+async function load(){try{const auth=await supabase.auth.getSession().catch(e=>({data:{session:null},error:e}));currentUser=auth?.data?.session?.user||null;window.__inspirationReferralId=currentUser?.id||null;const [m,s,c]=await Promise.all([supabase.from("inspiration_menus").select("*").eq("valide",true).order("position"),supabase.from("inspiration_sous_menus").select("*").eq("valide",true).order("position"),supabase.from("inspiration_contenus").select("*").eq("valide",true).order("position")]);for(const r of [m,s,c])if(r.error)throw r.error;menus=m.data||[];subs=s.data||[];items=c.data||[];if(voteFilterWrap)voteFilterWrap.hidden=!currentUser;renderFilters();render();try{await loadVoteData()}catch(voteError){console.warn("Statistiques/notes des inspirations indisponibles : les cartes restent accessibles.",voteError);voteStats=new Map();myVotes=new Map()}render()}catch(e){console.error("Erreur chargement inspirations",e);grid.innerHTML='<div class="project-error">Impossible de charger les inspirations. Réessayez dans quelques instants.</div>'}}
 load();
 </script>
 <script type="module">
@@ -1090,10 +1090,13 @@ const button=document.getElementById("inspirationShareButton");
 const mobileDownloadButton=document.getElementById("inspirationMobileDownloadButton");
 let requestedActionButton=button;
 let requestedDurationFrames=150;
+let mobileCopyPromise=null;
 mobileDownloadButton?.addEventListener("click",()=>{
  if(busy)return;
  requestedActionButton=mobileDownloadButton;
- requestedDurationFrames=300;
+ requestedDurationFrames=150;
+ const referralId=window.__inspirationReferralId;
+ mobileCopyPromise=referralId?copyShareText(versoText(referralId)):Promise.resolve(false);
  button?.click();
 });
 let pendingYoutubeDownload=null;
@@ -1137,7 +1140,8 @@ async function copyShareText(text){
 }
 async function finishShare(blob,user){
  download(blob,document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration");
- const copied=await copyShareText(versoText(user.id));
+ const copied=mobileCopyPromise?await mobileCopyPromise:await copyShareText(versoText(user.id));
+ mobileCopyPromise=null;
  status(copied
   ?"Votre vidéo est prête dans les téléchargements (Ctrl + J), pour votre publication.\nLe texte du verso a été copié : un simple Ctrl + V suffit dans le champ texte pour votre contenu !\nÀ bientôt !"
   :"Votre vidéo est prête dans les téléchargements (Ctrl + J), pour votre publication.\nLa copie du texte du verso a échoué : vous pouvez le copier depuis la carte.\nÀ bientôt !");
