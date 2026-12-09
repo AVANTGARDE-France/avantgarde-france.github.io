@@ -6,6 +6,7 @@
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const FPS = 30;
+const TEST_DURATION_SECONDS = 10;
 
 function waitEvent(target, success, failure, timeoutMs, timeoutMessage) {
   return new Promise((resolve, reject) => {
@@ -109,6 +110,7 @@ async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {
 
     const duration = await videoTrack.computeDuration();
     if (!Number.isFinite(duration) || duration <= 0) throw new Error("Durée vidéo source invalide.");
+    const exportDuration = Math.min(duration, TEST_DURATION_SECONDS);
 
     const target = new BufferTarget();
     const videoSource = new VideoSampleSource({
@@ -134,6 +136,7 @@ async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {
     // Copie des paquets AAC d'origine en parallèle du décodage/réencodage vidéo.
     const copyAudio = (async () => {
       for await (const packet of audioSink.packets()) {
+        if (packet.timestamp >= exportDuration) break;
         await audioSource.add(packet, audioPackets === 0 ? { decoderConfig: audioConfig } : undefined);
         audioPackets++;
       }
@@ -147,7 +150,7 @@ async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {
     if (!ctx) throw new Error("Impossible de créer le canvas de traitement vidéo.");
 
     onProgress("Décodage, incrustation et encodage WebCodecs — traitement hors temps réel…");
-    for await (const sample of videoSink.samples()) {
+    for await (const sample of videoSink.samples(0, exportDuration)) {
       const sampleTimestamp = sample.timestamp;
       try {
         ctx.fillStyle = "#07152d";
@@ -173,7 +176,7 @@ async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {
       }
 
       encodedFrames++;
-      const percent = Math.min(99, Math.floor(sampleTimestamp / duration * 100));
+      const percent = Math.min(99, Math.floor(sampleTimestamp / exportDuration * 100));
       if (percent >= lastProgress + 1) {
         lastProgress = percent;
         onProgress("Traitement WebCodecs : " + percent + " % — " + encodedFrames + " images.");
@@ -190,7 +193,7 @@ async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {
     const buffer = target.buffer;
     if (!buffer || buffer.byteLength < 10000) throw new Error("Le MP4 final est vide ou incomplet.");
 
-    onProgress("Export terminé : " + encodedFrames + " images, audio original conservé.");
+    onProgress("Test de " + exportDuration.toFixed(1) + " secondes terminé : " + encodedFrames + " images, audio original conservé.");
     return new Blob([buffer], { type: "video/mp4" });
   } catch (error) {
     if (output && output.state !== "finalized") {
