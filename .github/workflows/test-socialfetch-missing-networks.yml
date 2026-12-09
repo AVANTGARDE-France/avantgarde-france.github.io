@@ -1,0 +1,106 @@
+name: Test collecteur unifié (Instagram, X, YouTube)
+
+on:
+  workflow_dispatch:
+    inputs:
+      instagram:
+        description: Profil Instagram public de test
+        required: true
+        default: rassemblementnational_fr
+      x:
+        description: Profil X public de test
+        required: true
+        default: RNational_off
+      youtube:
+        description: URL de chaîne YouTube publique
+        required: true
+        default: https://www.youtube.com/@Avant-gardE-officiel
+
+permissions:
+  contents: read
+
+jobs:
+  instagram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer socialfetch (sans dépendances)
+        run: |
+          git clone --depth 1 https://github.com/EdgeAIG/socialfetch.git /tmp/socialfetch
+          chmod +x /tmp/socialfetch/socialfetch
+      - name: Lire le profil Instagram public
+        continue-on-error: true
+        env:
+          TARGET: ${{ inputs.instagram }}
+        run: |
+          set +e
+          /tmp/socialfetch/socialfetch ig user "$TARGET" --json --timeout 20 > instagram.json
+          code=$?
+          cat instagram.json
+          echo "exit_code=$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socialfetch-instagram
+          path: instagram.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  x:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer socialfetch (sans dépendances)
+        run: |
+          git clone --depth 1 https://github.com/EdgeAIG/socialfetch.git /tmp/socialfetch
+          chmod +x /tmp/socialfetch/socialfetch
+      - name: Lire le profil X public via FixTweet
+        continue-on-error: true
+        env:
+          TARGET: ${{ inputs.x }}
+        run: |
+          set +e
+          /tmp/socialfetch/socialfetch x user "$TARGET" --json --timeout 20 > x.json
+          code=$?
+          cat x.json
+          echo "exit_code=$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socialfetch-x
+          path: x.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer socialfetch et yt-dlp
+        run: |
+          git clone --depth 1 https://github.com/EdgeAIG/socialfetch.git /tmp/socialfetch
+          chmod +x /tmp/socialfetch/socialfetch
+          python -m pip install -q yt-dlp
+      - name: Lire la chaîne YouTube publique
+        continue-on-error: true
+        env:
+          TARGET: ${{ inputs.youtube }}
+        run: |
+          set +e
+          /tmp/socialfetch/socialfetch yt info "$TARGET" --json --timeout 30 > youtube.json
+          code=$?
+          cat youtube.json
+          echo "exit_code=$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socialfetch-youtube
+          path: youtube.json
+          if-no-files-found: warn
+          retention-days: 7
