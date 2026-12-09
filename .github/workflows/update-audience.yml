@@ -830,8 +830,29 @@ jobs:
               }
 
               /*
+               * Si le profil possède des URLs mais qu'aucune
+               * audience n'a été récupérée, ne rien écrire :
+               * on conserve les anciennes valeurs ET la date
+               * de la dernière collecte réellement réussie.
+               *
+               * Les profils sans aucune URL restent traités
+               * afin de purger leurs anciennes audiences.
+               */
+
+              if (
+                profileEntries.length > 0 &&
+                !profileHasPulseResult
+              ) {
+                console.log(
+                  "  ⏭ Aucune donnée Pulse valide : profil et date conservés"
+                );
+                continue;
+              }
+
+              /*
                * Calcul du maximum avec les valeurs
-               * nouvellement récupérées.
+               * nouvellement récupérées et les valeurs fiables
+               * conservées en cas d'échec partiel.
                */
 
               const calculation =
@@ -847,17 +868,17 @@ jobs:
                 calculation.network;
 
               /*
-               * On conserve l'écriture Supabase
-               * via la RPC existante.
+               * La date ne change que si une collecte a
+               * réellement fourni au moins une audience,
+               * ou si le profil n'a plus aucune URL.
                */
 
               updates.audience_updated_at =
                 new Date().toISOString();
 
               /*
-               * Même si Pulse a rencontré une erreur
-               * sur un réseau, on ne bloque pas le profil :
-               * les autres audiences récupérées sont écrites.
+               * Les résultats valides sont écrits même si
+               * un autre réseau du profil a échoué.
                */
 
               try {
@@ -943,10 +964,22 @@ jobs:
             );
 
             /*
-             * Une erreur Pulse ne fait PAS échouer tout le workflow.
-             * En revanche, une erreur Supabase globale ou de lecture
-             * des profils fait bien échouer le job via les exceptions.
+             * Les écritures Supabase valides sont conservées.
+             * Mais un run avec des erreurs Pulse ou Supabase doit
+             * être signalé en échec par GitHub Actions : un simple
+             * "success" ne doit plus masquer une collecte impossible.
              */
+
+            if (
+              pulseStats.pulseErrors > 0 ||
+              profilesErrors > 0 ||
+              (uniqueUrls.length > 0 && pulseStats.pulseOk === 0)
+            ) {
+              console.error(
+                "ÉCHEC DE COLLECTE : au moins une URL Pulse ou une écriture Supabase a échoué."
+              );
+              process.exitCode = 1;
+            }
           }
 
           main().catch(error => {
