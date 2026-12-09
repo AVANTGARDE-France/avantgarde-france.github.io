@@ -1979,6 +1979,65 @@ body.directory-filter-open{overflow:hidden}
     background: #061329;
 }
 
+/* Alpha : cadre éditorial (zone de texte), sans avatar ni comportement de profil */
+.leadership-card-alpha-preview {
+    min-height: 0;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    display: block;
+    position: relative;
+    overflow: hidden;
+    text-align: left;
+    isolation: isolate;
+    background: #061329;
+}
+.leadership-card-alpha-preview::before {
+    z-index: 3;
+    inset: 10px;
+    border-color: rgba(214,173,85,.34);
+}
+.leadership-alpha-surface {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 50% 35%, rgba(214,173,85,.13), transparent 58%),
+        linear-gradient(145deg, #17345a, #07152d 78%);
+}
+.leadership-card-alpha-preview .leadership-info {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    min-height: 36%;
+    padding: 76px 30px 27px;
+    background: linear-gradient(to bottom, rgba(4,12,25,0) 0%, rgba(4,12,25,.76) 38%, rgba(4,12,25,.96) 100%);
+}
+.leadership-card-alpha-preview .leadership-role {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 8px rgba(0,0,0,.6);
+}
+.leadership-alpha-text {
+    min-height: 28px;
+}
+@media (max-width: 700px) {
+    .leadership-card-alpha-preview .leadership-info {
+        padding: 32px 10px 12px;
+    }
+    .leadership-card-alpha-preview .leadership-role {
+        font-size: 7px;
+        letter-spacing: .7px;
+    }
+    .leadership-alpha-text {
+        min-height: 18px;
+    }
+}
+
+
 .leadership-card-profile::before {
     z-index: 3;
     inset: 10px;
