@@ -57,6 +57,8 @@ jobs:
           git clone --depth 1 https://github.com/2scraper/tiktok-profile-scraper.git /tmp/tt
           python -m venv /tmp/tt-venv
           /tmp/tt-venv/bin/pip install -q -r /tmp/tt/requirements.txt
+          /tmp/tt-venv/bin/pip install -q playwright
+          /tmp/tt-venv/bin/playwright install --with-deps chromium
           /tmp/tt-venv/bin/python /tmp/tt/playwright_scraper.py --url "${{ inputs.tiktok_url }}" --out "$GITHUB_WORKSPACE/tiktok.json"
           python - <<'PY'
           import json
@@ -84,7 +86,10 @@ jobs:
       - name: YouTube — collecteur public maison
         id: youtube
         continue-on-error: true
-        run: python scripts/collect-youtube-subscribers.py "${{ inputs.youtube_url }}" | tee youtube.json
+        run: |
+          set -o pipefail
+          python scripts/collect-youtube-subscribers.py "${{ inputs.youtube_url }}" 2>&1 | tee youtube.log
+          test -s youtube.json
 
       - name: Résumé et artefacts
         if: always()
