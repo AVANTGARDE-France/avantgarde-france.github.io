@@ -71,7 +71,7 @@ async function makeOverlay(source, onProgress) {
   return overlay;
 }
 
-async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {} }) {
+export async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {} }) {
   if (!(sourceFile instanceof Blob) || !sourceFile.size) {
     throw new Error("Le MP4 extrait du ZIP est introuvable.");
   }
