@@ -195,7 +195,7 @@
         if(!entries.length)throw new Error("Aucun fichier MP4 trouvé dans l’archive.");
         const mp4=await entries[0].async("blob");
         if(!mp4.size)throw new Error("Le MP4 extrait est vide.");
-        showStatus("Préparation du cadre HTML et de la vidéo…");
+        showStatus("Ajout des décorations HTML de la carte…");
         lastExportDiagnostics = null;
         const finalBlob=await decorateMp4(mp4);
         showFinalFile(finalBlob,lastExportDiagnostics);
@@ -212,21 +212,24 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const engineUrl = new URL("./inspirations-video-overlay-fast.js?v=20261209-webcodecs04", import.meta.url);
-    const exporter = await import(engineUrl.href);
-    if (typeof exporter.generateFastOverlayMp4 !== "function") {
-      const exportsDisponibles = Object.keys(exporter).join(", ") || "(aucun export nommé)";
-      throw new Error(
-        "Moteur vidéo chargé mais fonction absente. Exports détectés : " +
-        exportsDisponibles + " | URL : " + engineUrl.href
-      );
-    }
+    const exporter=await import("./inspirations-video-share.js?v=20261208-report02");
+    if(typeof exporter.generateVideoShare!=="function")
+      throw new Error("Le moteur de décoration HTML est indisponible.");
+    if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
+      throw new Error("Ce navigateur ne prend pas en charge l'encodage vidéo nécessaire aux décorations HTML.");
     const file=new File([muxedBlob],"avant-garde-source.mp4",{type:"video/mp4"});
-    return await exporter.generateFastOverlayMp4({
-      source,
-      sourceFile:file,
-      onProgress:message=>showStatus(message)
-    });
+    const url=URL.createObjectURL(file);
+    try{
+      return await exporter.generateVideoShare({
+        source,
+        mediaUrl:url,
+        sourceFile:file,
+        onProgress:message=>showStatus(message),
+        onDiagnostics:diagnostics=>{lastExportDiagnostics=diagnostics;}
+      });
+    }finally{
+      URL.revokeObjectURL(url);
+    }
   }
 
   function showArchiveDownload(archive){
@@ -267,11 +270,8 @@
     const confirmation=document.createElement("button");
     confirmation.type="button";
     confirmation.textContent="Le ZIP est entièrement téléchargé — continuer";
-    // Le ZIP peut avoir été téléchargé avant l'ouverture de cette étape.
-    // L'accès à l'étape 2 ne doit donc jamais dépendre d'un nouveau clic sur le lien.
-    confirmation.disabled=false;
-    confirmation.textContent="J’ai déjà le ZIP — passer à l’étape 2";
-    confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:1";
+    confirmation.disabled=true;
+    confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#888;color:#fff;font-weight:700;opacity:.65";
     confirmation.addEventListener("click",()=>{
       if(confirmation.disabled)return;
       showFilePicker();
@@ -283,7 +283,10 @@
       progressTitle.textContent="Téléchargement en cours — patiente";
       progressText.textContent="Cela peut durer plusieurs minutes selon la taille du ZIP et ta connexion. Safari gère le transfert en arrière-plan : cette page ne peut pas lire son pourcentage réel. Vérifie dans Téléchargements que gendownload.zip est entièrement reçu, puis confirme ci-dessous.";
       confirmation.disabled=false;
-      confirmation.textContent="Le ZIP est téléchargé — passer à l’étape 2";
+      confirmation.textContent="Confirmer la fin du téléchargement — étape 2";
+      confirmation.style.background="#d6ad55";
+      confirmation.style.color="#07152d";
+      confirmation.style.opacity="1";
     });
 
     statusNode.append(intro,link,progress,hint,confirmation);
