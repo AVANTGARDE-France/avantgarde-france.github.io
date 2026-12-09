@@ -1158,6 +1158,7 @@ button?.addEventListener("click",async()=>{
    await finishShare(blob,user);
    pendingYoutubeDownload=null;
    showSocialAfterRestore=true;
+   if(label)label.innerHTML="Partager<br>avec PC";
    return;
   }
   if(typeof ImageDecoder==="undefined")throw new Error("Ce navigateur ne prend pas en charge ImageDecoder pour l’animation du fond.");
