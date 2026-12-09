@@ -28,14 +28,28 @@ async function fetchStage(url, options, stage) {
   }
 }
 
-function isYouTubeUrl(value) {
+function normalizeYouTubeUrl(value) {
   try {
-    const host = new URL(value).hostname.replace(/^www\./i, "").toLowerCase();
-    return host === "youtube.com" || host === "m.youtube.com" || host === "youtu.be";
+    const parsed = new URL(String(value || "").trim());
+    const host = parsed.hostname.replace(/^www\./i, "").replace(/^m\./i, "").toLowerCase();
+    if (host === "youtu.be") {
+      const id = parsed.pathname.split("/").filter(Boolean)[0];
+      return id ? "https://www.youtube.com/watch?v=" + encodeURIComponent(id) : null;
+    }
+    if (host !== "youtube.com") return null;
+    let id = "";
+    if (parsed.pathname === "/watch") id = parsed.searchParams.get("v") || "";
+    else {
+      const match = parsed.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/i);
+      if (match) id = match[1];
+    }
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+    return "https://www.youtube.com/watch?v=" + id;
   } catch (_) {
-    return false;
+    return null;
   }
 }
+function isYouTubeUrl(value) { return !!normalizeYouTubeUrl(value); }
 
 function isDirectVideo(value) {
   try {
@@ -76,11 +90,13 @@ function waitForMetadata(url) {
 }
 
 export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) {
+  const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
+  if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue. Ouvre la vidéo puis copie son lien depuis YouTube.");
   onProgress("Extraction de la vidéo YouTube…");
   const response = await fetchStage(EXTRACT_API, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({ url: youtubeUrl })
+    body: JSON.stringify({ url: canonicalUrl })
   }, "Extraction YouTube GenDownload");
   if (!response.ok) {
     let detail = "";
@@ -96,7 +112,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
       ? "GenDownload n'a pas réussi à extraire cette vidéo (HTTP 422)"
       : "GenDownload a répondu HTTP " + response.status;
     throw new Error(label + (detail ? " : " + detail : ".") +
-      " La demande envoyée était : " + youtubeUrl);
+      " Adresse YouTube normalisée envoyée au service.");
   }
   const data = await response.json();
   if (!Array.isArray(data.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
