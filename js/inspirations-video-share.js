@@ -96,7 +96,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
   const response = await fetchStage(EXTRACT_API, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({ url: youtubeUrl })
+    body: JSON.stringify({ url: canonicalUrl })
   }, "Extraction YouTube GenDownload");
   if (!response.ok) {
     let detail = "";
@@ -112,7 +112,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
       ? "GenDownload n'a pas réussi à extraire cette vidéo (HTTP 422)"
       : "GenDownload a répondu HTTP " + response.status;
     throw new Error(label + (detail ? " : " + detail : ".") +
-      " Adresse YouTube normalisée envoyée au service.");
+      " Adresse YouTube normalisée envoyée au service : " + canonicalUrl);
   }
   const data = await response.json();
   if (!Array.isArray(data.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
