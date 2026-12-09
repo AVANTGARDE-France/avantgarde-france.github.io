@@ -637,10 +637,6 @@ function injecterFooter() {
             </div>
 
             <div>
-                Avant-gardE
-            </div>
-
-            <div>
                 PATRIE · SOUVERAINETÉ · JUSTICE · LIBERTÉ
             </div>
 
