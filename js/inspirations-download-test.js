@@ -195,7 +195,7 @@
         if(!entries.length)throw new Error("Aucun fichier MP4 trouvé dans l’archive.");
         const mp4=await entries[0].async("blob");
         if(!mp4.size)throw new Error("Le MP4 extrait est vide.");
-        showStatus("Ajout des décorations HTML de la carte…");
+        showStatus("Préparation du cadre HTML et de la vidéo…");
         lastExportDiagnostics = null;
         const finalBlob=await decorateMp4(mp4);
         showFinalFile(finalBlob,lastExportDiagnostics);
@@ -212,24 +212,15 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-share.js?v=20261208-report02");
-    if(typeof exporter.generateVideoShare!=="function")
-      throw new Error("Le moteur de décoration HTML est indisponible.");
-    if(!("VideoEncoder" in window)||!("OffscreenCanvas" in window))
-      throw new Error("Ce navigateur ne prend pas en charge l'encodage vidéo nécessaire aux décorations HTML.");
+    const exporter=await import("./inspirations-video-overlay-fast.js?v=20261209-native-overlay01");
+    if(typeof exporter.generateFastOverlayMp4!=="function")
+      throw new Error("Le nouveau moteur vidéo + calque HTML est indisponible.");
     const file=new File([muxedBlob],"avant-garde-source.mp4",{type:"video/mp4"});
-    const url=URL.createObjectURL(file);
-    try{
-      return await exporter.generateVideoShare({
-        source,
-        mediaUrl:url,
-        sourceFile:file,
-        onProgress:message=>showStatus(message),
-        onDiagnostics:diagnostics=>{lastExportDiagnostics=diagnostics;}
-      });
-    }finally{
-      URL.revokeObjectURL(url);
-    }
+    return await exporter.generateFastOverlayMp4({
+      source,
+      sourceFile:file,
+      onProgress:message=>showStatus(message)
+    });
   }
 
   function showArchiveDownload(archive){
