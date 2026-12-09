@@ -1362,7 +1362,7 @@ button?.addEventListener("click",()=>runShare(button));
 mobileDownloadButton?.addEventListener("click",()=>{
  if(busy)return;
  const videoUrl=document.querySelector("#projectModalFront .project-card-image-wrap[data-inspiration-media-url]")?.dataset.inspirationMediaUrl||"";
- if(/(?:youtube\\.com|youtu\\.be)/i.test(videoUrl))return; // YouTube passe par le parcours mobile historique dédié.
+ if(/(?:youtube\.com|youtu\.be)/i.test(videoUrl))return; // YouTube passe par le parcours mobile historique dédié.
  const referralId=window.__inspirationReferralId;
  mobileCopyPromise=referralId?copyShareText(versoText(referralId)):Promise.resolve(false);
  runShare(mobileDownloadButton);
