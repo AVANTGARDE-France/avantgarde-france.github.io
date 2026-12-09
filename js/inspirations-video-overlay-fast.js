@@ -5,6 +5,7 @@
 */
 const WIDTH = 1080;
 const HEIGHT = 1350;
+export const AVANTGARDE_VIDEO_ENGINE_VERSION = "20261209-webcodecs03";
 const FPS = 30;
 const TEST_DURATION_SECONDS = 10;
 
