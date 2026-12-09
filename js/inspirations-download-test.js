@@ -270,8 +270,8 @@
     const confirmation=document.createElement("button");
     confirmation.type="button";
     confirmation.textContent="Le ZIP est entièrement téléchargé — continuer";
-    confirmation.disabled=true;
-    confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#888;color:#fff;font-weight:700;opacity:.65";
+    confirmation.disabled=false;
+    confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:1";
     confirmation.addEventListener("click",()=>{
       if(confirmation.disabled)return;
       showFilePicker();
@@ -282,11 +282,7 @@
       link.textContent="Téléchargement relancé dans Safari";
       progressTitle.textContent="Téléchargement en cours — patiente";
       progressText.textContent="Cela peut durer plusieurs minutes selon la taille du ZIP et ta connexion. Safari gère le transfert en arrière-plan : cette page ne peut pas lire son pourcentage réel. Vérifie dans Téléchargements que gendownload.zip est entièrement reçu, puis confirme ci-dessous.";
-      confirmation.disabled=false;
       confirmation.textContent="Confirmer la fin du téléchargement — étape 2";
-      confirmation.style.background="#d6ad55";
-      confirmation.style.color="#07152d";
-      confirmation.style.opacity="1";
     });
 
     statusNode.append(intro,link,progress,hint,confirmation);
