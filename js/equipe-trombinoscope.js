@@ -91,11 +91,12 @@ function creerMonogrammeDirection(nom) {
 }
 
 function creerCarteAlpha() {
-    // Alpha est une zone de texte éditoriale, pas une fiche de membre.
-    // On reprend uniquement le rendu visuel des cartes de direction.
+    // Le CSO est une instance éditoriale, distincte des profils de membres.
     const card = document.createElement("article");
     card.className = "leadership-card leadership-card-alpha leadership-card-alpha-preview";
-    card.setAttribute("aria-label", "Cadre Alpha — zone de texte à définir");
+    card.setAttribute("aria-label", "Conseil Stratégique d'Orientation");
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
 
     const fond = document.createElement("div");
     fond.className = "leadership-alpha-surface";
@@ -105,14 +106,27 @@ function creerCarteAlpha() {
     info.className = "leadership-info";
     const role = document.createElement("div");
     role.className = "leadership-role";
-    role.textContent = "ALPHA";
+    role.textContent = "CSO";
+    const title = document.createElement("h3");
+    title.textContent = "Conseil Stratégique d'Orientation";
 
-    const zoneTexte = document.createElement("div");
-    zoneTexte.className = "leadership-alpha-text";
-    zoneTexte.setAttribute("aria-label", "Zone de texte Alpha");
-
-    info.append(role, zoneTexte);
+    info.append(role, title);
     card.append(fond, info);
+
+    const ouvrir = () => {
+        const modal = document.getElementById("alphaModal");
+        if (!modal) return;
+        modal.classList.add("active");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    };
+    card.addEventListener("click", ouvrir);
+    card.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            ouvrir();
+        }
+    });
     return card;
 }
 
@@ -620,6 +634,22 @@ function initialiserFiltreAnnuaire() {
 
 initialiserFiltreAnnuaire();
 chargerCartesRegions();
+
+// Ouverture et fermeture de la fenêtre du Conseil Stratégique d'Orientation.
+function fermerModalAlpha() {
+    const modal = document.getElementById("alphaModal");
+    if (!modal) return;
+    modal.classList.remove("active");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+}
+document.getElementById("closeAlpha")?.addEventListener("click", fermerModalAlpha);
+document.getElementById("alphaModal")?.addEventListener("click", event => {
+    if (event.target.id === "alphaModal") fermerModalAlpha();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") fermerModalAlpha();
+});
 
 async function chargerProfilsPaginees(selection, anonymes = null) {
     const taillePage = 1000;
