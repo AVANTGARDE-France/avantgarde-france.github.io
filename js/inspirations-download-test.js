@@ -212,7 +212,7 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const engineUrl = new URL("./inspirations-video-overlay-fast.js?v=20261209-webcodecs03", import.meta.url);
+    const engineUrl = new URL("./inspirations-video-overlay-fast.js?v=20261209-webcodecs04", import.meta.url);
     const exporter = await import(engineUrl.href);
     if (typeof exporter.generateFastOverlayMp4 !== "function") {
       const exportsDisponibles = Object.keys(exporter).join(", ") || "(aucun export nommé)";
