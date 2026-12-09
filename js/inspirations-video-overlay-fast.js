@@ -70,183 +70,133 @@ async function makeOverlay(source, onProgress) {
   return overlay;
 }
 
-function chooseMp4MimeType() {
-  if (!window.MediaRecorder) throw new Error("L’enregistrement vidéo natif n’est pas disponible dans ce navigateur.");
-  const candidates = [
-    "video/mp4;codecs=avc1.42E01E",
-    "video/mp4;codecs=avc1",
-    "video/mp4"
-  ];
-  return candidates.find(type => MediaRecorder.isTypeSupported(type)) || "";
-}
+async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {} }) {
+  if (!(sourceFile instanceof Blob) || !sourceFile.size) {
+    throw new Error("Le MP4 extrait du ZIP est introuvable.");
+  }
+  if (typeof VideoDecoder === "undefined" || typeof VideoEncoder === "undefined") {
+    throw new Error("WebCodecs n’est pas disponible dans cette version de Safari. Le fichier original reste intact.");
+  }
 
-async function muxOriginalAudio(videoOnlyBlob, originalFile, onProgress) {
-  onProgress("Récupération séparée de la piste audio originale…");
+  onProgress("Préparation du cadre HTML…");
+  const overlay = await makeOverlay(source, onProgress);
   const media = await import("https://cdn.jsdelivr.net/npm/mediabunny/+esm");
   const {
-    Input, ALL_FORMATS, BlobSource, EncodedPacketSink,
-    EncodedVideoPacketSource, EncodedAudioPacketSource,
-    Output, Mp4OutputFormat, BufferTarget
+    Input, ALL_FORMATS, BlobSource, VideoSampleSink, EncodedPacketSink,
+    VideoSample, VideoSampleSource, EncodedAudioPacketSource,
+    Quality, Output, Mp4OutputFormat, BufferTarget
   } = media;
 
-  const videoInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(videoOnlyBlob) });
-  const audioInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(originalFile) });
+  if (!Input || !VideoSampleSink || !VideoSampleSource || !EncodedPacketSink || !VideoSample) {
+    throw new Error("La version de Mediabunny chargée ne fournit pas les fonctions WebCodecs nécessaires.");
+  }
+
+  const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(sourceFile) });
   let output = null;
   try {
-    const videoTrack = await videoInput.getPrimaryVideoTrack();
-    const audioTrack = await audioInput.getPrimaryAudioTrack();
-    if (!videoTrack) throw new Error("La vidéo créée par Safari ne contient aucune piste vidéo exploitable.");
-    if (!audioTrack) throw new Error("Le MP4 original ne contient aucune piste audio exploitable.");
+    onProgress("Analyse du MP4 original…");
+    const videoTrack = await input.getPrimaryVideoTrack();
+    const audioTrack = await input.getPrimaryAudioTrack();
+    if (!videoTrack) throw new Error("Aucune piste vidéo n’a été trouvée dans le MP4.");
+    if (!audioTrack) throw new Error("Aucune piste audio n’a été trouvée dans le MP4 original.");
 
-    const videoCodec = await videoTrack.getCodec();
+    const canDecode = await videoTrack.canDecode();
+    if (!canDecode) throw new Error("Safari ne sait pas décoder le codec vidéo de ce MP4 avec WebCodecs.");
     const audioCodec = await audioTrack.getCodec();
-    if (videoCodec !== "avc" && videoCodec !== "h264")
-      throw new Error("Le codec vidéo produit par Safari (" + videoCodec + ") ne peut pas être remuxé en MP4 sans réencodage.");
-    if (audioCodec !== "aac")
-      throw new Error("La piste audio originale utilise le codec " + audioCodec + " ; le remuxage direct AAC est impossible sans réencodage.");
+    if (audioCodec !== "aac") {
+      throw new Error("La piste audio est en " + audioCodec + " et ne peut pas être copiée directement dans ce MP4. Le fichier original reste intact.");
+    }
 
-    const videoConfig = await videoTrack.getDecoderConfig();
-    const audioConfig = await audioTrack.getDecoderConfig();
-    const videoPackets = new EncodedPacketSink(videoTrack);
-    const audioPackets = new EncodedPacketSink(audioTrack);
-    const firstVideoPacket = await videoPackets.getFirstPacket();
-    const firstAudioPacket = await audioPackets.getFirstPacket();
-    if (!firstVideoPacket || !firstAudioPacket)
-      throw new Error("Impossible de lire les paquets audio/vidéo du fichier source.");
+    const duration = await videoTrack.computeDuration();
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("Durée vidéo source invalide.");
 
-    const videoSource = new EncodedVideoPacketSource(videoCodec);
-    const audioSource = new EncodedAudioPacketSource(audioCodec);
     const target = new BufferTarget();
+    const videoSource = new VideoSampleSource({
+      codec: "avc",
+      quality: new Quality({ bitrate: 8000000 }),
+      latencyMode: "quality",
+      hardwareAcceleration: "no-preference",
+      keyFrameInterval: 2
+    });
+    const audioSource = new EncodedAudioPacketSource(audioCodec);
     output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
     output.addVideoTrack(videoSource, { frameRate: FPS });
     output.addAudioTrack(audioSource);
     await output.start();
 
-    let videoCount = 0;
-    let audioCount = 0;
-    const copyVideo = async () => {
-      let packet = firstVideoPacket;
-      while (packet) {
-        await videoSource.add(packet, videoCount === 0 ? { decoderConfig: videoConfig } : undefined);
-        videoCount++;
-        packet = await videoPackets.getNextPacket(packet);
+    const videoSink = new VideoSampleSink(videoTrack);
+    const audioSink = new EncodedPacketSink(audioTrack);
+    const audioConfig = await audioTrack.getDecoderConfig();
+    let audioPackets = 0;
+    let encodedFrames = 0;
+    let lastProgress = 0;
+
+    // Copie des paquets AAC d'origine en parallèle du décodage/réencodage vidéo.
+    const copyAudio = (async () => {
+      for await (const packet of audioSink.packets()) {
+        await audioSource.add(packet, audioPackets === 0 ? { decoderConfig: audioConfig } : undefined);
+        audioPackets++;
       }
-    };
-    const copyAudio = async () => {
-      let packet = firstAudioPacket;
-      while (packet) {
-        await audioSource.add(packet, audioCount === 0 ? { decoderConfig: audioConfig } : undefined);
-        audioCount++;
-        packet = await audioPackets.getNextPacket(packet);
+      audioSource.close();
+    })();
+
+    const frameCanvas = document.createElement("canvas");
+    frameCanvas.width = WIDTH;
+    frameCanvas.height = HEIGHT;
+    const ctx = frameCanvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("Impossible de créer le canvas de traitement vidéo.");
+
+    onProgress("Décodage, incrustation et encodage WebCodecs — traitement hors temps réel…");
+    for await (const sample of videoSink.samples()) {
+      try {
+        ctx.fillStyle = "#07152d";
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        const sw = sample.displayWidth || sample.codedWidth;
+        const sh = sample.displayHeight || sample.codedHeight;
+        const fit = Math.min(WIDTH / sw, HEIGHT / sh);
+        const dw = sw * fit;
+        const dh = sh * fit;
+        sample.draw(ctx, (WIDTH - dw) / 2, (HEIGHT - dh) / 2, dw, dh);
+        ctx.drawImage(overlay, 0, 0, WIDTH, HEIGHT);
+
+        const timestamp = Math.max(0, sample.timestamp);
+        const frameDuration = sample.duration > 0 ? sample.duration : 1 / FPS;
+        const renderedSample = new VideoSample(frameCanvas, {
+          timestamp,
+          duration: frameDuration
+        });
+        await videoSource.add(renderedSample);
+        renderedSample.close();
+      } finally {
+        sample.close();
       }
-    };
-    await Promise.all([copyVideo(), copyAudio()]);
+
+      encodedFrames++;
+      const percent = Math.min(99, Math.floor(sample.timestamp / duration * 100));
+      if (percent >= lastProgress + 1) {
+        lastProgress = percent;
+        onProgress("Traitement WebCodecs : " + percent + " % — " + encodedFrames + " images.");
+      }
+    }
+
+    videoSource.close();
+    await copyAudio;
+    if (!encodedFrames) throw new Error("Aucune image n’a pu être décodée et encodée.");
+    if (!audioPackets) throw new Error("Aucun paquet audio n’a été trouvé dans le MP4 original.");
+
+    onProgress("Finalisation du MP4 et synchronisation des pistes…");
     await output.finalize();
     const buffer = target.buffer;
-    if (!buffer || buffer.byteLength < 10000)
-      throw new Error("Le remuxage audio/vidéo n’a pas produit de MP4 valide.");
-    onProgress("Piste audio originale réintégrée sans réencodage.");
+    if (!buffer || buffer.byteLength < 10000) throw new Error("Le MP4 final est vide ou incomplet.");
+
+    onProgress("Export terminé : " + encodedFrames + " images, audio original conservé.");
     return new Blob([buffer], { type: "video/mp4" });
   } catch (error) {
     if (output && output.state !== "finalized") {
       try { await output.cancel(); } catch (_) {}
     }
-    throw new Error("Réintégration du son impossible : " + (error?.message || error));
-  }
-}
-
-export async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {} }) {
-  if (!(sourceFile instanceof Blob) || !sourceFile.size) throw new Error("Le MP4 extrait du ZIP est introuvable.");
-  const mimeType = chooseMp4MimeType();
-  if (!mimeType) throw new Error("Safari ne propose pas l’enregistrement MP4 natif sur cet appareil. Aucun ancien mécanisme ne sera lancé automatiquement.");
-
-  const overlay = await makeOverlay(source, onProgress);
-  const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
-  const ctx = canvas.getContext("2d", { alpha: false });
-  if (!ctx) throw new Error("Canvas vidéo inaccessible.");
-
-  const video = document.createElement("video");
-  video.playsInline = true;
-  video.preload = "auto";
-  video.controls = false;
-  video.src = URL.createObjectURL(sourceFile);
-  let wakeLock = null;
-  let animationFrame = 0;
-  let stopped = false;
-  let objectUrl = video.src;
-  let recorder = null;
-
-  try {
-    onProgress("Ouverture de la vidéo et de sa piste audio…");
-    await waitEvent(video, "loadedmetadata", "error", 30000, "Le MP4 n’a pas pu être ouvert en 30 secondes.");
-    if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Durée de la vidéo source invalide.");
-    video.currentTime = 0;
-    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-      await waitEvent(video, "loadeddata", "error", 30000, "La première image du MP4 n’a pas pu être décodée.");
-    }
-
-    // Safari iOS ne fournit pas toujours video.captureStream() ni sa piste audio.
-    // On enregistre uniquement l’image, puis on remuxera les paquets AAC du MP4 original.
-    const canvasStream = canvas.captureStream(FPS);
-    recorder = new MediaRecorder(canvasStream, {
-      mimeType,
-      videoBitsPerSecond: 8000000,
-      audioBitsPerSecond: 192000
-    });
-    const chunks = [];
-    const recordingDone = new Promise((resolve, reject) => {
-      recorder.addEventListener("dataavailable", event => {
-        if (event.data?.size) chunks.push(event.data);
-      });
-      recorder.addEventListener("error", () => reject(new Error("Safari a interrompu l’enregistrement du MP4.")), { once: true });
-      recorder.addEventListener("stop", () => resolve(), { once: true });
-    });
-
-    const draw = () => {
-      if (stopped) return;
-      ctx.fillStyle = "#07152d";
-      ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      const sw = video.videoWidth || WIDTH;
-      const sh = video.videoHeight || HEIGHT;
-      const fit = Math.min(WIDTH / sw, HEIGHT / sh);
-      const dw = sw * fit;
-      const dh = sh * fit;
-      ctx.drawImage(video, (WIDTH - dw) / 2, (HEIGHT - dh) / 2, dw, dh);
-      ctx.drawImage(overlay, 0, 0, WIDTH, HEIGHT);
-      onProgress("Enregistrement natif " + Math.min(100, Math.floor(video.currentTime / video.duration * 100)) + " % — " +
-        Math.floor(video.currentTime) + " / " + Math.ceil(video.duration) + " s…");
-      if (video.ended) {
-        stopped = true;
-        if (recorder.state !== "inactive") recorder.stop();
-        return;
-      }
-      animationFrame = requestAnimationFrame(draw);
-    };
-
-    if ("wakeLock" in navigator && document.visibilityState === "visible") {
-      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
-    }
-    onProgress("Incrustation du cadre et enregistrement vidéo…");
-    recorder.start(1000);
-    await video.play();
-    draw();
-    await recordingDone;
-
-    const videoOnlyBlob = new Blob(chunks, { type: mimeType });
-    if (videoOnlyBlob.size < 10000) throw new Error("L’enregistrement natif a produit un fichier MP4 vide ou incomplet.");
-    return await muxOriginalAudio(videoOnlyBlob, sourceFile, onProgress);
+    throw new Error("Export WebCodecs impossible : " + (error?.message || error) + " Le MP4 original reste intact.");
   } finally {
-    stopped = true;
-    if (animationFrame) cancelAnimationFrame(animationFrame);
-    if (recorder && recorder.state !== "inactive") {
-      try { recorder.stop(); } catch (_) {}
-    }
-    if (wakeLock) { try { await wakeLock.release(); } catch (_) {} }
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    URL.revokeObjectURL(objectUrl);
+    input.dispose();
   }
 }
