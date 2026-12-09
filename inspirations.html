@@ -889,7 +889,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
   font-size:10px!important;
 }
 #projectModalCard .project-vote-panel .project-vote-message{display:none!important}
-#projectModalCard #inspirationShareButton svg{width:10px!important;height:10px!important;flex:0 0 auto!important}
+#projectModalCard #inspirationShareButton svg,#projectModalCard #inspirationMobileDownloadButton svg{width:10px!important;height:10px!important;flex:0 0 auto!important}
 #projectModalCard .inspiration-share-label,
 #projectModalCard #inspirationMobileDownloadButton span{
   display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
@@ -946,7 +946,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <div class="project-modal-face project-modal-front" id="projectModalFront"></div>
 <div class="project-modal-face project-modal-back">
 <div id="projectVotePanel" class="project-vote-panel"></div>
-<button id="inspirationMobileDownloadButton" type="button" aria-label="Télécharger sur mobile" title="Télécharger la vidéo sur mobile"><span class="inspiration-download-label">Télécharger<br>sur mobile</span></button>
+<button id="inspirationMobileDownloadButton" type="button" aria-label="Partager avec mobile" title="Partager avec mobile"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>avec mobile</span></button>
 <button id="inspirationShareButton" type="button" aria-label="Partager avec PC" title="Partager avec un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>avec PC</span></button>
 <div id="inspirationShareStatus" role="status" aria-live="polite"></div>
 <div id="inspirationSocialChooser" role="dialog" aria-modal="true" aria-label="Choisir un réseau social" hidden><div class="inspiration-social-panel"><strong>C’est prêt !</strong><p>Le texte du verso est copié. Choisissez où publier :</p><div class="inspiration-social-options" role="group" aria-label="Réseaux sociaux à sélectionner"><label><input type="checkbox" value="https://www.facebook.com/post/create"> Facebook</label><label><input type="checkbox" value="https://www.instagram.com/"> Instagram</label><label><input type="checkbox" value="https://www.tiktok.com/upload"> TikTok</label><label><input type="checkbox" value="https://x.com/compose/post"> X</label></div><p id="inspirationSocialSelectionStatus" aria-live="polite">Sélectionnez un ou plusieurs réseaux.</p><div class="inspiration-social-actions"><button type="button" id="inspirationSocialPublish">Publier sur la sélection</button><button type="button" id="inspirationSocialSkip">Ne pas publier</button></div><p class="inspiration-download-help">Astuce : retrouvez votre vidéo dans les <strong>téléchargements</strong> (<strong>Ctrl + J</strong>) pour la joindre à votre publication. Sur Mac, utilisez le raccourci propre à votre navigateur.<br><br>Le contenu du verso de la carte peut être utilisé comme texte : il suffit de faire coller :) (nous l’avons copié pour vous). À bientôt !</p></div></div>
@@ -1154,7 +1154,7 @@ button?.addEventListener("click",async()=>{
  if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
  if(!user){status("Vous devez être connecté pour partager.");return}
- busy=true;actionButton.disabled=true;const isMobileDownload=actionButton===mobileDownloadButton;const label=actionButton.querySelector(".inspiration-share-label")||actionButton.querySelector(".inspiration-download-label");
+ busy=true;actionButton.disabled=true;const isMobileDownload=actionButton===mobileDownloadButton;const label=actionButton.querySelector(".inspiration-share-label");
  let composition=null,parent=null,next=null,sourceStyle=null,sourceClass=null,showSocialAfterRestore=false;
  const decoders=[],bitmaps=[],replacements=[],animatedLayers=[];
  try{
@@ -1175,7 +1175,7 @@ button?.addEventListener("click",async()=>{
       picker.click();
      });
      picker.remove();
-     if(!file){if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";return}
+     if(!file){if(label)label.innerHTML=isMobileDownload?"Partager<br>avec mobile":"Partager<br>avec PC";return}
      sourceFile=file;
     }else{
      if(label)label.textContent="Extraction 0 %…";
@@ -1195,7 +1195,7 @@ button?.addEventListener("click",async()=>{
    const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
     await finishShare(blob,user);showSocialAfterRestore=true;
     pendingYoutubeDownload=null;
-    if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";
+    if(label)label.innerHTML=isMobileDownload?"Partager<br>avec mobile":"Partager<br>avec PC";
    return;
   }
   if(label)label.textContent="Préparation 10 %…";
@@ -1314,7 +1314,7 @@ button?.addEventListener("click",async()=>{
   if(!(blob instanceof Blob)||blob.size<10000)throw new Error("WebMotion n’a pas produit de vidéo exploitable.");
   const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
    await finishShare(blob,user);showSocialAfterRestore=true;
-   if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";
+   if(label)label.innerHTML=isMobileDownload?"Partager<br>avec mobile":"Partager<br>avec PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
   for(const d of decoders){try{d.close()}catch{}}
