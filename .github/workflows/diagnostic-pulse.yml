@@ -6,156 +6,100 @@ on:
 jobs:
   diagnostic-pulse:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 22
-
-      - name: Tester Pulse
+      - name: Tester Pulse — individuel et batch
         run: |
           node <<'EOF'
-
           const https = require("https");
 
-          const urls = [
+          // URLs publiques officielles Avant-gardE utilisées pour le diagnostic.
+          const profiles = [
             {
               name: "FACEBOOK",
               url: "https://www.facebook.com/avant.garde.officiel"
             },
             {
-              name: "INSTAGRAM",
-              url: "https://www.instagram.com/galafr/"
+              name: "YOUTUBE",
+              url: "https://www.youtube.com/@Avant-gardE-officiel"
             },
             {
-              name: "X",
-              url: "https://x.com/FranceInsoumise"
+              name: "TIKTOK",
+              url: "https://www.tiktok.com/@avantgardeofficiel"
             }
           ];
 
-          function testPulse(name, profileUrl) {
-            return new Promise((resolve) => {
-
-              const apiUrl =
-                "https://pulse.walls.sh/profile?url=" +
-                encodeURIComponent(profileUrl);
-
-              console.log("");
-              console.log("=========================================");
-              console.log(name);
-              console.log("=========================================");
-              console.log("URL profil :", profileUrl);
-              console.log("URL Pulse  :", apiUrl);
-
-              const req = https.get(
-                apiUrl,
-                {
-                  headers: {
-                    "Accept": "application/json",
-                    "User-Agent": "Avant-garde-Pulse-Diagnostic/1.0"
-                  }
-                },
-                (res) => {
-
-                  let body = "";
-
-                  res.on("data", chunk => {
-                    body += chunk;
-                  });
-
-                  res.on("end", () => {
-
-                    console.log("");
-                    console.log("HTTP :", res.statusCode);
-
-                    console.log(
-                      "RateLimit-Limit :",
-                      res.headers["ratelimit-limit"] ?? "(absent)"
-                    );
-
-                    console.log(
-                      "RateLimit-Remaining :",
-                      res.headers["ratelimit-remaining"] ?? "(absent)"
-                    );
-
-                    console.log(
-                      "RateLimit-Reset :",
-                      res.headers["ratelimit-reset"] ?? "(absent)"
-                    );
-
-                    console.log(
-                      "Retry-After :",
-                      res.headers["retry-after"] ?? "(absent)"
-                    );
-
-                    console.log("");
-                    console.log("Réponse Pulse brute :");
-
-                    try {
-                      const json = JSON.parse(body);
-                      console.log(
-                        JSON.stringify(json, null, 2)
-                      );
-                    } catch {
-                      console.log(body);
-                    }
-
-                    resolve();
-                  });
+          function request(url) {
+            return new Promise(resolve => {
+              const req = https.get(url, {
+                headers: {
+                  "Accept": "application/json",
+                  "User-Agent": "Avant-garde-Pulse-Diagnostic/1.0"
                 }
-              );
-
+              }, res => {
+                let body = "";
+                res.on("data", chunk => body += chunk);
+                res.on("end", () => {
+                  let parsed = body;
+                  try { parsed = JSON.parse(body); } catch {}
+                  resolve({
+                    status: res.statusCode,
+                    headers: {
+                      ratelimit: res.headers["ratelimit-limit"] || null,
+                      remaining: res.headers["ratelimit-remaining"] || null,
+                      retryAfter: res.headers["retry-after"] || null
+                    },
+                    body: parsed
+                  });
+                });
+              });
               req.setTimeout(15000, () => {
-                console.log("");
-                console.log("TIMEOUT après 15 secondes");
                 req.destroy();
-                resolve();
+                resolve({ status: "TIMEOUT", body: "15 seconds" });
               });
-
-              req.on("error", error => {
-                console.log("");
-                console.log("ERREUR réseau :", error.message);
-                resolve();
-              });
+              req.on("error", error => resolve({
+                status: "NETWORK_ERROR",
+                body: error.message
+              }));
             });
           }
 
           async function main() {
+            console.log("AVANT-GARDE — DIAGNOSTIC PULSE");
+            console.log("Date :", new Date().toISOString());
 
-            console.log(
-              "========================================="
-            );
+            for (const profile of profiles) {
+              const endpoint =
+                "https://pulse.walls.sh/profile?url=" +
+                encodeURIComponent(profile.url);
 
-            console.log(
-              "AVANT-GARDE — DIAGNOSTIC PULSE"
-            );
-
-            console.log(
-              "========================================="
-            );
-
-            for (const item of urls) {
-              await testPulse(
-                item.name,
-                item.url
-              );
+              console.log("\n===== INDIVIDUEL : " + profile.name + " =====");
+              console.log("URL source :", profile.url);
+              const result = await request(endpoint);
+              console.log("HTTP :", result.status);
+              console.log("Rate limit :", JSON.stringify(result.headers));
+              console.log("Réponse :", JSON.stringify(result.body, null, 2));
             }
 
-            console.log("");
-            console.log(
-              "========================================="
+            const batch = new URL(
+              "https://pulse.walls.sh/profile/batch"
             );
+            for (const profile of profiles) {
+              batch.searchParams.append("url", profile.url);
+            }
 
-            console.log(
-              "FIN DU DIAGNOSTIC"
-            );
+            console.log("\n===== BATCH : 3 PROFILS =====");
+            console.log("Endpoint :", batch.toString());
+            const batchResult = await request(batch.toString());
+            console.log("HTTP :", batchResult.status);
+            console.log("Rate limit :", JSON.stringify(batchResult.headers));
+            console.log("Réponse :", JSON.stringify(batchResult.body, null, 2));
 
-            console.log(
-              "========================================="
-            );
+            console.log("\nFIN DU DIAGNOSTIC — les erreurs individuelles ne bloquent volontairement pas le workflow.");
           }
 
-          main();
-
+          main().catch(error => {
+            console.error("Erreur diagnostic :", error);
+          });
           EOF
