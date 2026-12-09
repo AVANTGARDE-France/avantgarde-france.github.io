@@ -2818,3 +2818,16 @@ body.directory-filter-open{overflow:hidden}
         aspect-ratio: 3 / 5.2;
     }
 }
+
+
+/* Réduction d'au moins 40 % des noms / pseudonymes dans les trois cadres */
+.leadership-card-profile h3,
+.leadership-card-alpha-preview h3 {
+    font-size: clamp(13px, 1.8vw, 20px) !important;
+}
+@media (max-width: 700px) {
+    .leadership-card-profile h3,
+    .leadership-card-alpha-preview h3 {
+        font-size: clamp(11px, 3.6vw, 17px) !important;
+    }
+}
