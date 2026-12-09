@@ -1201,10 +1201,24 @@ async function runShare(actionButton){
      if(label)label.textContent="Extraction 0 %…";
      const result=await videoShare.prepareYouTubeDownload(videoUrl,message=>{if(label)label.textContent=message});
      pendingYoutubeDownload={mediaUrl:videoUrl};
-     const a=document.createElement("a");a.href=result.url;a.target="_blank";a.rel="noopener";
-     document.body.appendChild(a);a.click();a.remove();
-     status('À la fin de ton téléchargement (3min), clique sur "Choisir le MP4" et crée ta vidéo à diffuser.');
-     if(label)label.textContent="Choisir le MP4";
+     try{
+      const downloaded=await videoShare.downloadYouTubeVideo(result.url,(info)=>{
+       if(label)label.textContent=info.percent+" % — "+info.received+" / "+info.total+" — "+info.speed+"/s";
+       status("Téléchargement réel : "+info.percent+" % · "+info.received+" / "+info.total+" · "+info.speed+"/s · reste env. "+info.remaining);
+      });
+      const fileUrl=URL.createObjectURL(downloaded);
+      const a=document.createElement("a");a.href=fileUrl;a.download="video-youtube.mp4";a.style.display="none";
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(fileUrl),120000);
+      status('Téléchargement terminé. Clique sur "Choisir le MP4" pour créer ta vidéo à diffuser.');
+      if(label)label.textContent="Choisir le MP4";
+     }catch(downloadError){
+      console.warn("[Avant-gardE PC téléchargement mesuré]",downloadError);
+      const a=document.createElement("a");a.href=result.url;a.target="_blank";a.rel="noopener";
+      document.body.appendChild(a);a.click();a.remove();
+      status('Le serveur ne permet pas de mesurer le transfert. Le téléchargement natif est lancé ; clique sur "Choisir le MP4" une fois terminé.');
+      if(label)label.textContent="Choisir le MP4";
+     }
      return;
     }
    }
