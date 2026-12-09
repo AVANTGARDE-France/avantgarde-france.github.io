@@ -2799,3 +2799,22 @@ body.directory-filter-open{overflow:hidden}
 .signup-conditions-quote { margin: 24px 0 5px; padding: 18px 16px; border-left: 3px solid var(--gold); background: rgba(214,173,85,.07); color: #f5f3ed; font: italic 17px/1.5 Georgia,serif; }
 .signup-conditions-quote cite { display: block; margin-top: 9px; color: var(--gold-light); font: 700 10px Arial,sans-serif; letter-spacing: 1px; text-transform: uppercase; }
 @media (max-width: 520px) { .signup-conditions-columns { grid-template-columns: 1fr; } .signup-conditions-quote { font-size: 15px; } }
+
+
+/* Cartes de direction et Alpha : hauteur augmentée d'environ 30 % */
+.leadership-card-profile,
+.leadership-card-alpha-preview {
+    aspect-ratio: 1 / 1;
+}
+@media (max-width: 700px) {
+    .leadership-card-profile,
+    .leadership-card-alpha-preview {
+        aspect-ratio: 1 / 1;
+    }
+}
+@media (max-width: 420px) {
+    .leadership-card-profile,
+    .leadership-card-alpha-preview {
+        aspect-ratio: 3 / 5.2;
+    }
+}
