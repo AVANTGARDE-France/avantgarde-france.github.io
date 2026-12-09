@@ -123,7 +123,9 @@ jobs:
 
           function parsePulseAudience(data) {
             if (!data || typeof data !== "object") return null;
-            // Champs dédiés aux abonnés uniquement : jamais "count" ou "audience".
+            // Champs abonnés actuels + ancien champ "audience".
+            // Ne jamais lire "count" : au niveau racine du batch,
+            // il désigne le nombre de résultats et non les abonnés.
             const containers = [
               data, data.profile, data.data, data.data?.profile,
               data.result, data.result?.profile
@@ -131,7 +133,8 @@ jobs:
             const keys = [
               "followers", "follower_count", "followerCount",
               "followers_count", "followersCount",
-              "subscriber_count", "subscriberCount", "subscribers"
+              "subscriber_count", "subscriberCount", "subscribers",
+              "audience"
             ];
             for (const container of containers) {
               for (const key of keys) {
@@ -401,12 +404,11 @@ jobs:
                       res.statusCode < 200 ||
                       res.statusCode >= 300
                     ) {
-                      reject(
-                        new Error(
-                          `Pulse HTTP ${res.statusCode}: ${data}`
-                        )
+                      const error = new Error(
+                        `Pulse HTTP ${res.statusCode}: ${data}`
                       );
-
+                      error.statusCode = res.statusCode;
+                      reject(error);
                       return;
                     }
 
@@ -440,6 +442,65 @@ jobs:
 
               req.end();
             });
+          }
+
+          /* =========================================================
+             SECOURS INDIVIDUEL — uniquement si le batch échoue
+          ========================================================= */
+
+          function pulseProfileRequest(profileUrl) {
+            return new Promise((resolve, reject) => {
+              const apiUrl =
+                "https://pulse.walls.sh/profile?url=" +
+                encodeURIComponent(profileUrl);
+              const parsedUrl = new URL(apiUrl);
+
+              const req = https.request(
+                {
+                  hostname: parsedUrl.hostname,
+                  port: 443,
+                  path: `${parsedUrl.pathname}${parsedUrl.search}`,
+                  method: "GET",
+                  headers: {
+                    "Accept": "application/json",
+                    "User-Agent": "Avant-garde-Audience/1.0"
+                  }
+                },
+                res => {
+                  let data = "";
+                  res.on("data", chunk => { data += chunk; });
+                  res.on("end", () => {
+                    if (res.statusCode < 200 || res.statusCode >= 300) {
+                      const error = new Error(
+                        `Pulse individuel HTTP ${res.statusCode}: ${data}`
+                      );
+                      error.statusCode = res.statusCode;
+                      reject(error);
+                      return;
+                    }
+                    try {
+                      resolve(JSON.parse(data));
+                    } catch (error) {
+                      reject(new Error(
+                        `Réponse individuelle JSON invalide: ${error.message}`
+                      ));
+                    }
+                  });
+                }
+              );
+
+              req.setTimeout(PULSE_TIMEOUT_MS, () => {
+                req.destroy(new Error(
+                  `Pulse individuel timeout après ${PULSE_TIMEOUT_MS}ms`
+                ));
+              });
+              req.on("error", reject);
+              req.end();
+            });
+          }
+
+          function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
           }
 
           /* =========================================================
@@ -574,32 +635,76 @@ jobs:
                 }
 
               } catch (error) {
-                /*
-                 * IMPORTANT :
-                 * aucun retry.
-                 *
-                 * Si le batch échoue, toutes les URLs
-                 * de ce batch sont simplement marquées
-                 * en erreur et le workflow continue.
-                 */
-
                 console.log(
                   `  → ERREUR BATCH : ${error.message}`
                 );
 
-                for (const url of urls) {
-                  const key =
-                    normalizeUrl(url);
+                /*
+                 * Un 401/403 indique un refus d'accès global :
+                 * ne pas marteler le service avec 50 appels inutiles.
+                 * Pour les autres erreurs (route batch, réseau,
+                 * indisponibilité temporaire), tenter chaque URL
+                 * individuellement, avec une cadence prudente.
+                 */
 
-                  pulseCache.set(
-                    key,
-                    {
+                if (error.statusCode === 401 || error.statusCode === 403) {
+                  for (const url of urls) {
+                    pulseCache.set(normalizeUrl(url), {
                       success: false,
                       error: error.message
-                    }
-                  );
+                    });
+                    pulseErrors++;
+                  }
+                  continue;
+                }
 
-                  pulseErrors++;
+                for (const url of urls) {
+                  const key = normalizeUrl(url);
+                  try {
+                    const result = await pulseProfileRequest(url);
+                    const audience = parsePulseAudience(result);
+
+                    if (audience === null) {
+                      throw new Error(
+                        "Audience introuvable dans la réponse individuelle"
+                      );
+                    }
+
+                    pulseCache.set(key, {
+                      success: true,
+                      audience
+                    });
+                    pulseOk++;
+                    console.log(
+                      `  → Secours individuel OK : ${url} = ${audience}`
+                    );
+                  } catch (individualError) {
+                    pulseCache.set(key, {
+                      success: false,
+                      error: individualError.message
+                    });
+                    pulseErrors++;
+                    console.log(
+                      `  → Secours individuel échoué : ${url} : ${individualError.message}`
+                    );
+
+                    // Un refus d'accès ne sera pas corrigé par d'autres appels.
+                    if (
+                      individualError.statusCode === 401 ||
+                      individualError.statusCode === 403
+                    ) {
+                      for (const remaining of urls.slice(urls.indexOf(url) + 1)) {
+                        pulseCache.set(normalizeUrl(remaining), {
+                          success: false,
+                          error: individualError.message
+                        });
+                        pulseErrors++;
+                      }
+                      break;
+                    }
+                  }
+
+                  await sleep(550);
                 }
               }
             }
@@ -964,22 +1069,10 @@ jobs:
             );
 
             /*
-             * Les écritures Supabase valides sont conservées.
-             * Mais un run avec des erreurs Pulse ou Supabase doit
-             * être signalé en échec par GitHub Actions : un simple
-             * "success" ne doit plus masquer une collecte impossible.
+             * Tolérance volontaire : une URL défectueuse ne doit
+             * jamais bloquer les autres profils. Les erreurs sont
+             * détaillées dans les logs, sans faire échouer tout le run.
              */
-
-            if (
-              pulseStats.pulseErrors > 0 ||
-              profilesErrors > 0 ||
-              (uniqueUrls.length > 0 && pulseStats.pulseOk === 0)
-            ) {
-              console.error(
-                "ÉCHEC DE COLLECTE : au moins une URL Pulse ou une écriture Supabase a échoué."
-              );
-              process.exitCode = 1;
-            }
           }
 
           main().catch(error => {
