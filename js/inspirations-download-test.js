@@ -279,12 +279,12 @@
     confirmation.textContent="Le ZIP est entièrement téléchargé — continuer";
     confirmation.disabled=false;
     confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:1";
+    let estimateTimer=null;
     confirmation.addEventListener("click",()=>{
       if(confirmation.disabled)return;
+      if(estimateTimer){clearInterval(estimateTimer);estimateTimer=null}
       showFilePicker();
     });
-
-    let estimateTimer=null;
     link.addEventListener("click",()=>{
       progress.style.display="block";
       link.textContent="Téléchargement relancé dans Safari";
