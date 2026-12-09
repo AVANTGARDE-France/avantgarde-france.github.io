@@ -212,7 +212,7 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-overlay-fast.js?v=20261209-native-overlay01");
+    const exporter=await import("./inspirations-video-overlay-fast.js?v=20261209-audio-remux02");
     if(typeof exporter.generateFastOverlayMp4!=="function")
       throw new Error("Le nouveau moteur vidéo + calque HTML est indisponible.");
     const file=new File([muxedBlob],"avant-garde-source.mp4",{type:"video/mp4"});
