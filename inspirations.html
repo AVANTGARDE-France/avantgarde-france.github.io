@@ -1114,7 +1114,7 @@ nativeShareButton?.addEventListener("click",async e=>{
  e.preventDefault();e.stopPropagation();
  if(!pendingNativeShare)return;
  const {blob,title,text}=pendingNativeShare;
- const safeName=(title||"inspiration").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,55)||"inspiration";
+ const safeName=(title||"inspiration").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,55)||"inspiration";
  const file=new File([blob],"avantgarde-"+safeName+".mp4",{type:"video/mp4",lastModified:Date.now()});
  try{
   if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]}))throw new Error("Le partage de fichiers n’est pas pris en charge par ce navigateur.");
