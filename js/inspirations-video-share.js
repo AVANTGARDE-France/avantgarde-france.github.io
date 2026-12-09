@@ -240,34 +240,71 @@ async function exportVideoAwaitingDecodedFrames({ compositionElement, onProgress
 async function attachOriginalAudio(renderedVideoBlob, originalMp4Blob, onProgress = () => {}) {
   onProgress("Réintégration de la piste audio originale…");
   const media = await import("https://cdn.jsdelivr.net/npm/mediabunny/+esm");
-  const { Input, Output, Mp4OutputFormat, BufferTarget, Conversion, BlobSource, ALL_FORMATS } = media;
+  const {
+    Input, ALL_FORMATS, BlobSource, EncodedPacketSink,
+    EncodedVideoPacketSource, EncodedAudioPacketSource,
+    Output, Mp4OutputFormat, BufferTarget
+  } = media;
   const renderedInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(renderedVideoBlob) });
   const originalInput = new Input({ formats: ALL_FORMATS, source: new BlobSource(originalMp4Blob) });
-  const originalAudioTrack = await originalInput.getPrimaryAudioTrack();
-  if (!originalAudioTrack) throw new Error("Aucune piste audio n'est présente dans le MP4 source. Vérifie que le ZIP GenDownload contient bien la vidéo avec son.");
-  const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
-  const [videoConversion, audioConversion] = await Promise.all([
-    Conversion.init({ input: renderedInput, output, audio: { discard: true }, tracks: "primary", composable: true }),
-    Conversion.init({ input: originalInput, output, video: { discard: true }, tracks: "primary", composable: true })
-  ]);
-  if (!videoConversion.isValid) throw new Error("Impossible de préparer la vidéo décorée pour le multiplexage MP4.");
-  if (!audioConversion.isValid || !audioConversion.utilizedTracks.some(track => track.isAudioTrack())) {
-    const reason = audioConversion.discardedTracks?.map(item => item.reason).join(", ");
-    throw new Error("La piste audio source ne peut pas être intégrée au MP4 final." + (reason ? " (" + reason + ")" : ""));
-  }
-  await output.start();
   try {
-    await Promise.all([videoConversion.execute(), audioConversion.execute()]);
-    await output.finalize();
-  } catch (error) {
-    try { await videoConversion.cancel(); } catch (_) {}
-    try { await audioConversion.cancel(); } catch (_) {}
-    throw error;
+    const [videoTrack, audioTrack] = await Promise.all([
+      renderedInput.getPrimaryVideoTrack(),
+      originalInput.getPrimaryAudioTrack()
+    ]);
+    if (!videoTrack) throw new Error("La vidéo décorée ne contient aucune piste vidéo exploitable.");
+    if (!audioTrack) throw new Error("Aucune piste audio n'est présente dans le MP4 source.");
+    const [videoCodec, audioCodec, videoConfig, audioConfig] = await Promise.all([
+      videoTrack.getCodec(), audioTrack.getCodec(),
+      videoTrack.getDecoderConfig(), audioTrack.getDecoderConfig()
+    ]);
+    if (!videoCodec || !audioCodec || !videoConfig || !audioConfig)
+      throw new Error("Impossible de lire les paramètres des pistes vidéo et audio.");
+    const target = new BufferTarget();
+    const output = new Output({ format: new Mp4OutputFormat(), target });
+    const videoSource = new EncodedVideoPacketSource(videoCodec);
+    const audioSource = new EncodedAudioPacketSource(audioCodec);
+    output.addVideoTrack(videoSource);
+    output.addAudioTrack(audioSource);
+    await output.start();
+    const videoSink = new EncodedPacketSink(videoTrack);
+    const audioSink = new EncodedPacketSink(audioTrack);
+    let videoPackets = 0;
+    let audioPackets = 0;
+    try {
+      await Promise.all([
+        (async () => {
+          for await (const packet of videoSink.packets()) {
+            await videoSource.add(packet, videoPackets === 0 ? { decoderConfig: videoConfig } : undefined);
+            videoPackets++;
+          }
+          videoSource.close();
+        })(),
+        (async () => {
+          for await (const packet of audioSink.packets()) {
+            await audioSource.add(packet, audioPackets === 0 ? { decoderConfig: audioConfig } : undefined);
+            audioPackets++;
+          }
+          audioSource.close();
+        })()
+      ]);
+      if (!videoPackets) throw new Error("Aucun paquet vidéo n'a été réintégré.");
+      if (!audioPackets) throw new Error("Aucun paquet audio n'a été réintégré.");
+      await output.finalize();
+    } catch (error) {
+      try { videoSource.close(); } catch (_) {}
+      try { audioSource.close(); } catch (_) {}
+      throw error;
+    }
+    const result = target.buffer;
+    if (!(result instanceof ArrayBuffer) || result.byteLength < 10000)
+      throw new Error("Le MP4 final avec audio n'a pas été finalisé correctement.");
+    onProgress("Vidéo et son réunis dans le MP4 final.");
+    return new Blob([result], { type: "video/mp4" });
+  } finally {
+    renderedInput.dispose();
+    originalInput.dispose();
   }
-  const result = output.target.buffer;
-  if (!(result instanceof ArrayBuffer) || result.byteLength < 10000) throw new Error("Le MP4 final avec audio n'a pas été finalisé correctement.");
-  onProgress("Vidéo et son réunis dans le MP4 final.");
-  return new Blob([result], { type: "video/mp4" });
 }
 
 export async function generateVideoShare({ source, mediaUrl, sourceFile = null, onProgress = () => {}, onDiagnostics = () => {} }) {
