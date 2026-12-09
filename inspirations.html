@@ -1193,8 +1193,7 @@ button?.addEventListener("click",async()=>{
     onProgress:message=>{if(label){const pct=message.startsWith("Encodage MP4 : démarrage")?"Création 0 %…":message.startsWith("Création du MP4 ")?message.replace("Création du MP4 ","Création "):message.startsWith("Analyse")?"Vidéo 15 %…":message.startsWith("Vérification")?"Vidéo 25 %…":message.startsWith("Chargement")?"Vidéo 35 %…":message.startsWith("Préparation")?"Vidéo 45 %…":message.startsWith("Images animées")?"Vidéo 60 %…":message;label.textContent=pct}}
    });
    const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
-    if(isMobileDownload){download(blob,title);status("Votre vidéo est prête dans les téléchargements.");}
-    else{await finishShare(blob,user);showSocialAfterRestore=true;}
+    await finishShare(blob,user);showSocialAfterRestore=true;
     pendingYoutubeDownload=null;
     if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";
    return;
@@ -1314,8 +1313,7 @@ button?.addEventListener("click",async()=>{
   const blob=await composition.export({onProgress:({frame,total})=>{if(label)label.textContent="Création "+Math.round(frame/total*100)+" %…"}});
   if(!(blob instanceof Blob)||blob.size<10000)throw new Error("WebMotion n’a pas produit de vidéo exploitable.");
   const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
-   if(isMobileDownload){download(blob,title);status("Votre vidéo de 10 secondes est prête dans les téléchargements.");}
-   else{await finishShare(blob,user);showSocialAfterRestore=true;}
+   await finishShare(blob,user);showSocialAfterRestore=true;
    if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
