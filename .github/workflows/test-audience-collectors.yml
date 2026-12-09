@@ -1,0 +1,103 @@
+name: Test collecteurs audiences (sans Pulse)
+
+on:
+  workflow_dispatch:
+    inputs:
+      facebook_url:
+        description: URL d'une Page Facebook publique
+        required: true
+        default: https://www.facebook.com/avant.garde.officiel
+      tiktok_url:
+        description: URL d'un profil TikTok public
+        required: true
+        default: https://www.tiktok.com/@avantgardeofficiel
+      instagram_url:
+        description: URL d'un profil Instagram public
+        required: true
+        default: https://www.instagram.com/avantgarde.officiel/
+      youtube_url:
+        description: URL d'une chaîne YouTube publique
+        required: true
+        default: https://www.youtube.com/@Avant-gardE-officiel
+
+permissions:
+  contents: read
+
+jobs:
+  test-collectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Facebook Pages — 2Scraper
+        id: facebook
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/2scraper/facebook-pages-scraper.git /tmp/fb
+          python -m venv /tmp/fb-venv
+          /tmp/fb-venv/bin/pip install -q -r /tmp/fb/requirements-playwright.txt
+          /tmp/fb-venv/bin/playwright install --with-deps chromium
+          /tmp/fb-venv/bin/python /tmp/fb/playwright_scraper.py --url "${{ inputs.facebook_url }}" --out "$GITHUB_WORKSPACE/facebook.json"
+          python - <<'PY'
+          import json
+          p=json.load(open("facebook.json"))
+          rows=p if isinstance(p,list) else [p]
+          profiles=[r for r in rows if r.get("category") in (None,"page","profile")]
+          print(json.dumps([{"username":r.get("username"),"followers":r.get("followers"),"followers_text":r.get("followers_text"),"status":r.get("status")} for r in profiles],ensure_ascii=False,indent=2))
+          PY
+
+      - name: TikTok — 2Scraper
+        id: tiktok
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/2scraper/tiktok-profile-scraper.git /tmp/tt
+          python -m venv /tmp/tt-venv
+          /tmp/tt-venv/bin/pip install -q -r /tmp/tt/requirements.txt
+          /tmp/tt-venv/bin/python /tmp/tt/playwright_scraper.py --url "${{ inputs.tiktok_url }}" --out "$GITHUB_WORKSPACE/tiktok.json"
+          python - <<'PY'
+          import json
+          p=json.load(open("tiktok.json"))
+          rows=p if isinstance(p,list) else [p]
+          print(json.dumps([{"username":r.get("username"),"follower_count":r.get("follower_count"),"status":r.get("status")} for r in rows],ensure_ascii=False,indent=2))
+          PY
+
+      - name: Instagram — 2Scraper
+        id: instagram
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/2scraper/instagram-scraper.git /tmp/ig
+          python -m venv /tmp/ig-venv
+          /tmp/ig-venv/bin/pip install -q -r /tmp/ig/requirements-playwright.txt
+          /tmp/ig-venv/bin/playwright install --with-deps chromium
+          /tmp/ig-venv/bin/python /tmp/ig/playwright_scraper.py --url "${{ inputs.instagram_url }}" --posts 0 --out "$GITHUB_WORKSPACE/instagram.json"
+          python - <<'PY'
+          import json
+          p=json.load(open("instagram.json"))
+          rows=p if isinstance(p,list) else [p]
+          print(json.dumps([{"username":r.get("username"),"follower_count":r.get("follower_count"),"category":r.get("category")} for r in rows if r.get("category") in (None,"profile")],ensure_ascii=False,indent=2))
+          PY
+
+      - name: YouTube — collecteur public maison
+        id: youtube
+        continue-on-error: true
+        run: python scripts/collect-youtube-subscribers.py "${{ inputs.youtube_url }}" | tee youtube.json
+
+      - name: Résumé et artefacts
+        if: always()
+        run: |
+          echo "Facebook: ${{ steps.facebook.outcome }}"
+          echo "TikTok: ${{ steps.tiktok.outcome }}"
+          echo "Instagram: ${{ steps.instagram.outcome }}"
+          echo "YouTube: ${{ steps.youtube.outcome }}"
+          ls -lh *.json 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audience-collector-test
+          path: "*.json"
+          if-no-files-found: warn
+          retention-days: 7
