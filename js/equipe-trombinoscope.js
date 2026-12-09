@@ -91,26 +91,28 @@ function creerMonogrammeDirection(nom) {
 }
 
 function creerCarteAlpha() {
+    // Alpha est une zone de texte éditoriale, pas une fiche de membre.
+    // On reprend uniquement le rendu visuel des cartes de direction.
     const card = document.createElement("article");
-    card.className = "leadership-card leadership-card-profile leadership-card-alpha";
-    const photoZone = document.createElement("div");
-    photoZone.className = "leadership-photo-wrap";
-    const monogramme = document.createElement("div");
-    monogramme.className = "leadership-monogram";
-    monogramme.setAttribute("aria-hidden", "true");
-    monogramme.textContent = "α";
-    photoZone.appendChild(monogramme);
+    card.className = "leadership-card leadership-card-alpha leadership-card-alpha-preview";
+    card.setAttribute("aria-label", "Cadre Alpha — zone de texte à définir");
+
+    const fond = document.createElement("div");
+    fond.className = "leadership-alpha-surface";
+    fond.setAttribute("aria-hidden", "true");
 
     const info = document.createElement("div");
     info.className = "leadership-info";
     const role = document.createElement("div");
     role.className = "leadership-role";
     role.textContent = "ALPHA";
-    const title = document.createElement("h3");
-    title.textContent = "Alpha";
-    info.append(role, title);
-    photoZone.appendChild(info);
-    card.appendChild(photoZone);
+
+    const zoneTexte = document.createElement("div");
+    zoneTexte.className = "leadership-alpha-text";
+    zoneTexte.setAttribute("aria-label", "Zone de texte Alpha");
+
+    info.append(role, zoneTexte);
+    card.append(fond, info);
     return card;
 }
 
