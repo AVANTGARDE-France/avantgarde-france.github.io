@@ -884,6 +884,12 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 #projectModalCard #inspirationShareButton:hover,
 #projectModalCard #inspirationDownloadTestButton:hover{filter:brightness(1.08);transform:translateY(-2px)}
 #projectModalCard #inspirationDownloadTestButton[hidden]{display:none!important}
+/* Test GIF mobile : commande dédiée en haut à droite du verso, masquée sur ordinateur. */
+#projectModalCard #inspirationMobileGifTestButton{position:absolute!important;top:10px!important;right:10px!important;left:auto!important;bottom:auto!important;z-index:25!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:28px!important;padding:5px 10px!important;border:1px solid #f0d58a!important;border-radius:999px!important;background:#07152d!important;color:#f0d58a!important;font:700 10px Arial,sans-serif!important;letter-spacing:.35px!important;cursor:pointer!important;box-shadow:0 3px 12px #0006!important}
+#projectModalCard #inspirationMobileGifTestButton[hidden]{display:none!important}
+#projectModalCard #inspirationMobileGifTestButton:disabled{opacity:.65!important;cursor:wait!important}
+#projectModalCard #inspirationMobileGifTestButton:hover{filter:brightness(1.08)!important}
+@media(min-width:621px){#projectModalCard #inspirationMobileGifTestButton{display:none!important}}
 
 </style>
 <script type="importmap">
@@ -931,6 +937,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <div class="project-modal-face project-modal-front" id="projectModalFront"></div>
 <div class="project-modal-face project-modal-back">
 <div id="projectVotePanel" class="project-vote-panel"></div>
+<button id="inspirationMobileGifTestButton" type="button" aria-label="Test mobile GIF" title="Créer une vidéo de 10 secondes à partir du GIF et du véritable recto HTML"><span class="inspiration-mobile-gif-test-label">TEST MOBILE</span></button>
 <button id="inspirationDownloadTestButton" type="button" aria-label="Télécharger sur mobile" title="Télécharger la vidéo sur mobile"><span>Télécharger<br>sur mobile</span></button>
 <button id="inspirationShareButton" type="button" aria-label="Partager avec PC" title="Partager avec un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>avec PC</span></button>
 <div id="inspirationShareStatus" role="status" aria-live="polite"></div>
@@ -1072,6 +1079,15 @@ load();
 <script type="module">
 import {supabase} from "./js/supabase.js";
 const button=document.getElementById("inspirationShareButton");
+const mobileGifTestButton=document.getElementById("inspirationMobileGifTestButton");
+let requestedActionButton=button;
+let requestedDurationFrames=150;
+mobileGifTestButton?.addEventListener("click",()=>{
+ if(busy)return;
+ requestedActionButton=mobileGifTestButton;
+ requestedDurationFrames=300;
+ button?.click();
+});
 let pendingYoutubeDownload=null;
 const statusNode=document.getElementById("inspirationShareStatus");
 const socialChooser=document.getElementById("inspirationSocialChooser");
@@ -1120,6 +1136,9 @@ async function finishShare(blob,user){
  return copied;
 }
 button?.addEventListener("click",async()=>{
+ const actionButton=requestedActionButton||button;
+ const exportDurationFrames=requestedDurationFrames;
+ requestedActionButton=button;requestedDurationFrames=150;
  if(busy)return;
  const modal=document.getElementById("projectModal");
  const source=document.getElementById("projectModalFront");
@@ -1127,7 +1146,7 @@ button?.addEventListener("click",async()=>{
  if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
  if(!user){status("Vous devez être connecté pour partager.");return}
- busy=true;button.disabled=true;const label=button.querySelector(".inspiration-share-label");
+ busy=true;actionButton.disabled=true;const label=actionButton.querySelector(".inspiration-share-label")||actionButton.querySelector(".inspiration-mobile-gif-test-label");
  let composition=null,parent=null,next=null,sourceStyle=null,sourceClass=null,showSocialAfterRestore=false;
  const decoders=[],bitmaps=[],replacements=[],animatedLayers=[];
  try{
@@ -1148,7 +1167,7 @@ button?.addEventListener("click",async()=>{
       picker.click();
      });
      picker.remove();
-     if(!file){if(label)label.innerHTML="Partager<br>avec PC";return}
+     if(!file){if(label)label.textContent=(actionButton===mobileGifTestButton?"TEST MOBILE":"Partager avec PC");return}
      sourceFile=file;
     }else{
      if(label)label.textContent="Extraction 0 %…";
@@ -1169,7 +1188,7 @@ button?.addEventListener("click",async()=>{
    await finishShare(blob,user);
    pendingYoutubeDownload=null;
    showSocialAfterRestore=true;
-   if(label)label.innerHTML="Partager<br>avec PC";
+   if(label)label.textContent=(actionButton===mobileGifTestButton?"TEST MOBILE":"Partager avec PC");
    return;
   }
   if(typeof ImageDecoder==="undefined")throw new Error("Ce navigateur ne prend pas en charge ImageDecoder pour l’animation du fond.");
@@ -1179,7 +1198,7 @@ button?.addEventListener("click",async()=>{
   if(!rect.width||!rect.height)throw new Error("Le recto agrandi est introuvable.");
   parent=source.parentNode;next=source.nextSibling;sourceStyle=source.getAttribute("style");sourceClass=source.getAttribute("class");
   composition=document.createElement("w-composition");
-  composition.setAttribute("width","1080");composition.setAttribute("height","1350");composition.setAttribute("fps","30");composition.setAttribute("duration","150");
+  composition.setAttribute("width","1080");composition.setAttribute("height","1350");composition.setAttribute("fps","30");composition.setAttribute("duration",String(exportDurationFrames));
   composition.style.cssText="position:fixed;left:-20000px;top:0;width:1080px;height:1350px;overflow:hidden;pointer-events:none";
   const stage=document.createElement("w-el");stage.setAttribute("x","0");stage.setAttribute("y","0");stage.setAttribute("width","1080");stage.setAttribute("height","1350");
   stage.style.cssText="display:block;width:1080px;height:1350px;overflow:hidden";
@@ -1260,7 +1279,7 @@ button?.addEventListener("click",async()=>{
   await finishShare(blob,user);
   showSocialAfterRestore=true;
   showSocialAfterRestore=true;
-  if(label)label.innerHTML="Partager<br>avec PC";
+  if(label)label.textContent=(actionButton===mobileGifTestButton?"TEST MOBILE":"Partager avec PC");
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
   for(const d of decoders){try{d.close()}catch{}}
@@ -1274,7 +1293,7 @@ button?.addEventListener("click",async()=>{
    modal.dispatchEvent(new Event("inspiration:share-complete"));
    if(socialChooser)socialChooser.hidden=false;
   }
-  busy=false;button.disabled=false;
+  busy=false;actionButton.disabled=false;
  }
 });
 </script>
