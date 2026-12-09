@@ -14,7 +14,7 @@
 */
 (() => {
   "use strict";
-  const button = document.getElementById("inspirationDownloadTestButton");
+  const button = document.getElementById("inspirationMobileDownloadButton");
   const modal = document.getElementById("projectModal");
   const source = document.getElementById("projectModalFront");
   const statusNode = document.getElementById("inspirationShareStatus");
@@ -32,7 +32,7 @@
   const getVideoUrl = () => source.querySelector(
     ".project-card-image-wrap[data-inspiration-media-url]"
   )?.dataset.inspirationMediaUrl || "";
-  const refreshVisibility = () => { button.hidden = !isYouTubeUrl(getVideoUrl()); };
+  const refreshVisibility = () => { button.dataset.mobileYoutube = isYouTubeUrl(getVideoUrl()) ? "true" : "false"; };
   new MutationObserver(refreshVisibility).observe(source,{childList:true,subtree:true,attributes:true});
   new MutationObserver(refreshVisibility).observe(modal,{attributes:true,attributeFilter:["class","data-card-stage"]});
   refreshVisibility();
@@ -403,22 +403,23 @@
     }
     const videoUrl=getVideoUrl();
     if(!isYouTubeUrl(videoUrl)){showStatus("Cette carte ne contient pas de lien YouTube reconnu.");return}
-    const label=button.textContent||"Extraire les pistes";
+    const label=button.querySelector(".inspiration-share-label");
+    const originalLabel=label?.innerHTML||"Partager<br>via mobile";
     button.disabled=true;
     try{
-      button.textContent="Préparation…";
+      if(label)label.textContent="Préparation…";
       countdown("Préparation de l’archive",15,"GenDownload prépare toujours l’archive…");
       const archive=await extractArchive(videoUrl);
-      button.textContent="Téléchargement…";
+      if(label)label.textContent="Téléchargement…";
       showArchiveDownload(archive);
-      button.textContent="Choisir l’archive ZIP";
+      if(label)label.textContent="Choisir le ZIP";
     }catch(error){
       console.error("[Avant-gardE mobile extraction]",error);
       showStatus(error?.message||"Échec de l’extraction.");
-      button.textContent="Réessayer";
+      if(label)label.textContent="Réessayer";
       button.disabled=false;return;
     }
-    setTimeout(()=>{button.textContent=label;button.disabled=false},1200);
+    setTimeout(()=>{if(label)label.innerHTML=originalLabel;button.disabled=false},1200);
   });
-  button.textContent="Télécharger\nsur mobile";
+  if(label)label.innerHTML="Partager<br>via mobile";
 })();
