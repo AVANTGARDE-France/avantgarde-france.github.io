@@ -96,7 +96,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
   const response = await fetchStage(EXTRACT_API, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({ url: canonicalUrl })
+    body: JSON.stringify({ url: youtubeUrl })
   }, "Extraction YouTube GenDownload");
   if (!response.ok) {
     let detail = "";
