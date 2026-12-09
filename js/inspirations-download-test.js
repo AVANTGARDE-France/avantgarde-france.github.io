@@ -14,7 +14,7 @@
 */
 (() => {
   "use strict";
-  const button = document.getElementById("inspirationDownloadTestButton");
+  const button = document.getElementById("inspirationMobileDownloadButton");
   const modal = document.getElementById("projectModal");
   const source = document.getElementById("projectModalFront");
   const statusNode = document.getElementById("inspirationShareStatus");
