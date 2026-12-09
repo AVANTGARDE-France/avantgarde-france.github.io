@@ -66,7 +66,12 @@ function creerCarteDirection(membre, fonction) {
     if (membre.description) {
         const description = document.createElement("p");
         description.className = "leadership-member-description";
-        description.textContent = membre.description;
+        // Dans l'aperçu du cadre Architecte, ne montrer que la conclusion.
+        // La description complète reste disponible dans la fiche profil.
+        const descriptionApercu = fonction === "Architecte du Projet"
+            ? membre.description.replace(/^Pas de culte du chef\.?\s*Ni c[eé]l[ié]brité, ni gloire\.?\s*/i, "").trim()
+            : membre.description;
+        description.textContent = descriptionApercu;
         info.appendChild(description);
     }
 
