@@ -862,19 +862,33 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
   :is(#projectGrid, #projectModalFront) .inspiration-card-brand .brand-middle{font-size:10px!important;}
 }
 
-/* Commandes définitives du verso : partage ordinateur et téléchargement mobile */
+/* Pied du verso : partage à gauche, téléchargement au centre, votes à droite. */
 #projectModalCard #inspirationShareButton,
 #projectModalCard #inspirationDownloadTestButton{
-  position:absolute!important;bottom:9px!important;left:10px!important;right:auto!important;
+  position:absolute!important;bottom:9px!important;right:auto!important;
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  box-sizing:border-box!important;width:calc(50% - 27px)!important;min-width:0!important;height:30px!important;min-height:30px!important;
-  gap:3px!important;padding:2px 3px!important;border:1px solid #d6ad55!important;
+  box-sizing:border-box!important;min-width:0!important;height:30px!important;min-height:30px!important;
+  gap:3px!important;padding:2px 4px!important;border:1px solid #d6ad55!important;
   border-radius:8px!important;background:#d6ad55!important;color:#07152d!important;
   box-shadow:0 2px 6px #0005!important;cursor:pointer!important;
   font:700 8px/1.05 Arial,sans-serif!important;text-align:center!important;
   white-space:pre-line!important;
 }
-#projectModalCard #inspirationDownloadTestButton{left:auto!important;right:10px!important}
+#projectModalCard #inspirationShareButton{left:2%!important;width:30%!important}
+#projectModalCard #inspirationDownloadTestButton{left:35%!important;width:30%!important}
+#projectModalCard .project-vote-panel{
+  position:absolute!important;left:auto!important;right:2%!important;bottom:9px!important;
+  top:auto!important;width:30%!important;max-width:30%!important;
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  justify-content:flex-end!important;align-items:center!important;gap:2px!important;
+  margin:0!important;padding:0!important;z-index:22!important;
+}
+#projectModalCard .project-vote-panel .project-vote-button{
+  box-sizing:border-box!important;flex:1 1 0!important;min-width:0!important;width:33.333%!important;
+  min-height:27px!important;height:27px!important;padding:1px 2px!important;gap:1px!important;
+  font-size:10px!important;
+}
+#projectModalCard .project-vote-panel .project-vote-message{display:none!important}
 #projectModalCard #inspirationShareButton svg{width:10px!important;height:10px!important;flex:0 0 auto!important}
 #projectModalCard .inspiration-share-label,
 #projectModalCard #inspirationDownloadTestButton span{
@@ -1327,6 +1341,6 @@ button?.addEventListener("click",async()=>{
 });
 </script>
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
-<script type="module" src="js/inspirations-download-test.js?v=20261209-mobile-label03"></script>
+<script type="module" src="js/inspirations-download-test.js?v=20261209-mobile-label04"></script>
 </body>
 </html>
