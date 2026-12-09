@@ -1283,6 +1283,21 @@ textarea {
     font-size: 12px;
 }
 
+/* Typographie resserrée pour les deux cadres de direction */
+.leadership-card-founder .leadership-role,
+.leadership-card-national .leadership-role {
+    font-size: 9px;
+    letter-spacing: 1.4px;
+}
+.leadership-card-founder h3,
+.leadership-card-national h3 {
+    font-size: 20px;
+}
+.leadership-card-founder .leadership-placeholder,
+.leadership-card-national .leadership-placeholder {
+    font-size: 10px;
+}
+
 .leadership-card-national {
     background:
         radial-gradient(ellipse at 50% 0%, rgba(0, 85, 164, .17), transparent 58%),
@@ -2542,6 +2557,19 @@ body.directory-filter-open{overflow:hidden}
         font-size: 15px;
         line-height: 1.15;
         overflow-wrap: anywhere;
+    }
+    .leadership-card-founder .leadership-role,
+    .leadership-card-national .leadership-role {
+        font-size: 7px;
+        letter-spacing: .7px;
+    }
+    .leadership-card-founder h3,
+    .leadership-card-national h3 {
+        font-size: 12px;
+    }
+    .leadership-card-founder .leadership-placeholder,
+    .leadership-card-national .leadership-placeholder {
+        font-size: 9px;
     }
     .leadership-placeholder {
         font-size: 10px;
