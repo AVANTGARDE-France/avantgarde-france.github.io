@@ -78,28 +78,6 @@
     updateAuthorization();
     timer=setInterval(updateAuthorization,1000);
   }
-  function trackSizeBytes(track){
-    const raw=track?.filesize ?? track?.filesize_approx ?? track?.size ?? 0;
-    if(typeof raw==="number"&&Number.isFinite(raw)&&raw>0)return raw;
-    const value=String(raw||"").trim().replace(",",".");
-    const match=value.match(/^([0-9]+(?:\.[0-9]+)?)\s*(B|KB|KIB|MB|MIB|GB|GIB)?$/i);
-    if(!match)return 0;
-    const amount=Number(match[1]);
-    const unit=(match[2]||"B").toUpperCase();
-    const multiplier=unit==="GB"||unit==="GIB"?1073741824:
-      unit==="MB"||unit==="MIB"?1048576:
-      unit==="KB"||unit==="KIB"?1024:1;
-    return amount*multiplier;
-  }
-  function estimatedDownloadSeconds(track){
-    const bytes=trackSizeBytes(track);
-    const megabytes=bytes>0?bytes/1048576:30;
-    return Math.max(1,Math.ceil(megabytes/30*60));
-  }
-  function formatTrackSize(track){
-    const bytes=trackSizeBytes(track);
-    return bytes>0?(bytes/1048576).toFixed(1).replace(".",",")+" Mo":"taille inconnue";
-  }
   function fileExtension(track,fallback){
     const ext=String(track?.ext||fallback).toLowerCase().replace(/[^a-z0-9]/g,"");
     return ext||fallback;
@@ -129,14 +107,7 @@
       if(!data?.url)throw new Error("GenDownload n’a pas fourni de lien ZIP : "+(data?.error||data?.message||raw.slice(0,160)));
       const archiveUrl=new URL(data.url,"https://gendownload.com");
       if(!/^https?:$/.test(archiveUrl.protocol))throw new Error("GenDownload a fourni un lien ZIP invalide.");
-      let sizeBytes=Number(data.filesize||data.fileSize||data.size||data.content_length||data.contentLength||0);
-      if(!(sizeBytes>0)){
-        try{
-          const head=await fetch(archiveUrl.href,{method:"HEAD",mode:"cors",credentials:"omit"});
-          sizeBytes=Number(head.headers.get("content-length")||0);
-        }catch(_){}
-      }
-      return {url:archiveUrl.href,sizeBytes:sizeBytes>0?sizeBytes:0};
+      return {url:archiveUrl.href};
     }catch(error){
       if(error?.name==="AbortError")throw new Error("La préparation de l’archive dépasse 2 minutes.");
       if(error instanceof TypeError)throw new Error("Safari ne peut pas joindre GenDownload pour préparer l’archive (réseau ou CORS).");
@@ -253,17 +224,7 @@
     progress.style.cssText="display:none;margin-top:12px;padding:12px;border:1px solid rgba(214,173,85,.55);border-radius:8px;line-height:1.5";
     const progressTitle=document.createElement("strong");
     progressTitle.textContent="Téléchargement lancé dans Safari";
-    const progressText=document.createElement("p");
-    progressText.textContent="Le ZIP peut être volumineux : cette étape peut prendre plusieurs minutes. Laisse Safari terminer le téléchargement avant de passer à l’étape 2. Garde cette page ouverte.";
-    progressText.style.cssText="margin:6px 0 0;font-size:13px";
-    const progressTrack=document.createElement("div");
-    progressTrack.style.cssText="height:5px;margin-top:10px;background:rgba(127,127,127,.25);border-radius:5px;overflow:hidden";
-    const progressBar=document.createElement("div");
-    progressBar.style.cssText="height:100%;width:35%;background:#d6ad55;border-radius:5px;animation:avantgardeDownloadIndeterminate 1.4s ease-in-out infinite alternate";
-    progressTrack.append(progressBar);
-    const progressStyle=document.createElement("style");
-    progressStyle.textContent="@keyframes avantgardeDownloadIndeterminate{from{transform:translateX(-100%)}to{transform:translateX(185%)}}";
-    progress.append(progressStyle,progressTitle,progressText,progressTrack);
+    progress.append(progressTitle);
 
     const hint=document.createElement("p");
     hint.style.cssText="font-size:14px;font-weight:700;line-height:1.4;margin:16px 0 6px";
@@ -271,38 +232,17 @@
 
     const confirmation=document.createElement("button");
     confirmation.type="button";
-    confirmation.textContent="Le ZIP est entièrement téléchargé — continuer";
+    confirmation.textContent="Passer à l’étape 2 — mon téléchargement est prêt";
     confirmation.disabled=false;
     confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:1";
-    let estimateTimer=null;
     confirmation.addEventListener("click",()=>{
       if(confirmation.disabled)return;
-      if(estimateTimer){clearInterval(estimateTimer);estimateTimer=null}
       showFilePicker();
     });
     link.addEventListener("click",()=>{
       progress.style.display="block";
       link.textContent="Téléchargement relancé dans Safari";
       progressTitle.textContent="Téléchargement en cours dans Safari";
-      const sizeMo=archive.sizeBytes>0?archive.sizeBytes/1048576:0;
-      const estimatedMinutes=sizeMo>0?Math.max(1,Math.ceil(sizeMo/30)):0;
-      let remaining=estimatedMinutes*60;
-      const estimateLine=sizeMo>0
-        ?"Taille du ZIP : "+sizeMo.toFixed(1).replace(".",",")+" Mo. Estimation indicative : environ "+estimatedMinutes+" min (base : 30 Mo par minute)."
-        :"La taille du ZIP n’est pas communiquée par le serveur : impossible de calculer une durée fiable. Base indicative : 1 min par 30 Mo.";
-      const updateEstimate=()=>{
-        if(!estimatedMinutes){progressText.textContent=estimateLine+" Safari gère le transfert en arrière-plan ; son avancement réel n’est pas accessible à cette page. Vérifie dans Téléchargements avant de confirmer.";return}
-        const minutes=Math.floor(remaining/60),seconds=remaining%60;
-        const timerText=minutes+" min "+String(seconds).padStart(2,"0")+" s restantes (estimation)";
-        progressText.textContent=estimateLine+"\n"+(remaining>0?timerText:"Durée estimée atteinte : Safari peut encore télécharger. Vérifie dans Téléchargements avant de confirmer.")+"\nSafari ne communique pas les octets reçus à cette page.";
-        if(remaining>0)remaining--;
-        else{clearInterval(estimateTimer);estimateTimer=null}
-      };
-      if(estimateTimer)clearInterval(estimateTimer);
-      updateEstimate();
-      if(estimatedMinutes>0)estimateTimer=setInterval(updateEstimate,1000);
-      progressText.style.whiteSpace="pre-line";
-      confirmation.textContent="Confirmer la fin du téléchargement — étape 2";
     });
 
     statusNode.append(intro,link,progress,hint,confirmation);
