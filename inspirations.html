@@ -1191,7 +1191,6 @@ button?.addEventListener("click",async()=>{
    if(label)label.textContent=(actionButton===mobileGifTestButton?"TEST MOBILE":"Partager avec PC");
    return;
   }
-  if(typeof ImageDecoder==="undefined")throw new Error("Ce navigateur ne prend pas en charge ImageDecoder pour l’animation du fond.");
   if(label)label.textContent="Préparation 10 %…";
   await import("https://esm.sh/@superhq/webmotion@0.18.2/elements");
   const rect=source.getBoundingClientRect();
@@ -1233,20 +1232,50 @@ button?.addEventListener("click",async()=>{
    if(!type.startsWith("image/"))continue;
    let decoder=null;
    try{
-    if(typeof ImageDecoder.isTypeSupported==="function"&&!await ImageDecoder.isTypeSupported(type)){
-     if(["image/gif","image/apng","image/webp"].includes(type))animationIssues.push("Format animé non pris en charge : "+type);
-     continue;
-    }
-    decoder=new ImageDecoder({data:await response.arrayBuffer(),type});decoders.push(decoder);await decoder.tracks.ready;
-    const track=decoder.tracks.selectedTrack;
-    if(!track||track.frameCount<2){decoder.close();decoders.pop();continue}
     const frames=[],durations=[];let total=0;
-    for(let n=0;n<track.frameCount;n++){
-     const decoded=await decoder.decode({frameIndex:n});
-     const bitmap=await createImageBitmap(decoded.image);
-     frames.push(bitmap);bitmaps.push(bitmap);
-     const duration=Math.max(20000,decoded.image.duration||100000);
-     durations.push(duration);total+=duration;decoded.image.close();
+    if(typeof ImageDecoder!=="undefined"){
+     if(typeof ImageDecoder.isTypeSupported==="function"&&!await ImageDecoder.isTypeSupported(type)){
+      if(["image/gif","image/apng","image/webp"].includes(type))animationIssues.push("Format animé non pris en charge : "+type);
+      continue;
+     }
+     decoder=new ImageDecoder({data:await response.arrayBuffer(),type});decoders.push(decoder);await decoder.tracks.ready;
+     const track=decoder.tracks.selectedTrack;
+     if(!track||track.frameCount<2){decoder.close();decoders.pop();continue}
+     for(let n=0;n<track.frameCount;n++){
+      const decoded=await decoder.decode({frameIndex:n});
+      const bitmap=await createImageBitmap(decoded.image);
+      frames.push(bitmap);bitmaps.push(bitmap);
+      const duration=Math.max(20000,decoded.image.duration||100000);
+      durations.push(duration);total+=duration;decoded.image.close();
+     }
+    }else if(type==="image/gif"){
+     // Safari iOS : ImageDecoder n'est pas disponible. gifuct-js décode le GIF
+     // puis on recompose ses patches sur un canvas avant de capturer chaque image.
+     const {parseGIF,decompressFrames}=await import("https://esm.sh/gifuct-js@2.1.2");
+     const gif=parseGIF(await response.arrayBuffer());
+     const gifFrames=decompressFrames(gif,true);
+     if(!gifFrames||gifFrames.length<2)continue;
+     const logical=gif.lsd||gif.header||{};
+     const gifCanvas=document.createElement("canvas");
+     gifCanvas.width=logical.width||img.naturalWidth;
+     gifCanvas.height=logical.height||img.naturalHeight;
+     const gifCtx=gifCanvas.getContext("2d",{willReadFrequently:true});
+     if(!gifCtx)throw new Error("Canvas GIF indisponible sur ce navigateur.");
+     gifCtx.clearRect(0,0,gifCanvas.width,gifCanvas.height);
+     for(const frame of gifFrames){
+      const prior=frame.disposalType===3?gifCtx.getImageData(0,0,gifCanvas.width,gifCanvas.height):null;
+      const patch=new ImageData(new Uint8ClampedArray(frame.patch),frame.dims.width,frame.dims.height);
+      gifCtx.putImageData(patch,frame.dims.left,frame.dims.top);
+      const bitmap=await createImageBitmap(gifCanvas);
+      frames.push(bitmap);bitmaps.push(bitmap);
+      const duration=Math.max(20000,(frame.delay||100)*1000);
+      durations.push(duration);total+=duration;
+      if(frame.disposalType===2)gifCtx.clearRect(frame.dims.left,frame.dims.top,frame.dims.width,frame.dims.height);
+      else if(frame.disposalType===3&&prior)gifCtx.putImageData(prior,0,0);
+     }
+    }else{
+     if(["image/gif","image/apng","image/webp"].includes(type))animationIssues.push("Ce navigateur ne sait pas décoder ce format animé : "+type);
+     continue;
     }
     const canvas=document.createElement("canvas");
     canvas.className=img.className;canvas.style.cssText=img.style.cssText;
