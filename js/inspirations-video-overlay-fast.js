@@ -1,11 +1,11 @@
-/* AVANT-GARDE — EXPORT MOBILE VIDEO + CALQUE HTML
-   Capture native en temps réel : vidéo décodée par Safari, cadre HTML rasterisé
-   une seule fois en PNG transparent, puis superposé sur le canvas.
-   Le son original est repris depuis le flux média natif.
+/* AVANT-GARDE — EXPORT MOBILE VIDEO + CALQUE HTML/CSS
+   Le recto HTML/CSS original est rendu sans redessin ni suppression de ses styles.
+   Seul le média est retiré du calque pour recevoir la vidéo MP4 en dessous.
+   Le rendu final est encodé en MP4 avec conservation des paquets AAC originaux.
 */
 const WIDTH = 1080;
 const HEIGHT = 1350;
-export const AVANTGARDE_VIDEO_ENGINE_VERSION = "20261209-webcodecs03";
+export const AVANTGARDE_VIDEO_ENGINE_VERSION = "20261209-webcodecs04";
 const FPS = 30;
 const TEST_DURATION_SECONDS = 10;
 
@@ -25,37 +25,50 @@ function waitEvent(target, success, failure, timeoutMs, timeoutMessage) {
 }
 
 async function makeOverlay(source, onProgress) {
-  if (!source?.getBoundingClientRect) throw new Error("Cadre HTML de la carte introuvable.");
-  onProgress("Préparation du cadre HTML transparent…");
-  if (document.fonts?.ready) await document.fonts.ready;
-  const rect = source.getBoundingClientRect();
-  if (!rect.width || !rect.height) throw new Error("La carte doit être visible sur son verso avant l’export.");
+  if (!source?.querySelector || !source?.getBoundingClientRect) {
+    throw new Error("Face recto HTML de la carte introuvable.");
+  }
+  const card = source.querySelector(":scope > .project-card") || source.querySelector(".project-card");
+  if (!card) throw new Error("Élément HTML original du recto introuvable.");
 
+  onProgress("Lecture du véritable recto HTML/CSS…");
+  if (document.fonts?.ready) await document.fonts.ready;
+
+  const rect = card.getBoundingClientRect();
+  if (!rect.width || !rect.height) {
+    throw new Error("La carte doit être visible sur son recto avant l’export.");
+  }
+
+  // On rend le DOM original de la carte et ses styles calculés.
+  // Seul le média source est retiré : son emplacement reste transparent
+  // pour recevoir la vidéo décodée dans la piste MP4.
   const html2canvasModule = await import("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm");
   const html2canvas = html2canvasModule.default || html2canvasModule;
-  const snapshot = await html2canvas(source, {
+  const snapshot = await html2canvas(card, {
     backgroundColor: null,
-    scale: Math.min(3, Math.max(2, WIDTH / rect.width)),
+    scale: Math.min(4, Math.max(2, WIDTH / rect.width)),
     useCORS: true,
     allowTaint: false,
     logging: false,
     width: rect.width,
     height: rect.height,
     onclone: clonedDocument => {
-      const clone = clonedDocument.getElementById(source.id);
-      if (!clone) return;
-      clone.querySelectorAll(".project-card-image-wrap img, .project-card-image-wrap video, .project-card-image-wrap picture, .project-card-image-wrap iframe")
-        .forEach(node => { node.style.setProperty("display", "none", "important"); });
-      clone.querySelectorAll(".project-card, .project-card-inner, .project-card-face, .project-card-front")
-        .forEach(node => {
-          node.style.setProperty("background", "transparent", "important");
-          node.style.setProperty("background-color", "transparent", "important");
-          node.style.setProperty("background-image", "none", "important");
+      const clonedCard = clonedDocument.querySelector("#projectModalFront > .project-card") ||
+        clonedDocument.querySelector("#projectModalFront .project-card");
+      if (!clonedCard) return;
+
+      // Préserver les vraies bordures, typographies, ombres, dégradés,
+      // pseudo-éléments et décorations CSS de la carte.
+      clonedCard.style.setProperty("background", "transparent", "important");
+      clonedCard.style.setProperty("background-color", "transparent", "important");
+
+      const mediaLayer = clonedCard.querySelector(".project-card-image-wrap");
+      if (mediaLayer) {
+        mediaLayer.style.setProperty("background", "transparent", "important");
+        mediaLayer.style.setProperty("background-color", "transparent", "important");
+        mediaLayer.querySelectorAll("img, video, picture, iframe, canvas").forEach(node => {
+          node.style.setProperty("display", "none", "important");
         });
-      const media = clone.querySelector(".project-card-image-wrap");
-      if (media) {
-        media.style.setProperty("background", "transparent", "important");
-        media.style.setProperty("background-image", "none", "important");
       }
     }
   });
@@ -64,11 +77,10 @@ async function makeOverlay(source, onProgress) {
   overlay.width = WIDTH;
   overlay.height = HEIGHT;
   const ctx = overlay.getContext("2d", { alpha: true });
-  if (!ctx) throw new Error("Impossible de créer le calque graphique transparent.");
-  const scale = Math.min(WIDTH / rect.width, HEIGHT / rect.height);
-  const drawWidth = rect.width * scale;
-  const drawHeight = rect.height * scale;
-  ctx.drawImage(snapshot, (WIDTH - drawWidth) / 2, (HEIGHT - drawHeight) / 2, drawWidth, drawHeight);
+  if (!ctx) throw new Error("Impossible de préparer le rendu du calque HTML.");
+
+  // Le snapshot garde le ratio 4:5 de la carte ; aucune déformation.
+  ctx.drawImage(snapshot, 0, 0, WIDTH, HEIGHT);
   return overlay;
 }
 
@@ -158,7 +170,7 @@ export async function generateFastOverlayMp4({ source, sourceFile, onProgress = 
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
         const sw = sample.displayWidth || sample.codedWidth;
         const sh = sample.displayHeight || sample.codedHeight;
-        const fit = Math.min(WIDTH / sw, HEIGHT / sh);
+        const fit = Math.max(WIDTH / sw, HEIGHT / sh);
         const dw = sw * fit;
         const dh = sh * fit;
         sample.draw(ctx, (WIDTH - dw) / 2, (HEIGHT - dh) / 2, dw, dh);
