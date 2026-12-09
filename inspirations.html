@@ -861,6 +861,30 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
   :is(#projectGrid, #projectModalFront) .inspiration-card-brand .brand-name{font-size:12px!important;}
   :is(#projectGrid, #projectModalFront) .inspiration-card-brand .brand-middle{font-size:10px!important;}
 }
+
+/* Commandes définitives du verso : partage ordinateur et téléchargement mobile */
+#projectModalCard #inspirationShareButton,
+#projectModalCard #inspirationDownloadTestButton{
+  position:absolute!important;bottom:9px!important;left:10px!important;right:auto!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;width:calc(50% - 15px)!important;height:42px!important;
+  gap:4px!important;padding:4px 5px!important;border:1px solid #d6ad55!important;
+  border-radius:999px!important;background:#d6ad55!important;color:#07152d!important;
+  box-shadow:0 3px 12px #0006!important;cursor:pointer!important;
+  font:700 9px/1.05 Arial,sans-serif!important;text-align:center!important;
+  white-space:normal!important;
+}
+#projectModalCard #inspirationDownloadTestButton{left:auto!important;right:10px!important}
+#projectModalCard #inspirationShareButton svg{width:13px!important;height:13px!important;flex:0 0 auto!important}
+#projectModalCard .inspiration-share-label,
+#projectModalCard #inspirationDownloadTestButton span{
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  line-height:1.05;text-align:center
+}
+#projectModalCard #inspirationShareButton:hover,
+#projectModalCard #inspirationDownloadTestButton:hover{filter:brightness(1.08);transform:translateY(-2px)}
+#projectModalCard #inspirationDownloadTestButton[hidden]{display:none!important}
+
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
@@ -907,8 +931,8 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <div class="project-modal-face project-modal-front" id="projectModalFront"></div>
 <div class="project-modal-face project-modal-back">
 <div id="projectVotePanel" class="project-vote-panel"></div>
-<button id="inspirationDownloadTestButton" type="button" aria-label="Test téléchargement MP4" title="Tester uniquement le téléchargement MP4">Test MP4</button>
-<button id="inspirationShareButton" type="button" aria-label="Partager" title="Créer et partager cette inspiration"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span>Partager</span></button>
+<button id="inspirationDownloadTestButton" type="button" aria-label="Télécharger sur mobile" title="Télécharger la vidéo sur mobile"><span>Télécharger<br>sur mobile</span></button>
+<button id="inspirationShareButton" type="button" aria-label="Partager avec PC" title="Partager avec un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>avec PC</span></button>
 <div id="inspirationShareStatus" role="status" aria-live="polite"></div>
 <div id="inspirationSocialChooser" role="dialog" aria-modal="true" aria-label="Choisir un réseau social" hidden><div class="inspiration-social-panel"><strong>C’est prêt !</strong><p>Le texte du verso est copié. Choisissez où publier :</p><div class="inspiration-social-options"><a href="https://www.facebook.com/post/create" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/upload" target="_blank" rel="noopener">TikTok</a><a href="https://x.com/compose/post" target="_blank" rel="noopener">X</a></div><p class="inspiration-download-help">Astuce : retrouvez votre vidéo dans les <strong>téléchargements</strong> (<strong>Ctrl + J</strong>) pour la joindre à votre publication. Sur Mac, utilisez le raccourci propre à votre navigateur.<br><br>Le contenu du verso de la carte peut être utilisé comme texte : il suffit de faire coller :) (nous l’avons copié pour vous). À bientôt !</p><button type="button" id="inspirationSocialClose">Fermer</button></div></div>
 
@@ -1092,7 +1116,7 @@ button?.addEventListener("click",async()=>{
  if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
  if(!user){status("Vous devez être connecté pour partager.");return}
- busy=true;button.disabled=true;const label=button.querySelector("span");
+ busy=true;button.disabled=true;const label=button.querySelector(".inspiration-share-label");
  let composition=null,parent=null,next=null,sourceStyle=null,sourceClass=null,showSocialAfterRestore=false;
  const decoders=[],bitmaps=[],replacements=[],animatedLayers=[];
  try{
@@ -1113,7 +1137,7 @@ button?.addEventListener("click",async()=>{
       picker.click();
      });
      picker.remove();
-     if(!file){if(label)label.textContent="Partager";return}
+     if(!file){if(label)label.innerHTML="Partager<br>avec PC";return}
      sourceFile=file;
     }else{
      if(label)label.textContent="Extraction 0 %…";
@@ -1224,7 +1248,7 @@ button?.addEventListener("click",async()=>{
   await finishShare(blob,user);
   showSocialAfterRestore=true;
   showSocialAfterRestore=true;
-  if(label)label.textContent="Partager";
+  if(label)label.innerHTML="Partager<br>avec PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
   for(const d of decoders){try{d.close()}catch{}}
@@ -1243,6 +1267,6 @@ button?.addEventListener("click",async()=>{
 });
 </script>
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
-<script type="module" src="js/inspirations-download-test.js?v=20261209-backup01"></script>
+<script type="module" src="js/inspirations-download-test.js?v=20261209-final-buttons01"></script>
 </body>
 </html>
