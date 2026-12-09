@@ -268,6 +268,34 @@ a {
     transform: rotate(25deg);
 }
 
+.github-activity-indicator {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    margin-left: -5px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: #8b929d;
+    box-shadow: 0 0 0 2px rgba(139,146,157,.15);
+    transition: background .2s, box-shadow .2s;
+}
+
+.github-activity-indicator[data-state="busy"] {
+    background: #f39a28;
+    box-shadow: 0 0 0 3px rgba(243,154,40,.18);
+    animation: githubActivityPulse 1.4s ease-in-out infinite;
+}
+
+.github-activity-indicator[data-state="idle"] {
+    background: #28b765;
+    box-shadow: 0 0 0 3px rgba(40,183,101,.16);
+}
+
+@keyframes githubActivityPulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(243,154,40,.16); }
+    50% { box-shadow: 0 0 0 5px rgba(243,154,40,.28); }
+}
+
 
 /* =========================================================
    HERO
