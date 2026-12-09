@@ -148,6 +148,7 @@ async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {
 
     onProgress("Décodage, incrustation et encodage WebCodecs — traitement hors temps réel…");
     for await (const sample of videoSink.samples()) {
+      const sampleTimestamp = sample.timestamp;
       try {
         ctx.fillStyle = "#07152d";
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -172,7 +173,7 @@ async function generateFastOverlayMp4({ source, sourceFile, onProgress = () => {
       }
 
       encodedFrames++;
-      const percent = Math.min(99, Math.floor(sample.timestamp / duration * 100));
+      const percent = Math.min(99, Math.floor(sampleTimestamp / duration * 100));
       if (percent >= lastProgress + 1) {
         lastProgress = percent;
         onProgress("Traitement WebCodecs : " + percent + " % — " + encodedFrames + " images.");
