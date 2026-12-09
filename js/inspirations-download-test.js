@@ -234,7 +234,7 @@
     confirmation.type="button";
     confirmation.textContent="Passer à l’étape 2 — mon téléchargement est prêt";
     confirmation.disabled=false;
-    confirmation.style.cssText="display:block;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:1";
+    confirmation.style.cssText="display:none;width:100%;margin:12px 0;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;opacity:1";
     confirmation.addEventListener("click",()=>{
       if(confirmation.disabled)return;
       showFilePicker();
@@ -243,6 +243,7 @@
       progress.style.display="block";
       link.textContent="Téléchargement relancé dans Safari";
       progressTitle.textContent="Téléchargement en cours dans Safari";
+      confirmation.style.display="block";
     });
 
     statusNode.append(intro,link,progress,hint,confirmation);
