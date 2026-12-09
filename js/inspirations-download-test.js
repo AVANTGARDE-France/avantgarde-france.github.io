@@ -421,5 +421,4 @@
     }
     setTimeout(()=>{if(label)label.innerHTML=originalLabel;button.disabled=false},1200);
   });
-  if(label)label.innerHTML="Partager<br>via mobile";
 })();
