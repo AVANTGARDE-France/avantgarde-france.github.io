@@ -125,56 +125,6 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
 }
 
 
-export async function downloadYouTubeVideo(url, onProgress = () => {}) {
-  const response = await fetchStage(url, { method: "GET", mode: "cors", credentials: "omit" },
-    "Téléchargement mesuré de la vidéo YouTube");
-  if (!response.ok) throw new Error("Téléchargement HTTP " + response.status);
-  const total = Number(response.headers.get("content-length") || 0);
-  if (!total || !response.body?.getReader) {
-    try { await response.body?.cancel(); } catch (_) {}
-    throw new Error("Taille totale indisponible : pourcentage réel impossible.");
-  }
-  const reader = response.body.getReader();
-  const chunks = [];
-  let received = 0;
-  let lastBytes = 0;
-  let lastTime = performance.now();
-  const started = lastTime;
-  const formatBytes = value => value >= 1048576
-    ? (value / 1048576).toFixed(1).replace(".", ",") + " Mo"
-    : (value / 1024).toFixed(0) + " Ko";
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.byteLength;
-      const now = performance.now();
-      const elapsed = Math.max(0.001, (now - lastTime) / 1000);
-      const speed = (received - lastBytes) / elapsed;
-      const averageSpeed = received / Math.max(0.001, (now - started) / 1000);
-      const remainingSeconds = averageSpeed > 0 ? Math.ceil((total - received) / averageSpeed) : 0;
-      onProgress({
-        percent: Math.min(100, Math.floor(received / total * 100)),
-        received: formatBytes(received),
-        total: formatBytes(total),
-        speed: formatBytes(speed),
-        remaining: remainingSeconds >= 60
-          ? Math.floor(remainingSeconds / 60) + " min " + (remainingSeconds % 60) + " s"
-          : remainingSeconds + " s"
-      });
-      lastBytes = received;
-      lastTime = now;
-    }
-  } catch (error) {
-    try { await reader.cancel(); } catch (_) {}
-    throw error;
-  }
-  if (received !== total) throw new Error("Transfert incomplet : " + received + " / " + total + " octets.");
-  onProgress({ percent: 100, received: formatBytes(received), total: formatBytes(total), speed: "—", remaining: "0 s" });
-  return new Blob(chunks, { type: response.headers.get("content-type") || "video/mp4" });
-}
-
 async function probeNativePlayback(url) {
   const video = document.createElement("video");
   video.muted = true;
