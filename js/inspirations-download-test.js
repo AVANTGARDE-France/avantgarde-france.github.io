@@ -212,9 +212,15 @@
   let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
-    const exporter=await import("./inspirations-video-overlay-fast.js?v=20261209-webcodecs02");
-    if(typeof exporter.generateFastOverlayMp4!=="function")
-      throw new Error("Le nouveau moteur vidéo + calque HTML est indisponible.");
+    const engineUrl = new URL("./inspirations-video-overlay-fast.js?v=20261209-webcodecs03", import.meta.url);
+    const exporter = await import(engineUrl.href);
+    if (typeof exporter.generateFastOverlayMp4 !== "function") {
+      const exportsDisponibles = Object.keys(exporter).join(", ") || "(aucun export nommé)";
+      throw new Error(
+        "Moteur vidéo chargé mais fonction absente. Exports détectés : " +
+        exportsDisponibles + " | URL : " + engineUrl.href
+      );
+    }
     const file=new File([muxedBlob],"avant-garde-source.mp4",{type:"video/mp4"});
     return await exporter.generateFastOverlayMp4({
       source,
