@@ -129,7 +129,14 @@
       if(!data?.url)throw new Error("GenDownload n’a pas fourni de lien ZIP : "+(data?.error||data?.message||raw.slice(0,160)));
       const archiveUrl=new URL(data.url,"https://gendownload.com");
       if(!/^https?:$/.test(archiveUrl.protocol))throw new Error("GenDownload a fourni un lien ZIP invalide.");
-      return {url:archiveUrl.href};
+      let sizeBytes=Number(data.filesize||data.fileSize||data.size||data.content_length||data.contentLength||0);
+      if(!(sizeBytes>0)){
+        try{
+          const head=await fetch(archiveUrl.href,{method:"HEAD",mode:"cors",credentials:"omit"});
+          sizeBytes=Number(head.headers.get("content-length")||0);
+        }catch(_){}
+      }
+      return {url:archiveUrl.href,sizeBytes:sizeBytes>0?sizeBytes:0};
     }catch(error){
       if(error?.name==="AbortError")throw new Error("La préparation de l’archive dépasse 2 minutes.");
       if(error instanceof TypeError)throw new Error("Safari ne peut pas joindre GenDownload pour préparer l’archive (réseau ou CORS).");
@@ -277,11 +284,29 @@
       showFilePicker();
     });
 
+    let estimateTimer=null;
     link.addEventListener("click",()=>{
       progress.style.display="block";
       link.textContent="Téléchargement relancé dans Safari";
-      progressTitle.textContent="Téléchargement en cours — patiente";
-      progressText.textContent="Cela peut durer plusieurs minutes selon la taille du ZIP et ta connexion. Safari gère le transfert en arrière-plan : cette page ne peut pas lire son pourcentage réel. Vérifie dans Téléchargements que gendownload.zip est entièrement reçu, puis confirme ci-dessous.";
+      progressTitle.textContent="Téléchargement en cours dans Safari";
+      const sizeMo=archive.sizeBytes>0?archive.sizeBytes/1048576:0;
+      const estimatedMinutes=sizeMo>0?Math.max(1,Math.ceil(sizeMo/30)):0;
+      let remaining=estimatedMinutes*60;
+      const estimateLine=sizeMo>0
+        ?"Taille du ZIP : "+sizeMo.toFixed(1).replace(".",",")+" Mo. Estimation indicative : environ "+estimatedMinutes+" min (base : 30 Mo par minute)."
+        :"La taille du ZIP n’est pas communiquée par le serveur : impossible de calculer une durée fiable. Base indicative : 1 min par 30 Mo.";
+      const updateEstimate=()=>{
+        if(!estimatedMinutes){progressText.textContent=estimateLine+" Safari gère le transfert en arrière-plan ; son avancement réel n’est pas accessible à cette page. Vérifie dans Téléchargements avant de confirmer.";return}
+        const minutes=Math.floor(remaining/60),seconds=remaining%60;
+        const timerText=minutes+" min "+String(seconds).padStart(2,"0")+" s restantes (estimation)";
+        progressText.textContent=estimateLine+"\n"+(remaining>0?timerText:"Durée estimée atteinte : Safari peut encore télécharger. Vérifie dans Téléchargements avant de confirmer.")+"\nSafari ne communique pas les octets reçus à cette page.";
+        if(remaining>0)remaining--;
+        else{clearInterval(estimateTimer);estimateTimer=null}
+      };
+      if(estimateTimer)clearInterval(estimateTimer);
+      updateEstimate();
+      if(estimatedMinutes>0)estimateTimer=setInterval(updateEstimate,1000);
+      progressText.style.whiteSpace="pre-line";
       confirmation.textContent="Confirmer la fin du téléchargement — étape 2";
     });
 
