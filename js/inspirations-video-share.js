@@ -342,11 +342,11 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
 
   try {
     let videoSource = mediaUrl;
-    let audioSource = null;
+    let originalAudioBlob = sourceFile || null;
 
     if (sourceFile) {
-      // Le MP4 a déjà été téléchargé par l'utilisateur depuis GenDownload.
-      // On le donne directement à WebMotion : l'audio reste dans le MP4.
+      // Le MP4 téléchargé contient la source vidéo et, si elle existe,
+      // sa piste audio originale.
       videoObjectUrl = URL.createObjectURL(sourceFile);
       videoSource = videoObjectUrl;
     } else if (isYouTubeUrl(mediaUrl)) {
@@ -661,16 +661,32 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     finishStage("videoEncodingDone");
     if (!(blob instanceof Blob) || blob.size < 10000) throw new Error("WebMotion n'a pas produit de MP4 exploitable.");
     diagnostics.videoBlobBytes = blob.size;
-    if (sourceFile) {
-      const audioStartedAt = performance.now();
-      const finalBlob = await attachOriginalAudio(blob, sourceFile, onProgress);
-      diagnostics.audioMuxSeconds = Number(((performance.now() - audioStartedAt) / 1000).toFixed(2));
-      diagnostics.finalBlobBytes = finalBlob.size;
-      finishStage("audioMuxDone");
-      return finalBlob;
+    // Pour une URL MP4 directe, récupérer aussi le conteneur source :
+    // WebMotion ne rend que l'image (calque vidéo muet), donc le son doit être
+    // réinjecté séparément dans le MP4 décoré. Le fetch respecte le CORS de la
+    // source ; en cas de refus, on échoue explicitement plutôt que livrer un MP4 muet.
+    if (!originalAudioBlob) {
+      onProgress("Récupération de la piste audio originale…");
+      const sourceResponse = await fetchStage(videoSource, {
+        method: "GET",
+        mode: "cors",
+        credentials: "omit"
+      }, "Récupération du MP4 source pour l'audio");
+      if (!sourceResponse.ok) {
+        throw new Error("Impossible de récupérer le MP4 source pour réintégrer son audio (HTTP " + sourceResponse.status + ").");
+      }
+      originalAudioBlob = await sourceResponse.blob();
+      if (!originalAudioBlob || originalAudioBlob.size < 10000) {
+        throw new Error("Le MP4 source récupéré est vide ou incomplet ; la piste audio ne peut pas être réintégrée.");
+      }
     }
-    diagnostics.finalBlobBytes = blob.size;
-    return blob;
+
+    const audioStartedAt = performance.now();
+    const finalBlob = await attachOriginalAudio(blob, originalAudioBlob, onProgress);
+    diagnostics.audioMuxSeconds = Number(((performance.now() - audioStartedAt) / 1000).toFixed(2));
+    diagnostics.finalBlobBytes = finalBlob.size;
+    finishStage("audioMuxDone");
+    return finalBlob;
   } catch (error) {
     diagnostics.error = {
       name: error?.name || "Error",
