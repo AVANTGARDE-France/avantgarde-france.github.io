@@ -2506,7 +2506,7 @@ body.directory-filter-open{overflow:hidden}
 }
 
 
-/* Direction : deux cartes côte à côte sur iPhone */
+/* Direction : trois cartes côte à côte sur tous les écrans */
 @media (max-width: 600px) {
     .leadership-section {
         padding: 18px 8px 28px;
@@ -2515,7 +2515,7 @@ body.directory-filter-open{overflow:hidden}
         margin-bottom: 14px;
     }
     .leadership-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
     }
     .leadership-card {
