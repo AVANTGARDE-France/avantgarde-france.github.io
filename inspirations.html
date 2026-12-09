@@ -1288,7 +1288,18 @@ async function runShare(actionButton){
      gifCanvas.height=logical.height||img.naturalHeight;
      const gifCtx=gifCanvas.getContext("2d",{willReadFrequently:true});
      if(!gifCtx)throw new Error("Canvas GIF indisponible sur ce navigateur.");
-     gifCtx.clearRect(0,0,gifCanvas.width,gifCanvas.height);
+     const backgroundIndex=logical.backgroundColorIndex;
+     const backgroundColor=Array.isArray(gif.gct)&&gif.gct[backgroundIndex]?gif.gct[backgroundIndex]:null;
+     const restoreBackground=(left,top,width,height,transparent)=>{
+      if(transparent||!backgroundColor){gifCtx.clearRect(left,top,width,height);return}
+      gifCtx.save();gifCtx.fillStyle=`rgb(${backgroundColor[0]},${backgroundColor[1]},${backgroundColor[2]})`;
+      gifCtx.fillRect(left,top,width,height);gifCtx.restore();
+     };
+     const firstFrame=gifFrames[0];
+     if(backgroundColor&&firstFrame?.transparentIndex!==backgroundIndex){
+      gifCtx.fillStyle=`rgb(${backgroundColor[0]},${backgroundColor[1]},${backgroundColor[2]})`;
+      gifCtx.fillRect(0,0,gifCanvas.width,gifCanvas.height);
+     }else gifCtx.clearRect(0,0,gifCanvas.width,gifCanvas.height);
      const patchCanvas=document.createElement("canvas");
      const patchCtx=patchCanvas.getContext("2d");
      if(!patchCtx)throw new Error("Décodage des fragments GIF indisponible.");
@@ -1304,8 +1315,11 @@ async function runShare(actionButton){
       frames.push(bitmap);bitmaps.push(bitmap);
       const duration=Math.max(20000,(frame.delay||100)*1000);
       durations.push(duration);total+=duration;
-      if(frame.disposalType===2)gifCtx.clearRect(frame.dims.left,frame.dims.top,frame.dims.width,frame.dims.height);
-      else if(frame.disposalType===3&&prior)gifCtx.putImageData(prior,0,0);
+      if(frame.disposalType===2){
+       // Disposal 2 restaure la zone à la couleur de fond logique du GIF.
+       // Elle n'est transparente que si l'index de fond est aussi l'index transparent de cette frame.
+       restoreBackground(frame.dims.left,frame.dims.top,frame.dims.width,frame.dims.height,frame.transparentIndex===backgroundIndex);
+      }else if(frame.disposalType===3&&prior)gifCtx.putImageData(prior,0,0);
      }
     }else{
      if(["image/gif","image/apng","image/webp"].includes(type))animationIssues.push("Ce navigateur ne sait pas décoder ce format animé : "+type);
