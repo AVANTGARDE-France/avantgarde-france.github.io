@@ -1,0 +1,64 @@
+name: Collecte audience — X et YouTube
+
+on:
+  workflow_dispatch:
+    inputs:
+      x:
+        description: Identifiant du profil X public (sans @)
+        required: true
+        default: RNational_off
+      youtube:
+        description: URL de la chaîne YouTube publique
+        required: true
+        default: https://www.youtube.com/@Avant-gardE-officiel
+
+permissions:
+  contents: read
+
+jobs:
+  x:
+    name: X — Socialfetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Récupérer Socialfetch
+        run: |
+          git clone --depth 1 https://github.com/EdgeAIG/socialfetch.git /tmp/socialfetch
+          chmod +x /tmp/socialfetch/socialfetch
+      - name: Extraire le profil public
+        env:
+          TARGET: ${{ inputs.x }}
+        run: |
+          /tmp/socialfetch/socialfetch x user "$TARGET" --json --timeout 20 > x.json
+          cat x.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: x-audience
+          path: x.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  youtube:
+    name: YouTube — Socialfetch / yt-dlp
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Installer Socialfetch et yt-dlp
+        run: |
+          git clone --depth 1 https://github.com/EdgeAIG/socialfetch.git /tmp/socialfetch
+          chmod +x /tmp/socialfetch/socialfetch
+          python -m pip install -q yt-dlp
+      - name: Extraire la chaîne publique
+        env:
+          TARGET: ${{ inputs.youtube }}
+        run: |
+          /tmp/socialfetch/socialfetch yt info "$TARGET" --json --timeout 30 > youtube.json
+          cat youtube.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: youtube-audience
+          path: youtube.json
+          if-no-files-found: warn
+          retention-days: 7
