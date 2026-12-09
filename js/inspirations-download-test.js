@@ -14,7 +14,7 @@
 */
 (() => {
   "use strict";
-  const button = document.getElementById("inspirationMobileDownloadButton");
+  const button = document.getElementById("inspirationDownloadTestButton");
   const modal = document.getElementById("projectModal");
   const source = document.getElementById("projectModalFront");
   const statusNode = document.getElementById("inspirationShareStatus");
@@ -362,6 +362,15 @@
     link.href=url;link.download="avant-garde-inspiration.mp4";link.textContent="Télécharger le MP4 final";
     link.style.cssText="display:inline-block;padding:12px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-decoration:none";
     statusNode.append(info,link);
+    link.addEventListener("click",()=>{
+      const chooser=document.getElementById("inspirationSocialChooser");
+      const mobileStep=document.getElementById("inspirationMobileTransferStep");
+      const choices=document.getElementById("inspirationSocialChoices");
+      if(mobileStep)mobileStep.hidden=true;
+      if(choices)choices.hidden=false;
+      if(chooser)chooser.hidden=false;
+      modal.dispatchEvent(new Event("inspiration:share-complete"));
+    });
     if(diagnostics){
       const report=document.createElement("details");
       report.open=true;
