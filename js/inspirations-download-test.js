@@ -203,20 +203,16 @@
         const mp4=await entries[0].async("blob");
         if(!mp4.size)throw new Error("Le MP4 extrait est vide.");
         showStatus("Ajout des décorations HTML de la carte…");
-        lastExportDiagnostics = null;
         const finalBlob=await decorateMp4(mp4);
-        showFinalFile(finalBlob,lastExportDiagnostics);
+        showFinalFile(finalBlob);
       }catch(error){
         console.error("[Avant-gardE ZIP export]",error);
         showStatus(error?.message||"Impossible d’extraire le MP4 de l’archive.");
-        addDiagnosticsDownload(statusNode,lastExportDiagnostics);
         input.disabled=false;extract.disabled=false;
       }
     });
     statusNode.append(intro,input,extract);statusNode.classList.add("visible");
   }
-
-  let lastExportDiagnostics = null;
 
   async function decorateMp4(muxedBlob){
     const exporter=await import("./inspirations-video-share.js?v=20261209-progress01");
@@ -231,8 +227,7 @@
         source,
         mediaUrl:url,
         sourceFile:file,
-        onProgress:message=>showStatus(message),
-        onDiagnostics:diagnostics=>{lastExportDiagnostics=diagnostics;}
+        onProgress:message=>showStatus(message)
       });
     }finally{
       URL.revokeObjectURL(url);
@@ -353,80 +348,42 @@
     }finally{for(const input of inputs)input.dispose()}
   }
 
-  function downloadDiagnosticsReport(diagnostics){
-    if(!diagnostics)return;
-    const payload=JSON.stringify(diagnostics,null,2);
-    const reportBlob=new Blob([payload],{type:"application/json"});
-    const url=URL.createObjectURL(reportBlob);
-    const link=document.createElement("a");
-    link.href=url;
-    link.download="avant-garde-diagnostic-montage-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
-    link.style.display="none";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-  }
-
-  function addDiagnosticsDownload(container,diagnostics){
-    if(!diagnostics)return;
-    const reportButton=document.createElement("button");
-    reportButton.type="button";
-    reportButton.textContent="Télécharger le rapport JSON";
-    reportButton.style.cssText="display:block;margin-top:10px;padding:10px 14px;border:0;border-radius:6px;background:#d6ad55;color:#07152d;font-weight:700";
-    reportButton.addEventListener("click",()=>downloadDiagnosticsReport(diagnostics));
-    container.append(reportButton);
-  }
-
-  function showFinalFile(blob,diagnostics){
+  function showFinalFile(blob){
     statusNode.replaceChildren();
     const info=document.createElement("p");
-    info.textContent="MP4 avec image et son prêt — "+(blob.size/1048576).toFixed(1)+" Mo.";
-    const url=URL.createObjectURL(blob);
-    const link=document.createElement("a");
-    link.href=url;link.download="avant-garde-inspiration.mp4";link.textContent="Télécharger le MP4 final";
-    link.style.cssText="display:inline-block;padding:12px 16px;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;text-decoration:none";
-    statusNode.append(info,link);
-    link.addEventListener("click",()=>{
-      const chooser=document.getElementById("inspirationSocialChooser");
-      const mobileStep=document.getElementById("inspirationMobileTransferStep");
-      const choices=document.getElementById("inspirationSocialChoices");
-      if(mobileStep)mobileStep.hidden=true;
-      if(choices)choices.hidden=false;
-      if(chooser)chooser.hidden=false;
-      modal.dispatchEvent(new Event("inspiration:share-complete"));
+    info.textContent="Vidéo avec son prête — "+(blob.size/1048576).toFixed(1)+" Mo.";
+    const saveButton=document.createElement("button");
+    saveButton.type="button";
+    saveButton.textContent="Enregistrer la vidéo";
+    saveButton.style.cssText="display:block;width:100%;padding:13px 18px;border:0;border-radius:8px;background:#d6ad55;color:#07152d;font-weight:700;cursor:pointer";
+    saveButton.addEventListener("click",async()=>{
+      if(saveButton.disabled)return;
+      saveButton.disabled=true;
+      const file=new File([blob],"avant-garde-inspiration.mp4",{type:"video/mp4",lastModified:Date.now()});
+      try{
+        if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:"Vidéo Avant-gardE"});
+          const chooser=document.getElementById("inspirationSocialChooser");
+          const mobileStep=document.getElementById("inspirationMobileTransferStep");
+          const choices=document.getElementById("inspirationSocialChoices");
+          if(mobileStep)mobileStep.hidden=true;
+          if(choices)choices.hidden=false;
+          if(chooser)chooser.hidden=false;
+          modal.dispatchEvent(new Event("inspiration:share-complete"));
+          showStatus("Feuille de partage iOS ouverte : choisis « Enregistrer la vidéo » pour l’ajouter à Photos.");
+        }else{
+          const url=URL.createObjectURL(blob);
+          const link=document.createElement("a");
+          link.href=url;link.download="avant-garde-inspiration.mp4";link.style.display="none";
+          document.body.appendChild(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),120000);
+          showStatus("Téléchargement lancé. Safari enregistre le MP4 dans Fichiers/Téléchargements ; pour l’ajouter à Photos, ouvre le fichier puis utilise Partager > Enregistrer la vidéo.");
+        }
+      }catch(error){
+        if(error?.name!=="AbortError")showStatus(error?.message||"Impossible d’ouvrir la feuille de partage iOS.");
+      }finally{saveButton.disabled=false}
     });
-    if(diagnostics){
-      const report=document.createElement("details");
-      report.open=true;
-      report.style.cssText="margin-top:14px;padding:12px;border:1px solid rgba(214,173,85,.55);border-radius:8px;font-size:13px;line-height:1.55";
-      const summary=document.createElement("summary");
-      summary.textContent="Diagnostic du montage — "+diagnostics.totalSeconds+" s";
-      const list=document.createElement("ul");
-      list.style.cssText="margin:8px 0 0;padding-left:20px";
-      const rows=[
-        ["Durée source",diagnostics.sourceDurationSeconds+" s"],
-        ["Décodage / préparation",diagnostics.stagesSeconds.nativeDecoderReady??"n/d"],
-        ["Pixels modifiés entre les images 0 et 30",diagnostics.webMotionCanvasChangedPixels],
-        ["Encodage vidéo",diagnostics.stagesSeconds.videoEncodingDone??"n/d"],
-        ["Réintégration audio",diagnostics.audioMuxSeconds+" s"],
-        ["Images encodées",diagnostics.encodedFrames]
-      ];
-      for(const [label,value] of rows){
-        const li=document.createElement("li");li.textContent=label+" : "+value;list.append(li);
-      }
-      report.append(summary,list);
-      const copy=document.createElement("button");
-      copy.type="button";copy.textContent="Copier le diagnostic";
-      copy.style.cssText="margin-top:10px;padding:8px 12px;border:0;border-radius:6px;background:#d6ad55;color:#07152d;font-weight:700";
-      copy.addEventListener("click",async()=>{
-        const payload=JSON.stringify(diagnostics,null,2);
-        try{await navigator.clipboard.writeText(payload);copy.textContent="Diagnostic copié";}
-        catch(_){copy.textContent="Sélectionne le rapport pour le copier";}
-      });
-      report.append(copy);statusNode.append(report);
-      addDiagnosticsDownload(statusNode,diagnostics);
-    }
+    statusNode.append(info,saveButton);
     statusNode.classList.add("visible");
   }
 
