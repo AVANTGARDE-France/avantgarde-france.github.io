@@ -73,13 +73,22 @@ jobs:
               const endpoint =
                 "https://pulse.walls.sh/profile?url=" +
                 encodeURIComponent(profile.url);
+              const metricsEndpoint =
+                "https://pulse.walls.sh/metrics?url=" +
+                encodeURIComponent(profile.url);
 
-              console.log("\n===== INDIVIDUEL : " + profile.name + " =====");
+              console.log("\\n===== PROFILE : " + profile.name + " =====");
               console.log("URL source :", profile.url);
               const result = await request(endpoint);
               console.log("HTTP :", result.status);
               console.log("Rate limit :", JSON.stringify(result.headers));
               console.log("Réponse :", JSON.stringify(result.body, null, 2));
+
+              console.log("\\n===== METRICS AUTO-ROUTAGE : " + profile.name + " =====");
+              const metricsResult = await request(metricsEndpoint);
+              console.log("HTTP :", metricsResult.status);
+              console.log("Rate limit :", JSON.stringify(metricsResult.headers));
+              console.log("Réponse :", JSON.stringify(metricsResult.body, null, 2));
             }
 
             const batch = new URL(
