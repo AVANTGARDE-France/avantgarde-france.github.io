@@ -946,8 +946,8 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <div class="project-modal-face project-modal-front" id="projectModalFront"></div>
 <div class="project-modal-face project-modal-back">
 <div id="projectVotePanel" class="project-vote-panel"></div>
-<button id="inspirationMobileDownloadButton" type="button" aria-label="Partager avec mobile" title="Partager avec mobile"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>avec mobile</span></button>
-<button id="inspirationShareButton" type="button" aria-label="Partager avec PC" title="Partager avec un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>avec PC</span></button>
+<button id="inspirationMobileDownloadButton" type="button" aria-label="Partager via mobile" title="Partager via mobile"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>via mobile</span></button>
+<button id="inspirationShareButton" type="button" aria-label="Partager via PC" title="Partager via un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>via PC</span></button>
 <div id="inspirationShareStatus" role="status" aria-live="polite"></div>
 <div id="inspirationSocialChooser" role="dialog" aria-modal="true" aria-label="Partager la vidéo" hidden><div class="inspiration-social-panel"><div id="inspirationMobileTransferStep" hidden><strong>Enregistrer votre vidéo</strong><div class="inspiration-social-actions"><button type="button" id="inspirationNativeShare">Enregistrer</button><button type="button" id="inspirationMobileContinue" style="background:transparent;color:#f5f3ed;border-color:#789">Abandonner</button></div></div><div id="inspirationSocialChoices"><strong>C’est prêt !</strong><p>Le texte du verso est copié. Choisissez où publier :</p><div class="inspiration-social-options" role="group" aria-label="Réseaux sociaux à sélectionner"><label><input type="checkbox" value="https://www.facebook.com/post/create"> Facebook</label><label><input type="checkbox" value="https://www.instagram.com/"> Instagram</label><label><input type="checkbox" value="https://www.tiktok.com/upload"> TikTok</label><label><input type="checkbox" value="https://x.com/compose/post"> X</label></div><p id="inspirationSocialSelectionStatus" aria-live="polite">Sélectionnez un ou plusieurs réseaux.</p><div class="inspiration-social-actions"><button type="button" id="inspirationSocialPublish">Publier sur la sélection</button><button type="button" id="inspirationSocialSkip">Ne pas publier</button></div><p class="inspiration-download-help">Astuce : retrouvez votre vidéo dans les <strong>téléchargements</strong> (<strong>Ctrl + J</strong>) pour la joindre à votre publication. Sur Mac, utilisez le raccourci propre à votre navigateur.<br><br>Le contenu du verso de la carte peut être utilisé comme texte : il suffit de faire coller :) (nous l’avons copié pour vous). À bientôt !</p></div></div></div>
 
@@ -1088,17 +1088,7 @@ load();
 import {supabase} from "./js/supabase.js";
 const button=document.getElementById("inspirationShareButton");
 const mobileDownloadButton=document.getElementById("inspirationMobileDownloadButton");
-let requestedActionButton=button;
-let requestedDurationFrames=150;
 let mobileCopyPromise=null;
-mobileDownloadButton?.addEventListener("click",()=>{
- if(busy)return;
- requestedActionButton=mobileDownloadButton;
- requestedDurationFrames=150;
- const referralId=window.__inspirationReferralId;
- mobileCopyPromise=referralId?copyShareText(versoText(referralId)):Promise.resolve(false);
- button?.click();
-});
 let pendingYoutubeDownload=null;
 const statusNode=document.getElementById("inspirationShareStatus");
 const socialChooser=document.getElementById("inspirationSocialChooser");
@@ -1166,7 +1156,7 @@ async function finishShare(blob,user,isMobile=false){
  if(isMobile){
   pendingNativeShare={blob,title,text:shareText};
   if(nativeShareButton)nativeShareButton.hidden=false;
-  status(copied?"Vidéo prête : appuie sur « Enregistrer / partager sur iPhone », puis choisis « Enregistrer la vidéo » ou « Enregistrer dans Fichiers » dans la feuille iOS.":"Vidéo prête. La copie du texte a échoué ; tu pourras le copier depuis la carte.");
+  status(copied?"Vidéo prête : appuie sur « Enregistrer », puis choisis « Enregistrer la vidéo » ou « Enregistrer dans Fichiers » dans la feuille iOS.":"Vidéo prête. La copie du texte a échoué ; tu pourras le copier depuis la carte.");
  }else{
   download(blob,title);
   status(copied
@@ -1175,10 +1165,8 @@ async function finishShare(blob,user,isMobile=false){
  }
  return copied;
 }
-button?.addEventListener("click",async()=>{
- const actionButton=requestedActionButton||button;
- const exportDurationFrames=requestedDurationFrames;
- requestedActionButton=button;requestedDurationFrames=150;
+async function runShare(actionButton){
+ const exportDurationFrames=150;
  if(busy)return;
  const modal=document.getElementById("projectModal");
  const source=document.getElementById("projectModalFront");
@@ -1207,7 +1195,7 @@ button?.addEventListener("click",async()=>{
       picker.click();
      });
      picker.remove();
-     if(!file){if(label)label.innerHTML=isMobileDownload?"Partager<br>avec mobile":"Partager<br>avec PC";return}
+     if(!file){if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";return}
      sourceFile=file;
     }else{
      if(label)label.textContent="Extraction 0 %…";
@@ -1227,7 +1215,7 @@ button?.addEventListener("click",async()=>{
    const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
     await finishShare(blob,user,isMobileDownload);showSocialAfterRestore=true;
     pendingYoutubeDownload=null;
-    if(label)label.innerHTML=isMobileDownload?"Partager<br>avec mobile":"Partager<br>avec PC";
+    if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
    return;
   }
   if(label)label.textContent="Préparation 10 %…";
@@ -1353,7 +1341,7 @@ button?.addEventListener("click",async()=>{
   if(!(blob instanceof Blob)||blob.size<10000)throw new Error("WebMotion n’a pas produit de vidéo exploitable.");
   const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
    await finishShare(blob,user,isMobileDownload);showSocialAfterRestore=true;
-   if(label)label.innerHTML=isMobileDownload?"Partager<br>avec mobile":"Partager<br>avec PC";
+   if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
   for(const d of decoders){try{d.close()}catch{}}
@@ -1369,6 +1357,13 @@ button?.addEventListener("click",async()=>{
   }
   busy=false;actionButton.disabled=false;
  }
+}
+button?.addEventListener("click",()=>runShare(button));
+mobileDownloadButton?.addEventListener("click",()=>{
+ if(busy)return;
+ const referralId=window.__inspirationReferralId;
+ mobileCopyPromise=referralId?copyShareText(versoText(referralId)):Promise.resolve(false);
+ runShare(mobileDownloadButton);
 });
 </script>
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
