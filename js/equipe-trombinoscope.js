@@ -63,18 +63,6 @@ function creerCarteDirection(membre, fonction) {
         info.appendChild(region);
     }
 
-    if (membre.description) {
-        const description = document.createElement("p");
-        description.className = "leadership-member-description";
-        // Dans l'aperçu du cadre Architecte, ne montrer que la conclusion.
-        // La description complète reste disponible dans la fiche profil.
-        const descriptionApercu = fonction === "Architecte du Projet"
-            ? membre.description.replace(/^Pas de culte du chef\.?\s*Ni c[eé]l[ié]brité, ni gloire\.?\s*/i, "").trim()
-            : membre.description;
-        description.textContent = descriptionApercu;
-        info.appendChild(description);
-    }
-
     if (typeof obtenirMedailleDistinctions === "function" && typeof ajouterMedailleCarte === "function") {
         ajouterMedailleCarte(photoZone, obtenirMedailleDistinctions(membre));
     }
@@ -120,10 +108,7 @@ function creerCarteAlpha() {
     role.textContent = "ALPHA";
     const title = document.createElement("h3");
     title.textContent = "Alpha";
-    const note = document.createElement("p");
-    note.className = "leadership-member-description";
-    note.textContent = "Présentation à venir";
-    info.append(role, title, note);
+    info.append(role, title);
     photoZone.appendChild(info);
     card.appendChild(photoZone);
     return card;
