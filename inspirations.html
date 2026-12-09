@@ -1215,7 +1215,7 @@ button?.addEventListener("click",async()=>{
      pendingYoutubeDownload={mediaUrl:videoUrl};
      const a=document.createElement("a");a.href=result.url;a.target="_blank";a.rel="noopener";
      document.body.appendChild(a);a.click();a.remove();
-     status('Clique sur "Choisir le MP4" pour le sélectionner et créer ta vidéo.');
+     status('À la fin de ton téléchargement, clique sur "Choisir le MP4" pour le sélectionner et créer ta vidéo.');
      if(label)label.textContent="Choisir le MP4";
      return;
     }
