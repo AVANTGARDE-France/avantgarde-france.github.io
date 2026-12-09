@@ -865,7 +865,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 /* Pied du verso : partage à gauche, téléchargement au centre, votes à droite. */
 #projectModalCard #inspirationShareButton,
 #projectModalCard #inspirationDownloadTestButton{
-  position:absolute!important;bottom:9px!important;right:auto!important;
+  position:absolute!important;z-index:30!important;bottom:9px!important;right:auto!important;
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
   box-sizing:border-box!important;min-width:0!important;height:30px!important;min-height:30px!important;
   gap:3px!important;padding:2px 4px!important;border:1px solid #d6ad55!important;
@@ -878,7 +878,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 #projectModalCard #inspirationDownloadTestButton{left:35%!important;width:30%!important}
 #projectModalCard .project-vote-panel{
   position:absolute!important;left:auto!important;right:2%!important;bottom:9px!important;
-  top:auto!important;width:30%!important;max-width:30%!important;
+  top:auto!important;z-index:30!important;width:30%!important;max-width:30%!important;
   display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
   justify-content:flex-end!important;align-items:center!important;gap:2px!important;
   margin:0!important;padding:0!important;z-index:22!important;
@@ -898,12 +898,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 #projectModalCard #inspirationShareButton:hover,
 #projectModalCard #inspirationDownloadTestButton:hover{filter:brightness(1.08);transform:translateY(-2px)}
 #projectModalCard #inspirationDownloadTestButton[hidden]{display:none!important}
-/* Test GIF mobile : commande dédiée en haut à droite du verso, masquée sur ordinateur. */
-#projectModalCard #inspirationMobileGifTestButton{position:absolute!important;top:10px!important;right:10px!important;left:auto!important;bottom:auto!important;z-index:25!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:28px!important;padding:5px 10px!important;border:1px solid #f0d58a!important;border-radius:999px!important;background:#07152d!important;color:#f0d58a!important;font:700 10px Arial,sans-serif!important;letter-spacing:.35px!important;cursor:pointer!important;box-shadow:0 3px 12px #0006!important}
-#projectModalCard #inspirationMobileGifTestButton[hidden]{display:none!important}
-#projectModalCard #inspirationMobileGifTestButton:disabled{opacity:.65!important;cursor:wait!important}
-#projectModalCard #inspirationMobileGifTestButton:hover{filter:brightness(1.08)!important}
-@media(min-width:621px){#projectModalCard #inspirationMobileGifTestButton{display:none!important}}
+#projectModalCard #inspirationShareStatus{z-index:31!important}
 
 </style>
 <script type="importmap">
@@ -951,8 +946,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <div class="project-modal-face project-modal-front" id="projectModalFront"></div>
 <div class="project-modal-face project-modal-back">
 <div id="projectVotePanel" class="project-vote-panel"></div>
-<button id="inspirationMobileGifTestButton" type="button" aria-label="Test mobile GIF" title="Créer une vidéo de 10 secondes à partir du GIF et du véritable recto HTML"><span class="inspiration-mobile-gif-test-label">TEST MOBILE</span></button>
-<button id="inspirationDownloadTestButton" type="button" aria-label="Télécharger sur mobile" title="Télécharger la vidéo sur mobile"><span>Télécharger<br>sur mobile</span></button>
+<button id="inspirationDownloadTestButton" type="button" aria-label="Télécharger sur mobile" title="Télécharger la vidéo sur mobile"><span class="inspiration-download-label">Télécharger<br>sur mobile</span></button>
 <button id="inspirationShareButton" type="button" aria-label="Partager avec PC" title="Partager avec un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>avec PC</span></button>
 <div id="inspirationShareStatus" role="status" aria-live="polite"></div>
 <div id="inspirationSocialChooser" role="dialog" aria-modal="true" aria-label="Choisir un réseau social" hidden><div class="inspiration-social-panel"><strong>C’est prêt !</strong><p>Le texte du verso est copié. Choisissez où publier :</p><div class="inspiration-social-options" role="group" aria-label="Réseaux sociaux à sélectionner"><label><input type="checkbox" value="https://www.facebook.com/post/create"> Facebook</label><label><input type="checkbox" value="https://www.instagram.com/"> Instagram</label><label><input type="checkbox" value="https://www.tiktok.com/upload"> TikTok</label><label><input type="checkbox" value="https://x.com/compose/post"> X</label></div><p id="inspirationSocialSelectionStatus" aria-live="polite">Sélectionnez un ou plusieurs réseaux.</p><div class="inspiration-social-actions"><button type="button" id="inspirationSocialPublish">Publier sur la sélection</button><button type="button" id="inspirationSocialSkip">Ne pas publier</button></div><p class="inspiration-download-help">Astuce : retrouvez votre vidéo dans les <strong>téléchargements</strong> (<strong>Ctrl + J</strong>) pour la joindre à votre publication. Sur Mac, utilisez le raccourci propre à votre navigateur.<br><br>Le contenu du verso de la carte peut être utilisé comme texte : il suffit de faire coller :) (nous l’avons copié pour vous). À bientôt !</p></div></div>
@@ -1093,12 +1087,12 @@ load();
 <script type="module">
 import {supabase} from "./js/supabase.js";
 const button=document.getElementById("inspirationShareButton");
-const mobileGifTestButton=document.getElementById("inspirationMobileGifTestButton");
+const mobileDownloadButton=document.getElementById("inspirationDownloadTestButton");
 let requestedActionButton=button;
 let requestedDurationFrames=150;
-mobileGifTestButton?.addEventListener("click",()=>{
+mobileDownloadButton?.addEventListener("click",()=>{
  if(busy)return;
- requestedActionButton=mobileGifTestButton;
+ requestedActionButton=mobileDownloadButton;
  requestedDurationFrames=300;
  button?.click();
 });
@@ -1160,7 +1154,7 @@ button?.addEventListener("click",async()=>{
  if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
  if(!user){status("Vous devez être connecté pour partager.");return}
- busy=true;actionButton.disabled=true;const label=actionButton.querySelector(".inspiration-share-label")||actionButton.querySelector(".inspiration-mobile-gif-test-label");
+ busy=true;actionButton.disabled=true;const isMobileDownload=actionButton===mobileDownloadButton;const label=actionButton.querySelector(".inspiration-share-label")||actionButton.querySelector(".inspiration-download-label");
  let composition=null,parent=null,next=null,sourceStyle=null,sourceClass=null,showSocialAfterRestore=false;
  const decoders=[],bitmaps=[],replacements=[],animatedLayers=[];
  try{
@@ -1181,7 +1175,7 @@ button?.addEventListener("click",async()=>{
       picker.click();
      });
      picker.remove();
-     if(!file){if(label)label.textContent=(actionButton===mobileGifTestButton?"TEST MOBILE":"Partager avec PC");return}
+     if(!file){if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";return}
      sourceFile=file;
     }else{
      if(label)label.textContent="Extraction 0 %…";
@@ -1198,11 +1192,11 @@ button?.addEventListener("click",async()=>{
     source,mediaUrl:videoUrl,sourceFile,
     onProgress:message=>{if(label){const pct=message.startsWith("Encodage MP4 : démarrage")?"Création 0 %…":message.startsWith("Création du MP4 ")?message.replace("Création du MP4 ","Création "):message.startsWith("Analyse")?"Vidéo 15 %…":message.startsWith("Vérification")?"Vidéo 25 %…":message.startsWith("Chargement")?"Vidéo 35 %…":message.startsWith("Préparation")?"Vidéo 45 %…":message.startsWith("Images animées")?"Vidéo 60 %…":message;label.textContent=pct}}
    });
-   download(blob,document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration");
-   await finishShare(blob,user);
-   pendingYoutubeDownload=null;
-   showSocialAfterRestore=true;
-   if(label)label.textContent=(actionButton===mobileGifTestButton?"TEST MOBILE":"Partager avec PC");
+   const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
+    if(isMobileDownload){download(blob,title);status("Votre vidéo est prête dans les téléchargements.");}
+    else{await finishShare(blob,user);showSocialAfterRestore=true;}
+    pendingYoutubeDownload=null;
+    if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";
    return;
   }
   if(label)label.textContent="Préparation 10 %…";
@@ -1319,10 +1313,10 @@ button?.addEventListener("click",async()=>{
   if(label)label.textContent="Création 0 %…";
   const blob=await composition.export({onProgress:({frame,total})=>{if(label)label.textContent="Création "+Math.round(frame/total*100)+" %…"}});
   if(!(blob instanceof Blob)||blob.size<10000)throw new Error("WebMotion n’a pas produit de vidéo exploitable.");
-  await finishShare(blob,user);
-  showSocialAfterRestore=true;
-  showSocialAfterRestore=true;
-  if(label)label.textContent=(actionButton===mobileGifTestButton?"TEST MOBILE":"Partager avec PC");
+  const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
+   if(isMobileDownload){download(blob,title);status("Votre vidéo de 10 secondes est prête dans les téléchargements.");}
+   else{await finishShare(blob,user);showSocialAfterRestore=true;}
+   if(label)label.innerHTML=isMobileDownload?"Télécharger<br>sur mobile":"Partager<br>avec PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
   for(const d of decoders){try{d.close()}catch{}}
@@ -1341,6 +1335,6 @@ button?.addEventListener("click",async()=>{
 });
 </script>
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
-<script type="module" src="js/inspirations-download-test.js?v=20261209-mobile-label04"></script>
+<!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
 </body>
 </html>
