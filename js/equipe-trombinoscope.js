@@ -102,11 +102,38 @@ function creerMonogrammeDirection(nom) {
     return monogramme;
 }
 
+function creerCarteAlpha() {
+    const card = document.createElement("article");
+    card.className = "leadership-card leadership-card-profile leadership-card-alpha";
+    const photoZone = document.createElement("div");
+    photoZone.className = "leadership-photo-wrap";
+    const monogramme = document.createElement("div");
+    monogramme.className = "leadership-monogram";
+    monogramme.setAttribute("aria-hidden", "true");
+    monogramme.textContent = "α";
+    photoZone.appendChild(monogramme);
+
+    const info = document.createElement("div");
+    info.className = "leadership-info";
+    const role = document.createElement("div");
+    role.className = "leadership-role";
+    role.textContent = "ALPHA";
+    const title = document.createElement("h3");
+    title.textContent = "Alpha";
+    const note = document.createElement("p");
+    note.className = "leadership-member-description";
+    note.textContent = "Présentation à venir";
+    info.append(role, title, note);
+    photoZone.appendChild(info);
+    card.appendChild(photoZone);
+    return card;
+}
+
 function afficherDirection(membres) {
     const grid = document.querySelector(".leadership-grid");
     if (!grid) return;
 
-    grid.innerHTML = "";
+    grid.replaceChildren();
 
     FONCTIONS_DIRECTION.forEach(fonction => {
         const cible = normaliserFonctionDirection(fonction);
@@ -118,16 +145,30 @@ function afficherDirection(membres) {
             grid.appendChild(creerCarteDirection(membre, fonction));
         } else {
             const placeholder = document.createElement("article");
-            placeholder.className = "leadership-card leadership-card-missing";
+            placeholder.className = "leadership-card leadership-card-profile leadership-card-missing";
+            const photoZone = document.createElement("div");
+            photoZone.className = "leadership-photo-wrap";
+            const monogramme = document.createElement("div");
+            monogramme.className = "leadership-monogram";
+            monogramme.setAttribute("aria-hidden", "true");
+            monogramme.textContent = fonction.charAt(0);
+            photoZone.appendChild(monogramme);
+            const info = document.createElement("div");
+            info.className = "leadership-info";
             const role = document.createElement("div");
             role.className = "leadership-role";
             role.textContent = fonction;
             const title = document.createElement("h3");
             title.textContent = "Poste à pourvoir";
-            placeholder.append(role, title);
+            info.append(role, title);
+            photoZone.appendChild(info);
+            placeholder.appendChild(photoZone);
             grid.appendChild(placeholder);
         }
     });
+
+    // Cadre Alpha : toujours présent, avec exactement le même gabarit visuel.
+    grid.appendChild(creerCarteAlpha());
 }
 
 
