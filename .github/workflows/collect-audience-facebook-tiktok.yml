@@ -1,0 +1,81 @@
+name: Collecte audience — Facebook et TikTok
+
+on:
+  workflow_dispatch:
+    inputs:
+      facebook_url:
+        description: URL de la Page Facebook publique
+        required: true
+        default: https://www.facebook.com/avant.garde.officiel
+      tiktok_url:
+        description: URL du profil TikTok public
+        required: true
+        default: https://www.tiktok.com/@avantgardeofficiel
+
+permissions:
+  contents: read
+
+jobs:
+  facebook:
+    name: Facebook — 2Scraper
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Récupérer le collecteur
+        run: git clone --depth 1 https://github.com/2scraper/facebook-pages-scraper.git /tmp/fb
+      - name: Installer les dépendances
+        run: |
+          python -m venv /tmp/fb-venv
+          /tmp/fb-venv/bin/pip install -q -r /tmp/fb/requirements-playwright.txt
+          /tmp/fb-venv/bin/playwright install --with-deps chromium
+      - name: Extraire les abonnés
+        env:
+          TARGET_URL: ${{ inputs.facebook_url }}
+        run: |
+          /tmp/fb-venv/bin/python /tmp/fb/playwright_scraper.py --url "$TARGET_URL" --out "$GITHUB_WORKSPACE/facebook.json"
+          python - <<'PY'
+          import json
+          p=json.load(open("facebook.json"))
+          rows=p if isinstance(p,list) else [p]
+          profiles=[r for r in rows if r.get("category") in (None,"page","profile")]
+          print(json.dumps([{"username":r.get("username"),"followers":r.get("followers"),"followers_text":r.get("followers_text"),"status":r.get("status")} for r in profiles],ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: facebook-audience
+          path: facebook.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  tiktok:
+    name: TikTok — 2Scraper
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Récupérer le collecteur
+        run: git clone --depth 1 https://github.com/2scraper/tiktok-profile-scraper.git /tmp/tt
+      - name: Installer les dépendances
+        run: |
+          python -m venv /tmp/tt-venv
+          /tmp/tt-venv/bin/pip install -q -r /tmp/tt/requirements.txt
+          /tmp/tt-venv/bin/pip install -q playwright
+          /tmp/tt-venv/bin/playwright install --with-deps chromium
+      - name: Extraire les abonnés
+        env:
+          TARGET_URL: ${{ inputs.tiktok_url }}
+        run: |
+          /tmp/tt-venv/bin/python /tmp/tt/playwright_scraper.py --url "$TARGET_URL" --out "$GITHUB_WORKSPACE/tiktok.json"
+          python - <<'PY'
+          import json
+          p=json.load(open("tiktok.json.json"))
+          rows=p if isinstance(p,list) else [p]
+          print(json.dumps([{"username":r.get("username"),"follower_count":r.get("follower_count"),"status":r.get("status")} for r in rows],ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tiktok-audience
+          path: tiktok.json.json
+          if-no-files-found: warn
+          retention-days: 7
