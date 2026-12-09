@@ -420,5 +420,5 @@
     }
     setTimeout(()=>{button.textContent=label;button.disabled=false},1200);
   });
-  button.textContent="Extraire + assembler MP4";
+  button.textContent="Télécharger\nsur mobile";
 })();
