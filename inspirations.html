@@ -1361,11 +1361,14 @@ async function runShare(actionButton){
 button?.addEventListener("click",()=>runShare(button));
 mobileDownloadButton?.addEventListener("click",()=>{
  if(busy)return;
+ const videoUrl=document.querySelector("#projectModalFront .project-card-image-wrap[data-inspiration-media-url]")?.dataset.inspirationMediaUrl||"";
+ if(/(?:youtube\\.com|youtu\\.be)/i.test(videoUrl))return; // Le module mobile dédié prend en charge YouTube.
  const referralId=window.__inspirationReferralId;
  mobileCopyPromise=referralId?copyShareText(versoText(referralId)):Promise.resolve(false);
  runShare(mobileDownloadButton);
 });
 </script>
+<script type="module" src="js/inspirations-download-test.js?v=20261209-mobileyoutube01"></script>
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
 <!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
 </body>
