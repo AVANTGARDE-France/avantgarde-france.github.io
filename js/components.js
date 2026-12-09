@@ -467,6 +467,15 @@ function injecterHeader() {
                     ⚙
                 </a>
 
+                <span
+                    id="githubActivityIndicator"
+                    class="github-activity-indicator"
+                    data-state="unknown"
+                    role="status"
+                    aria-label="État GitHub inconnu"
+                    title="État GitHub en cours de vérification"
+                ></span>
+
 
             </div>
 
@@ -513,6 +522,55 @@ async function actualiserIndicateurConnexion(session) {
 
     indicateur.textContent = `Connecté en tant que : ${identite}`;
     indicateur.classList.add("is-connected");
+}
+
+function initialiserIndicateurActiviteGitHub() {
+    const indicateur = document.getElementById("githubActivityIndicator");
+    if (!indicateur || indicateur.dataset.initialized === "true") return;
+    indicateur.dataset.initialized = "true";
+
+    const endpoint = "https://api.github.com/repos/AVANTGARDE-France/avantgarde-france.github.io/actions/runs?per_page=100";
+
+    const afficherEtat = (etat, libelle) => {
+        indicateur.dataset.state = etat;
+        indicateur.setAttribute("aria-label", libelle);
+        indicateur.title = libelle;
+    };
+
+    const actualiser = async () => {
+        try {
+            const response = await fetch(endpoint, {
+                headers: { "Accept": "application/vnd.github+json" },
+                cache: "no-store"
+            });
+            if (!response.ok) throw new Error("GitHub API HTTP " + response.status);
+
+            const data = await response.json();
+            if (!Array.isArray(data.workflow_runs)) {
+                throw new Error("Réponse GitHub invalide");
+            }
+
+            const activite = data.workflow_runs.some(run =>
+                ["queued", "in_progress", "waiting", "pending", "requested"].includes(run.status)
+            );
+
+            afficherEtat(
+                activite ? "busy" : "idle",
+                activite
+                    ? "GitHub : une action est en attente ou en cours"
+                    : "GitHub : aucune action en cours"
+            );
+        } catch (error) {
+            console.warn("État des GitHub Actions indisponible :", error);
+            afficherEtat("unknown", "État GitHub indisponible");
+        }
+    };
+
+    actualiser();
+    window.setInterval(actualiser, 60000);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") actualiser();
+    });
 }
 
 function initialiserIndicateurConnexion() {
@@ -1575,6 +1633,8 @@ async function initialiserComposants() {
      */
 
     injecterHeader();
+
+    initialiserIndicateurActiviteGitHub();
 
     initialiserIndicateurConnexion();
 
