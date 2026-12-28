@@ -962,6 +962,16 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
     -webkit-text-stroke:.9px #07152d!important;
   }
 }
+
+/* Réduction légère de la taille des slogans, sans modifier leur contour ni leur espacement. */
+:is(#projectGrid,#projectModalFront) .project-card-tagline{
+  font-size:clamp(16px,1.3vw,20px)!important;
+}
+@media(max-width:620px){
+  :is(#projectGrid,#projectModalFront) .project-card-tagline{
+    font-size:11px!important;
+  }
+}
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
