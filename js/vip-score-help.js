@@ -56,19 +56,11 @@
       aide = document.createElement("div");
       aide.className = "vip-score-hover-help";
       aide.innerHTML = contenu;
-      aide.addEventListener("pointerenter", () => { aide.dataset.inside = "1"; });
-      aide.addEventListener("pointerleave", masquer);
       points.appendChild(aide);
     };
-    const masquer = () => {
-      if (aide && aide.dataset.inside !== "1") { aide.remove(); aide = null; }
-    };
     points.addEventListener("pointerenter", afficher);
-    points.addEventListener("pointerleave", () => setTimeout(() => {
-      if (!aide || aide.dataset.inside !== "1") { aide?.remove(); aide = null; }
-    }, 120));
+    points.addEventListener("pointerleave", () => { aide?.remove(); aide = null; });
     points.addEventListener("focus", afficher);
     points.addEventListener("blur", () => { aide?.remove(); aide = null; });
-    points.addEventListener("click", () => { if (aide) { aide.remove(); aide = null; } else afficher(); });
   }
 })();
