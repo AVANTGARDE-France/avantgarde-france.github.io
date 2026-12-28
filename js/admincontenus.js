@@ -5559,6 +5559,9 @@ function verifierStructureDOM() {
 async function initialiser() {
 
     verifierStructureDOM();
+    const requestedParams = new URLSearchParams(window.location.search);
+    const requestedMode = requestedParams.get("contentMode");
+    if (requestedMode === "inspiration" || requestedMode === "project") contentMode = requestedMode;
     initialiserBasculeContenu();
 
 
@@ -5655,6 +5658,8 @@ async function initialiser() {
     try {
 
         await chargerDonnees();
+        const requestedContentId = new URLSearchParams(window.location.search).get("contentId");
+        if (requestedContentId && contentMode === "inspiration") ouvrirContenu(requestedContentId);
 
     }
     catch (error) {
