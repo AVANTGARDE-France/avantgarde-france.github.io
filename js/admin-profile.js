@@ -786,15 +786,13 @@ function mettreAJourMedailleVIP(audience){
 }
 
 /*
- * SCORE VIP — FORMULE PROVISOIRE.
- * Points = audience maximale × parrainages × dons cumulés × pouces verts depuis l'origine.
- * Chaque facteur nul ou absent vaut 1, y compris les pouces verts.
+ * SCORE VIP — FORMULE.
+ * Points = arrondi(audience maximale / 100
+ *          + parrainages × dons cumulés × pouces verts depuis l'origine).
+ * Chaque facteur nul ou absent vaut 1, y compris l'audience et les pouces verts.
  *
- * NOTE DE FINALISATION :
- * Les dons ne sont pas encore connectés. Le facteur dons vaut donc 1.
- * Lors de la future connexion, utiliser le montant TOTAL historique des dons
- * (sans limite de période), depuis une table Supabase dédiée aux dons.
- * Ne pas ajouter ce montant à profiles.
+ * Les dons ne sont pas encore connectés : leur facteur vaut donc 1.
+ * Lors de leur future connexion, utiliser le montant TOTAL historique des dons.
  */
 function mettreAJourNombrePointsVIP(audienceMax, nombreParrainages, donsCumules, poucesVerts = 1){
 
@@ -810,7 +808,7 @@ function mettreAJourNombrePointsVIP(audienceMax, nombreParrainages, donsCumules,
   const evaluationsFavorables = facteur(poucesVerts);
 
   // Même calcul que le déclencheur Supabase ; chaque facteur nul vaut 1.
-  const points = Math.min(2147483647, Math.round(audiencePonderee * parrainages * dons * evaluationsFavorables));
+  const points = Math.min(2147483647, Math.round(audiencePonderee + parrainages * dons * evaluationsFavorables));
   const element = document.getElementById("vipPoints");
 
   if(element){
