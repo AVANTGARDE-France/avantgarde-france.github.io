@@ -1319,9 +1319,22 @@ async function ouvrirFicheCreateur(userId){
    if(!sharedModal)throw new Error("Fenêtre de profil introuvable dans la page équipe.");
    document.body.appendChild(document.importNode(sharedModal,true));
   }
-  if(typeof window.avantgardeOpenMemberProfile!=="function")await import("./js/equipe.js?v=creator-profile-20261228-1");
-  if(typeof window.avantgardeOpenMemberProfile==="function")window.avantgardeOpenMemberProfile(profile);
- }catch(error){console.error("Ouverture de la fiche du créateur impossible :",error)}
+  // equipe.js est chargé comme script classique sur equipe.html :
+  // conserver ce mode de chargement pour exposer correctement son point d'entrée.
+  if(typeof window.avantgardeOpenMemberProfile!=="function"){
+   await new Promise((resolve,reject)=>{
+    const existing=[...document.scripts].find(script=>/\\/js\\/equipe\\.js(?:\\?|$)/.test(script.src));
+    if(existing){existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",()=>reject(new Error("Chargement de la fiche membre impossible.")),{once:true});if(window.avantgardeOpenMemberProfile)resolve();return}
+    const script=document.createElement("script");
+    script.src="./js/equipe.js?v=creator-profile-20261228-2";
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error("Chargement de la fiche membre impossible."));
+    document.body.appendChild(script);
+   });
+  }
+  if(typeof window.avantgardeOpenMemberProfile!=="function")throw new Error("Le module de fiche membre n'a pas exposé son ouverture.");
+  window.avantgardeOpenMemberProfile(profile);
+ }catch(error){console.error("Ouverture de la fiche du créateur impossible :",error);window.alert("La fiche de ce membre n’a pas pu s’ouvrir. Réessayez dans quelques instants.");}
 }
 function openInspirationCard(cardElement){
  const item=items.find(x=>String(x.id)===String(cardElement.dataset.id));
