@@ -43,8 +43,8 @@ jobs:
 
       - name: Collecter les audiences et mettre à jour Supabase
         env:
-          SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           AUDIENCE_BATCH_SIZE: "100"
           FB_SCRIPT: /tmp/facebook-pages-scraper/playwright_scraper.py
           TT_SCRIPT: /tmp/tiktok-profile-scraper/playwright_scraper.py
