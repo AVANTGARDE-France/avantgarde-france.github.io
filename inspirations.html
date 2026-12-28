@@ -1397,8 +1397,8 @@ async function runShare(actionButton){
    const extension=(new URL(url,location.href).pathname.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"";
    let response;
    try{response=await fetch(url,{mode:"cors",credentials:"omit"})}
-   catch(error){if(["gif","apng","webp"].includes(extension))animationIssues.push("Image animée inaccessible (CORS) : "+new URL(url,location.href).hostname);continue}
-   if(!response.ok){if(["gif","apng","webp"].includes(extension))animationIssues.push("Image animée inaccessible : "+new URL(url,location.href).hostname);continue}
+   catch(error){/* Image distante sans CORS : on conserve l’élément img d’origine comme solution de repli. */continue}
+   if(!response.ok){/* Ressource distante indisponible pour le décodage : conserver l’image DOM. */continue}
    const headerType=(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
    const type=headerType.startsWith("image/")?headerType:({gif:"image/gif",apng:"image/apng",webp:"image/webp",png:"image/png"}[extension]||"");
    if(!type.startsWith("image/"))continue;
@@ -1407,7 +1407,7 @@ async function runShare(actionButton){
     const frames=[],durations=[];let total=0;
     if(typeof ImageDecoder!=="undefined"){
      if(typeof ImageDecoder.isTypeSupported==="function"&&!await ImageDecoder.isTypeSupported(type)){
-      if(["image/gif","image/apng","image/webp"].includes(type))animationIssues.push("Format animé non pris en charge : "+type);
+      /* Format non pris en charge : conserver l’image DOM sans animation exportée. */
       continue;
      }
      decoder=new ImageDecoder({data:await response.arrayBuffer(),type});decoders.push(decoder);await decoder.tracks.ready;
@@ -1467,7 +1467,7 @@ async function runShare(actionButton){
       }else if(frame.disposalType===3&&prior)gifCtx.putImageData(prior,0,0);
      }
     }else{
-     if(["image/gif","image/apng","image/webp"].includes(type))animationIssues.push("Ce navigateur ne sait pas décoder ce format animé : "+type);
+     /* Le navigateur ne décode pas ce format : conserver l’image DOM. */
      continue;
     }
     const canvas=document.createElement("canvas");
@@ -1489,10 +1489,10 @@ async function runShare(actionButton){
    }catch(error){
     if(decoder){try{decoder.close()}catch{}}
     const decoderIndex=decoders.indexOf(decoder);if(decoderIndex>=0)decoders.splice(decoderIndex,1);
-    animationIssues.push("Décodage de l’image animée impossible : "+(error?.message||type));
+    /* Échec de décodage (dont CORS) : ne pas bloquer le partage, garder l’image d’origine. */
    }
   }
-  if(animationIssues.length)throw new Error("Une image animée du recto ne peut pas être animée dans cette vidéo. Vérifie que son hébergement autorise le chargement depuis le site (CORS). "+animationIssues[0]);
+  /* Les animations distantes non accessibles restent affichées via leur img d’origine. */
   const renderFrame=composition.renderFrameAt.bind(composition);
   composition.renderFrameAt=frame=>{for(const draw of animatedLayers)draw(frame);renderFrame(frame)};
   if(label)label.textContent="Création 0 %…";
