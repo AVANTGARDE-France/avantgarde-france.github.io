@@ -201,17 +201,27 @@ function initEditor() {
 
 async function handleCreateClick() {
     setNotice(false);
+
+    let user = null;
     try {
-        const user = await currentAuthenticatedUser();
-        if (!user) {
-            setNotice(true);
-            return;
-        }
+        user = await currentAuthenticatedUser();
+    } catch (error) {
+        console.error("Vérification de la connexion impossible :", error);
+        window.alert("Impossible de vérifier votre connexion. Réessayez dans quelques instants.");
+        return;
+    }
+
+    if (!user) {
+        setNotice(true);
+        return;
+    }
+
+    try {
         await loadParents();
         openModal();
     } catch (error) {
-        setNotice(true);
         console.error("Ouverture du formulaire d'inspiration impossible :", error);
+        window.alert(error?.message || "Impossible de charger le formulaire. Réessayez.");
     }
 }
 
