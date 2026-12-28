@@ -1083,6 +1083,22 @@ body.inspiration-create-open{overflow:hidden}
 @media(max-width:620px){.inspiration-create-modal{padding:8px}.inspiration-create-panel{padding:25px 16px 18px;max-height:95vh}.inspiration-create-panel h2{font-size:22px}.inspiration-create-grid{grid-template-columns:1fr;gap:12px}.inspiration-create-editor,.inspiration-create-source{min-height:210px}.inspiration-create-actions{flex-direction:column}.inspiration-create-actions button{width:100%}.inspiration-create-button{font-size:10px;padding:11px 16px}}
 </style>
 
+
+<style>
+.inspiration-member-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:17px}
+.inspiration-member-actions .inspiration-create-button{margin:0}
+.inspiration-my-cards-button{display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;border:1px solid #d6ad55;border-radius:999px;background:#07152d;color:#f0d58a;font:700 11px Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;transition:background .18s,color .18s}
+.inspiration-my-cards-button:hover,.inspiration-my-cards-button.active{background:#d6ad55;color:#07152d}
+.inspiration-my-cards-button[hidden]{display:none!important}
+.inspiration-my-cards-section{grid-column:1/-1;margin:12px 0 0;padding:0 0 10px;border-bottom:1px solid #d6ad5555;color:#f0d58a;font:700 13px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.project-modal-creator{position:absolute;z-index:5;top:15px;left:18px;max-width:65%;color:#f5f3ed;font:11px/1.35 Arial,sans-serif;text-shadow:0 1px 5px #000}
+.project-modal-creator[hidden]{display:none!important}
+.project-modal-creator a{color:#f0d58a;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.project-modal-creator a:hover{color:#fff}
+.project-modal-creator .creator-label{color:#c4cbd5}
+@media(max-width:620px){.inspiration-member-actions{gap:7px}.inspiration-member-actions .inspiration-create-button,.inspiration-my-cards-button{font-size:9px;padding:10px 13px}.project-modal-creator{top:10px;left:12px;font-size:10px}}
+</style>
+
 </head>
 <body>
 <div id="site-header"></div>
@@ -1090,14 +1106,17 @@ body.inspiration-create-open{overflow:hidden}
 <section class="project-heading">
 <h1>Nos inspirations</h1>
 <p>Les idées, les références et les courants qui nourrissent notre réflexion.</p>
+<div class="inspiration-member-actions">
 <button id="inspirationCreateButton" class="inspiration-create-button" type="button">✦ Crée ta propre carte</button>
+<button id="inspirationMyCardsButton" class="inspiration-my-cards-button" type="button" hidden>Mes Cartes</button>
+</div>
 <div id="inspirationCreateNotice" class="inspiration-create-notice" hidden>
   Cette fonctionnalité est réservée aux membres connectés.
   <a href="admin.html">Se connecter ou créer un compte</a>
 </div>
 <div id="inspirationCreateSuccess" class="inspiration-create-success" hidden>Votre proposition a bien été enregistrée en brouillon. Elle sera examinée avant publication.</div>
 </section>
-<section class="project-toolbar" aria-label="Recherche, filtres et tri">
+<section id="inspirationProjectToolbar" class="project-toolbar" aria-label="Recherche, filtres et tri">
 <label class="project-search-wrap" aria-label="Rechercher une inspiration">
 <span class="project-search-icon" aria-hidden="true">⌕</span>
 <input id="projectSearch" class="project-search" type="search" placeholder="Rechercher..." autocomplete="off" spellcheck="false">
@@ -1130,7 +1149,8 @@ body.inspiration-create-open{overflow:hidden}
 <div class="project-modal-card-inner">
 <div class="project-modal-face project-modal-front" id="projectModalFront"></div>
 <div class="project-modal-face project-modal-back">
-<button id="projectModalEdit" class="project-modal-edit" type="button" aria-label="Modifier cette carte" title="Modifier cette carte"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button id="projectModalBackClose" class="project-modal-back-close" type="button" aria-label="Fermer la carte" title="Fermer">×</button>
+<div id="projectModalCreator" class="project-modal-creator"></div>
+<button id="projectModalEdit" class="project-modal-edit" type="button" aria-label="Modifier cette carte" title="Modifier cette carte" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button id="projectModalBackClose" class="project-modal-back-close" type="button" aria-label="Fermer la carte" title="Fermer">×</button>
 <div id="projectVotePanel" class="project-vote-panel"></div>
 <button id="inspirationMobileDownloadButton" type="button" aria-label="Partager via mobile" title="Partager via mobile"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>via mobile</span></button>
 <button id="inspirationShareButton" type="button" aria-label="Partager via PC" title="Partager via un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>via PC</span></button>
