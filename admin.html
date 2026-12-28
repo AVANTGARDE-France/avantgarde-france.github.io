@@ -34,7 +34,7 @@
 
 .content-mode-toggle {
     display:inline-flex; align-items:center; justify-content:space-between;
-    gap:14px; min-width:235px; margin:0; padding:10px 13px;
+    gap:14px; min-width:0; width:100%; margin:0; padding:10px 13px;
     border:1px solid rgba(214,173,85,.48); border-radius:6px;
     background:rgba(214,173,85,.08); color:var(--gold-light,#f0d58a);
     font:700 10px Arial,sans-serif; letter-spacing:.07em;
@@ -658,7 +658,7 @@
     href="admin.html?tab=contentProjectTab"
     data-tab="contentProjectTab"
 >
-    Projet
+    Cartes
 </a>
 
 
@@ -1767,11 +1767,7 @@
 <div class="panel">
 
 
-    <div class="project-admin-heading" style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:20px;">
-        <div>
-            <h2 class="panel-title">Contenu du projet</h2>
-            <p class="panel-intro" style="margin-bottom:0;">Gérez les menus, sous-menus et contenus du projet.</p>
-        </div>
+    <div class="project-admin-heading" style="display:flex;width:100%;margin-bottom:20px;">
         <button
             type="button"
             id="contentModeToggle"
