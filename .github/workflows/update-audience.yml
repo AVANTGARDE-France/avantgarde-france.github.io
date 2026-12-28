@@ -27,13 +27,15 @@ jobs:
       - name: Installer le collecteur Facebook (2Scraper)
         run: |
           git clone --depth 1 https://github.com/2scraper/facebook-pages-scraper.git /tmp/facebook-pages-scraper
-          python -m pip install -q -r /tmp/facebook-pages-scraper/requirements-playwright.txt
-          python -m playwright install --with-deps chromium
+          python -m venv /tmp/fb-venv
+          /tmp/fb-venv/bin/pip install -q -r /tmp/facebook-pages-scraper/requirements-playwright.txt
+          /tmp/fb-venv/bin/playwright install --with-deps chromium
 
       - name: Installer le collecteur TikTok (2Scraper)
         run: |
           git clone --depth 1 https://github.com/2scraper/tiktok-profile-scraper.git /tmp/tiktok-profile-scraper
-          python -m pip install -q -r /tmp/tiktok-profile-scraper/requirements.txt
+          python -m venv /tmp/tt-venv
+          /tmp/tt-venv/bin/pip install -q -r /tmp/tiktok-profile-scraper/requirements.txt
 
       - name: Installer Socialfetch (X et YouTube)
         run: |
@@ -48,5 +50,10 @@ jobs:
           AUDIENCE_BATCH_SIZE: "100"
           FB_SCRIPT: /tmp/facebook-pages-scraper/playwright_scraper.py
           TT_SCRIPT: /tmp/tiktok-profile-scraper/playwright_scraper.py
+          FB_PYTHON: /tmp/fb-venv/bin/python
+          TT_PYTHON: /tmp/tt-venv/bin/python
           SOCIALFETCH: /tmp/socialfetch/socialfetch
-        run: python scripts/collect-audience.py
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python -m py_compile scripts/collect-audience.py
+          python scripts/collect-audience.py
