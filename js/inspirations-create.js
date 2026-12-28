@@ -308,6 +308,7 @@ async function submitProposal(event) {
 createButton?.addEventListener("click", handleCreateClick);
 form?.addEventListener("submit", submitProposal);
 cancelButton?.addEventListener("click", closeModal);
+document.getElementById("inspirationCreateCancelTop")?.addEventListener("click", closeModal);
 modal?.addEventListener("click", event => {
     if (event.target === modal) closeModal();
 });
