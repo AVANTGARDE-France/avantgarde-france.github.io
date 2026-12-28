@@ -1319,6 +1319,22 @@ async function ouvrirFicheCreateur(userId){
    if(!sharedModal)throw new Error("Fenêtre de profil introuvable dans la page équipe.");
    document.body.appendChild(document.importNode(sharedModal,true));
   }
+  // La fiche membre dépend de sa feuille de style : sans elle, la modale
+  // est injectée dans le DOM mais reste invisible sur la page Inspirations.
+  let profileStylesheet=document.querySelector('link[data-inspiration-profile-styles="true"]');
+  if(!profileStylesheet){
+   profileStylesheet=document.createElement("link");
+   profileStylesheet.rel="stylesheet";
+   profileStylesheet.href="./css/equipe.css?v=creator-profile-20261228-3";
+   profileStylesheet.dataset.inspirationProfileStyles="true";
+   document.head.appendChild(profileStylesheet);
+  }
+  if(!profileStylesheet.sheet){
+   await new Promise((resolve,reject)=>{
+    profileStylesheet.addEventListener("load",resolve,{once:true});
+    profileStylesheet.addEventListener("error",()=>reject(new Error("Chargement du style de la fiche membre impossible.")),{once:true});
+   });
+  }
   // equipe.js est chargé comme script classique sur equipe.html :
   // conserver ce mode de chargement pour exposer correctement son point d'entrée.
   if(typeof window.avantgardeOpenMemberProfile!=="function"){
