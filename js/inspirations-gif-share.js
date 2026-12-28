@@ -13,23 +13,18 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   if(!video.videoWidth||!video.videoHeight)await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("Flux de capture illisible."));});
   const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
   if(!card)throw new Error("Impossible de trouver le recto de la carte.");
-  const initialRect=card.getBoundingClientRect();
+  // Une seule géométrie de référence : ne jamais suivre le hover image par image.
+  const rect=card.getBoundingClientRect();
   const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
-  const initialW=Math.round(initialRect.width*sx),initialH=Math.round(initialRect.height*sy);
-  if(initialW<2||initialH<2)throw new Error("Dimensions du recto invalides.");
-  const scale=Math.min(1,800/initialW),width=Math.max(2,Math.round(initialW*scale)),height=Math.max(2,Math.round(initialH*scale));
+  const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
+  const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,Math.round(rect.width*sx)),h:Math.min(video.videoHeight-top,Math.round(rect.height*sy))};
+  if(crop.w<2||crop.h<2)throw new Error("Le recto est hors de la zone capturée. Choisis « Cet onglet ».");
+  const scale=Math.min(1,1000/crop.w),width=Math.max(2,Math.round(crop.w*scale)),height=Math.max(2,Math.round(crop.h*scale));
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],frameDelay=100,duration=5000,start=performance.now();
-  onProgress("Capture du recto stabilisé (5 secondes)…");
+  onProgress("Capture du recto avec cadrage fixe (5 secondes)…");
   while(performance.now()-start<duration){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
-   // Recalage sur la position réelle du recto à chaque image : élimine les sauts verticaux
-   // dus aux transformations/zoom CSS ou à un léger déplacement du viewport pendant la capture.
-   const rect=card.getBoundingClientRect();
-   const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
-   const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,initialW),h:Math.min(video.videoHeight-top,initialH)};
-   if(crop.w<2||crop.h<2)throw new Error("Le recto est sorti de la zone capturée. Choisis « Cet onglet ».");
-   ctx.clearRect(0,0,width,height);
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    frames.push(ctx.getImageData(0,0,width,height));
    await new Promise(resolve=>setTimeout(resolve,frameDelay));
@@ -37,9 +32,16 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   }
   if(frames.length<2)throw new Error("Pas assez d'images capturées.");
   stop();onProgress("Encodage du GIF…");
+  // Palette globale commune à toutes les images pour préserver les couleurs et éviter le scintillement.
+  const sampleParts=[];
+  for(const frame of frames){
+   const data=frame.data,step=16;
+   for(let p=0;p<data.length;p+=4*step)sampleParts.push(data[p],data[p+1],data[p+2],data[p+3]);
+  }
+  const palette=quantize(new Uint8Array(sampleParts),256);
   const gif=GIFEncoder();
   for(let i=0;i<frames.length;i++){
-   const rgba=frames[i].data,palette=quantize(rgba,256),indexed=applyPalette(rgba,palette);
+   const indexed=applyPalette(frames[i].data,palette);
    gif.writeFrame(indexed,width,height,{palette,delay:frameDelay,repeat:0,transparent:false});
    if(i%4===0){onProgress("Encodage du GIF "+Math.round((i+1)/frames.length*100)+" %…");await new Promise(resolve=>setTimeout(resolve,0));}
   }
