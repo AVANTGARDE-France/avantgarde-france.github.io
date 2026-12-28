@@ -1046,6 +1046,43 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
 </script>
+
+<style>
+.inspiration-create-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:17px auto 0;padding:12px 22px;border:1px solid #f0d58a;border-radius:999px;background:linear-gradient(135deg,#f2d17d,#c89537);color:#07152d;font:700 12px Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 20px #0005;transition:transform .18s,filter .18s}
+.inspiration-create-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.inspiration-create-notice,.inspiration-create-success{max-width:620px;margin:12px auto 0;padding:11px 15px;border:1px solid #d6ad5580;border-radius:9px;background:#07152df2;color:#f5f3ed;font:12px/1.5 Arial,sans-serif}
+.inspiration-create-notice a{display:inline-block;margin-left:7px;color:#f0d58a;font-weight:700}
+.inspiration-create-success{border-color:#35d07880;color:#d9f7e5}
+.inspiration-create-modal{position:fixed;inset:0;z-index:11000;display:flex;align-items:center;justify-content:center;padding:18px;background:#020817dd;backdrop-filter:blur(8px)}
+.inspiration-create-modal[hidden],.inspiration-create-notice[hidden],.inspiration-create-success[hidden]{display:none!important}
+.inspiration-create-panel{position:relative;width:min(850px,100%);max-height:92vh;overflow:auto;padding:30px 32px;border:1px solid #d6ad55;border-radius:16px;background:linear-gradient(145deg,#102b4d,#07152d 70%);color:#f5f3ed;box-shadow:0 22px 80px #000b}
+.inspiration-create-close{position:absolute;right:14px;top:12px;width:34px;height:34px;border:1px solid #d6ad55;border-radius:50%;background:#07152d;color:#f0d58a;font-size:23px;cursor:pointer}
+.inspiration-create-panel h2{margin:0 40px 8px 0;color:#f0d58a;text-align:center;font:700 27px Georgia,serif}
+.inspiration-create-intro{max-width:650px;margin:0 auto 23px;color:#c5d0df;text-align:center;font:13px/1.6 Arial,sans-serif}
+.inspiration-create-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.inspiration-create-field{display:flex;flex-direction:column;gap:7px;color:#f0d58a;font:700 10px Arial,sans-serif;letter-spacing:.06em}
+.inspiration-create-field input,.inspiration-create-field select,.inspiration-create-field textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #d6ad5570;border-radius:7px;background:#061326;color:#f5f3ed;font:13px Arial,sans-serif;letter-spacing:normal}
+.inspiration-create-field small{color:#b9c4d3;font:11px/1.45 Arial,sans-serif;letter-spacing:normal}
+.inspiration-create-section-title{margin:22px 0 10px;padding-bottom:8px;border-bottom:1px solid #d6ad5555;color:#f0d58a;font:700 11px Arial,sans-serif;letter-spacing:.1em}
+.inspiration-create-toolbar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.inspiration-create-toolbar button{min-width:36px;padding:8px 10px;border:1px solid #d6ad5570;border-radius:5px;background:#102b4d;color:#f0d58a;font:700 10px Arial,sans-serif;cursor:pointer}
+.inspiration-create-toolbar button:hover{background:#d6ad55;color:#07152d}
+.inspiration-create-editor,.inspiration-create-source{display:block;width:100%;min-height:250px;box-sizing:border-box;padding:16px;border:1px solid #d6ad5570;border-radius:7px;background:#061326;color:#f5f3ed;font:13px/1.65 Arial,sans-serif;outline:none}
+.inspiration-create-editor:focus,.inspiration-create-source:focus{border-color:#f0d58a}
+.inspiration-create-source{resize:vertical;font-family:monospace}
+.inspiration-create-editor[hidden],.inspiration-create-source[hidden]{display:none!important}
+.inspiration-create-editor img,.inspiration-create-editor video{max-width:100%;height:auto}
+.inspiration-create-message{min-height:18px;margin-top:10px;color:#f0d58a;font:12px/1.45 Arial,sans-serif}
+.inspiration-create-message.error{color:#ff8178}
+.inspiration-create-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.inspiration-create-actions button{margin:0;padding:12px 17px;border-radius:7px;font:700 10px Arial,sans-serif;letter-spacing:.06em;cursor:pointer}
+.inspiration-create-save{border:1px solid #f0d58a;background:#d6ad55;color:#07152d}
+.inspiration-create-cancel{border:1px solid #789;background:transparent;color:#f5f3ed}
+.inspiration-create-actions button:disabled{opacity:.55;cursor:wait}
+body.inspiration-create-open{overflow:hidden}
+@media(max-width:620px){.inspiration-create-modal{padding:8px}.inspiration-create-panel{padding:25px 16px 18px;max-height:95vh}.inspiration-create-panel h2{font-size:22px}.inspiration-create-grid{grid-template-columns:1fr;gap:12px}.inspiration-create-editor,.inspiration-create-source{min-height:210px}.inspiration-create-actions{flex-direction:column}.inspiration-create-actions button{width:100%}.inspiration-create-button{font-size:10px;padding:11px 16px}}
+</style>
+
 </head>
 <body>
 <div id="site-header"></div>
@@ -1053,6 +1090,12 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <section class="project-heading">
 <h1>Nos inspirations</h1>
 <p>Les idées, les références et les courants qui nourrissent notre réflexion.</p>
+<button id="inspirationCreateButton" class="inspiration-create-button" type="button">✦ Crée ta propre carte</button>
+<div id="inspirationCreateNotice" class="inspiration-create-notice" hidden>
+  Cette fonctionnalité est réservée aux membres connectés.
+  <a href="admin.html">Se connecter ou créer un compte</a>
+</div>
+<div id="inspirationCreateSuccess" class="inspiration-create-success" hidden>Votre proposition a bien été enregistrée en brouillon. Elle sera examinée avant publication.</div>
 </section>
 <section class="project-toolbar" aria-label="Recherche, filtres et tri">
 <label class="project-search-wrap" aria-label="Rechercher une inspiration">
@@ -1102,6 +1145,61 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 </div>
 </div>
 </main>
+
+<div id="inspirationCreateModal" class="inspiration-create-modal" hidden>
+  <section class="inspiration-create-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationCreateHeading">
+    <button id="inspirationCreateCancelTop" class="inspiration-create-close" type="button" aria-label="Fermer">×</button>
+    <h2 id="inspirationCreateHeading">Crée ta propre carte</h2>
+    <p class="inspiration-create-intro">Propose une nouvelle inspiration. Elle sera enregistrée en brouillon et examinée par l'équipe avant toute publication.</p>
+    <form id="inspirationCreateForm">
+      <div class="inspiration-create-grid">
+        <label class="inspiration-create-field">TITRE DE LA CARTE
+          <input id="inspirationCreateTitle" type="text" maxlength="200" required placeholder="Titre de votre inspiration">
+        </label>
+        <label class="inspiration-create-field">RUBRIQUE
+          <select id="inspirationCreateParent" required>
+            <option value="">Chargement des rubriques…</option>
+          </select>
+        </label>
+        <label class="inspiration-create-field">IMAGE, GIF OU VIDÉO YOUTUBE
+          <input id="inspirationCreatePhoto" type="url" placeholder="https://…">
+          <small>Ajoutez le lien direct d'une image ou d'un GIF, ou l'URL d'une vidéo YouTube.</small>
+        </label>
+        <label class="inspiration-create-field">ACCROCHE DU RECTO
+          <textarea id="inspirationCreateQuote" rows="3" maxlength="300" placeholder="Une phrase courte pour accompagner l'image"></textarea>
+        </label>
+        <label class="inspiration-create-field">POSITION DE L'ACCROCHE
+          <select id="inspirationCreateQuotePosition">
+            <option value="top">En haut</option>
+            <option value="center" selected>Au centre</option>
+            <option value="bottom">En bas</option>
+          </select>
+        </label>
+      </div>
+      <div class="inspiration-create-section-title">VERSO — CONTENU</div>
+      <div id="inspirationCreateToolbar" class="inspiration-create-toolbar">
+        <button type="button" data-command="bold" title="Gras">B</button>
+        <button type="button" data-command="italic" title="Italique"><i>I</i></button>
+        <button type="button" data-command="underline" title="Souligné"><u>U</u></button>
+        <button type="button" data-format="h2" title="Titre">H2</button>
+        <button type="button" data-format="h3" title="Sous-titre">H3</button>
+        <button type="button" data-format="p" title="Paragraphe">P</button>
+        <button type="button" data-command="insertUnorderedList" title="Liste">•</button>
+        <button id="inspirationCreateLinkButton" type="button">LIEN</button>
+        <button id="inspirationCreateImageButton" type="button">IMAGE</button>
+        <button id="inspirationCreateVideoButton" type="button">VIDÉO</button>
+        <button id="inspirationCreateSourceButton" type="button">CODE HTML</button>
+      </div>
+      <div id="inspirationCreateEditor" class="inspiration-create-editor" contenteditable="true" aria-label="Contenu du verso"></div>
+      <textarea id="inspirationCreateSource" class="inspiration-create-source" hidden spellcheck="false" aria-label="Code HTML du verso"></textarea>
+      <div id="inspirationCreateMessage" class="inspiration-create-message" role="status" aria-live="polite"></div>
+      <div class="inspiration-create-actions">
+        <button id="inspirationCreateSave" class="inspiration-create-save" type="submit">ENREGISTRER EN BROUILLON</button>
+        <button id="inspirationCreateCancel" class="inspiration-create-cancel" type="button">ANNULER</button>
+      </div>
+    </form>
+  </section>
+</div>
 <div id="site-footer"></div><div id="site-rdv-modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module" src="js/supabase.js"></script>
@@ -1438,5 +1536,6 @@ mobileDownloadButton?.addEventListener("click",event=>{
 <!-- Ancien module de test YouTube désactivé : le partage mobile utilise désormais le moteur commun GIF/vidéo. -->
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
 <!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
+<script type="module" src="js/inspirations-create.js?v=20261228-1"></script>
 </body>
 </html>
