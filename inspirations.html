@@ -42,36 +42,26 @@
 }.project-filters{min-width:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;
   scrollbar-width:none;white-space:nowrap;padding:2px 1px}.project-filters::-webkit-scrollbar{display:none}.project-filter{flex:0 0 auto}.project-toolbar-label{flex:0 0 auto}.project-sort{flex:0 0 auto;margin-left:auto;border-left:1px solid rgba(214,173,85,.55);padding-left:14px}.project-page{padding-top:38px}
 @media(max-width:620px){.project-page{padding:24px 13px 160px}.project-toolbar{flex-wrap:wrap;width:calc(100% - 20px);bottom:calc(9px + env(safe-area-inset-bottom));
-    padding:9px 10px;gap:8px;border-radius:17px}.project-toolbar-label{display:none}.project-search-wrap{flex:1 0 100%;min-width:0}.project-search{padding-top:10px;padding-bottom:10px}.project-filters{flex:1 1 0;gap:6px}.project-filter{padding:9px 12px;font-size:11px}.project-sort{width:auto;gap:0;border-left:1px solid rgba(214,173,85,.45);padding-left:8px}.project-sort select{width:112px;max-width:30vw;flex:0 0 auto;padding:9px 7px;font-size:10px}/* Portrait : recherche sur la première ligne,
-commandes sur la seconde. */
+    padding:9px 10px;gap:8px;border-radius:17px}.project-toolbar-label{display:none}.project-search-wrap{flex:1 0 100%;min-width:0}.project-search{padding-top:10px;padding-bottom:10px}.project-filters{flex:1 1 0;gap:6px}.project-filter{padding:9px 12px;font-size:11px}.project-sort{width:auto;gap:0;border-left:1px solid rgba(214,173,85,.45);padding-left:8px}.project-sort select{width:112px;max-width:30vw;flex:0 0 auto;padding:9px 7px;font-size:10px}/* Mobile : recherche + tri sur la première ligne,
+les trois filtres sur la seconde. */
   .project-toolbar{
     display:grid;
     grid-template-columns:minmax(0,1fr) auto auto;
     align-items:center;
     gap:8px;
-  }.project-search-wrap{grid-column:1 / -1;width:100%;min-width:0}.project-filters{
-    grid-column:1;
-    min-width:0;
-    flex:initial;
-    flex-wrap:nowrap;
-    overflow-x:auto;
-    white-space:nowrap;
-    scrollbar-width:none;
-  }.project-filters::-webkit-scrollbar{display:none}.project-filter{flex:0 0 auto}.project-vote-filter{
-    grid-column:2;
-    flex:0 0 auto;
-    width:auto;
-    flex-wrap:nowrap;
-    justify-content:center;
-  }.project-sort{
-    grid-column:3;
-    width:auto;
-    min-width:0;
-    margin-left:0;
-    padding-left:10px;
-    border-left:1px solid rgba(214,173,85,.65);
-    justify-content:flex-end;
   }
+  .project-search-wrap{grid-column:1 / 3;grid-row:1;width:100%;min-width:0}
+  .project-sort{grid-column:3;grid-row:1;width:auto;min-width:0;margin-left:0;padding-left:8px;border-left:1px solid rgba(214,173,85,.65);justify-content:flex-end}
+  .project-sort select{width:auto;max-width:76px;padding:9px 7px;font-size:10px}
+  .project-filter-wrap{grid-column:1;grid-row:2;min-width:0}
+  .project-type-filter{grid-column:2;grid-row:2;min-width:0}
+  .project-vote-filter{grid-column:3;grid-row:2;flex:0 0 auto;width:auto;min-width:0;flex-wrap:nowrap;justify-content:center}
+  .project-filter-toggle{gap:6px;padding:8px 10px;font-size:11px}
+  .project-type-filter select{width:100%;max-width:100%;padding:8px 24px 8px 9px;font-size:10px}
+  .project-vote-filter select{width:100%;min-width:0;max-width:100%;flex:1 1 auto;padding:8px 6px;font-size:10px}
+  .project-filters{min-width:0;flex:initial;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  .project-filters::-webkit-scrollbar{display:none}
+  .project-filter{flex:0 0 auto}
 }
 @media(max-width:380px){.project-toolbar{padding:8px;gap:6px}.project-filter{padding:8px 10px}.project-sort{padding-left:6px}.project-sort select{width:96px}.project-type-filter select{font-size:10px;padding:8px 23px 8px 9px}
 }.project-popularity-star{color:#f2c94c;font-size:1.12em;line-height:1;text-shadow:0 0 7px #f2c94c55}/* Votes discrets en bas à droite du verso du popup */
@@ -1170,8 +1160,8 @@ body.inspiration-create-open{overflow:hidden}
 <span class="project-search-icon" aria-hidden="true">⌕</span>
 <input id="projectSearch" class="project-search" type="search" placeholder="Rechercher..." autocomplete="off" spellcheck="false">
 </label>
-<div class="project-filter-wrap"><button id="projectFilterToggle" class="project-filter-toggle" type="button" aria-label="Index" title="Index" aria-expanded="false" aria-controls="projectFilters"><span class="project-filter-toggle-icon" aria-hidden="true">☷</span><span>Index</span><span class="project-filter-toggle-chevron" aria-hidden="true">⌄</span></button><div id="projectFilters" class="project-filter-panel" hidden><div class="project-filter-column"><div id="projectMenuOptions" class="project-filter-options"></div></div><div class="project-filter-column project-filter-subcolumn"><div id="projectSubmenuOptions" class="project-filter-options project-filter-suboptions"></div></div></div></div>
-<div class="project-type-filter" id="projectTypeFilterWrap"><select id="projectTypeFilter" aria-label="Filtrer par type de carte" title="Type de carte"><option value="all">Tous les types</option><option value="youtube">Vidéo (YouTube)</option><option value="gif">GIF</option><option value="image">Image</option></select></div>
+<div class="project-filter-wrap"><button id="projectFilterToggle" class="project-filter-toggle" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="projectFilters"><span class="project-filter-toggle-icon" aria-hidden="true">☷</span><span>Menu</span><span class="project-filter-toggle-chevron" aria-hidden="true">⌄</span></button><div id="projectFilters" class="project-filter-panel" hidden><div class="project-filter-column"><div id="projectMenuOptions" class="project-filter-options"></div></div><div class="project-filter-column project-filter-subcolumn"><div id="projectSubmenuOptions" class="project-filter-options project-filter-suboptions"></div></div></div></div>
+<div class="project-type-filter" id="projectTypeFilterWrap"><select id="projectTypeFilter" aria-label="Type" title="Type"><option value="all">Type</option><option value="youtube">Vidéo (YouTube)</option><option value="gif">GIF</option><option value="image">Image</option></select></div>
  <div class="project-vote-filter" id="projectVoteFilterWrap" hidden>
 
 <select id="projectVoteFilter" aria-label="Filtrer par évaluation" title="Filtrer par évaluation">
@@ -1183,9 +1173,9 @@ body.inspiration-create-open{overflow:hidden}
 </select>
 </div>
 <div class="project-sort">
-<label class="project-toolbar-label" for="projectSort">TRIER PAR</label>
+<label class="project-toolbar-label" for="projectSort">TRI</label>
 <select id="projectSort">
-<option value="position">Ordre des inspirations</option>
+<option value="position">Tri</option>
 <option value="title">Ordre alphabétique</option>
 <option value="popularity">Popularité</option>
 </select>
