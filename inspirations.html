@@ -911,6 +911,39 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 :is(#projectGrid,#projectModalFront) .inspiration-card-brand .brand-name{
   transform:translateY(-8px)!important;
 }
+
+/* Typographie des slogans Inspirations : lisibilité renforcée, sans toucher
+   au traitement dédié des mots en capitales (.inspiration-cap). */
+:is(#projectGrid,#projectModalFront) .project-card-tagline{
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-style:normal!important;
+  font-weight:800!important;
+  font-size:clamp(17px,1.45vw,22px)!important;
+  line-height:1.24!important;
+  letter-spacing:0!important;
+  -webkit-text-stroke:0!important;
+  text-shadow:0 2px 4px rgba(0,0,0,.98),0 0 12px rgba(0,0,0,.78)!important;
+}
+:is(#projectGrid,#projectModalFront) .project-card-tagline .inspiration-cap{
+  /* Conserver intégralement la couleur rouge et l'effet capitales agrandies. */
+  color:#EF4135!important;
+  font-family:Impact,"Arial Black",Haettenschweiler,sans-serif!important;
+  font-size:1.38em!important;
+  font-weight:900!important;
+  font-style:normal!important;
+}
+@media(max-width:900px){
+  :is(#projectGrid,#projectModalFront) .project-card-tagline{
+    font-size:clamp(16px,2.1vw,20px)!important;
+    line-height:1.25!important;
+  }
+}
+@media(max-width:620px){
+  :is(#projectGrid,#projectModalFront) .project-card-tagline{
+    font-size:clamp(15px,4.1vw,18px)!important;
+    line-height:1.23!important;
+  }
+}
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
