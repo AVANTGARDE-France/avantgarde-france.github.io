@@ -2814,17 +2814,17 @@
   <div class="modal-box">
     <button type="button" class="modal-close" id="vipScoreHelpClose" aria-label="Fermer">×</button>
     <h2 id="vipScoreHelpTitle">Comment est calculé votre score ?</h2>
-    <p>Votre score VIP combine plusieurs facteurs qui valorisent votre audience, votre engagement et votre participation au projet.</p>
+    <p>Votre score VIP est calculé en additionnant votre audience divisée par 100 au produit de vos parrainages, de vos dons cumulés et de vos évaluations positives.</p>
     <div class="vip-score-formula">
-      <div><strong>Audience maximale</strong><span>Votre audience de référence, divisée par 100.</span></div>
-      <b>×</b>
+      <div><strong>Audience maximale ÷ 100</strong><span>Votre audience de référence, divisée par 100.</span></div>
+      <b>+</b>
       <div><strong>Parrainages</strong><span>Le nombre de membres que vous avez parrainés.</span></div>
       <b>×</b>
-      <div><strong>Dons cumulés</strong><span>Le facteur associé à vos dons. Son calcul reste provisoire tant que le suivi des dons n'est pas activé.</span></div>
+      <div><strong>Dons cumulés</strong><span>Le facteur associé à vos dons. Il vaut actuellement 1, le suivi des dons n'étant pas encore activé.</span></div>
       <b>×</b>
       <div><strong>Évaluations positives</strong><span>Le nombre de propositions auxquelles vous avez attribué un pouce vert.</span></div>
     </div>
-    <p class="vip-score-rule"><strong>Règle du multiplicateur :</strong> chaque facteur nul ou absent est ramené à 1. Ainsi, si vous n'avez encore attribué aucun pouce vert, le multiplicateur reste ×1. Chaque pouce vert supplémentaire augmente ce facteur.</p>
+    <p class="vip-score-rule"><strong>Règle des facteurs :</strong> chaque facteur nul ou absent est ramené à 1. Ainsi, sans parrainage, don enregistré ou pouce vert, le facteur correspondant reste égal à 1.</p>
     <p class="vip-score-note">La popularité d'une proposition est un indicateur collectif distinct : elle correspond à la part des pouces verts parmi les votes verts et rouges. Les mains blanches n'entrent pas dans ce pourcentage.</p>
     <p class="vip-score-note">La mise à jour de l'audience de vos réseaux peut prendre plusieurs jours.</p>
   </div>
