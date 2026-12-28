@@ -27,6 +27,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Préparer Node.js pour XActions (X uniquement)
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22.20.0"
+
+      - name: Installer XActions (X uniquement)
+        run: |
+          mkdir -p /tmp/xactions-runtime
+          npm install --prefix /tmp/xactions-runtime --no-audit --no-fund xactions@5.0.0
+          cp scripts/collect-x-audience.mjs /tmp/xactions-runtime/collect-x-audience.mjs
+
       - name: Installer le collecteur Facebook (2Scraper)
         run: |
           git clone --depth 1 https://github.com/2scraper/facebook-pages-scraper.git /tmp/facebook-pages-scraper
@@ -40,7 +51,7 @@ jobs:
           python -m venv /tmp/tt-venv
           /tmp/tt-venv/bin/pip install -q -r /tmp/tiktok-profile-scraper/requirements.txt
 
-      - name: Installer Socialfetch (X et YouTube)
+      - name: Installer Socialfetch (YouTube uniquement)
         run: |
           git clone --depth 1 https://github.com/EdgeAIG/socialfetch.git /tmp/socialfetch
           chmod +x /tmp/socialfetch/socialfetch
@@ -56,6 +67,7 @@ jobs:
           FB_PYTHON: /tmp/fb-venv/bin/python
           TT_PYTHON: /tmp/tt-venv/bin/python
           SOCIALFETCH: /tmp/socialfetch/socialfetch
+          X_ACTIONS_SCRIPT: /tmp/xactions-runtime/collect-x-audience.mjs
           PYTHONUNBUFFERED: "1"
         run: |
           python -m py_compile scripts/collect-audience.py
