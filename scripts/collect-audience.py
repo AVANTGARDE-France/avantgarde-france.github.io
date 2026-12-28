@@ -12,6 +12,7 @@ TT_SCRIPT = os.getenv("TT_SCRIPT", "/tmp/tiktok-profile-scraper/playwright_scrap
 FB_PYTHON = os.getenv("FB_PYTHON", sys.executable)
 TT_PYTHON = os.getenv("TT_PYTHON", sys.executable)
 SOCIALFETCH = os.getenv("SOCIALFETCH", "/tmp/socialfetch/socialfetch")
+X_ACTIONS_SCRIPT = os.getenv("X_ACTIONS_SCRIPT", "/tmp/xactions-runtime/collect-x-audience.mjs")
 
 def http_json(url, method="GET", body=None, timeout=30):
     data = None if body is None else json.dumps(body).encode()
@@ -58,13 +59,6 @@ def run_json(args, timeout=90):
         raise RuntimeError((p.stderr or p.stdout or f"exit {p.returncode}")[-600:])
     return json.loads(p.stdout)
 
-def username(url):
-    if not url:
-        return None
-    s = str(url).strip().rstrip("/")
-    m = re.search(r"(?:x\.com|twitter\.com)/@?([^/?#]+)", s, re.I)
-    return m.group(1) if m else None
-
 def collect_facebook(url, profile_id):
     out = f"/tmp/fb-{profile_id}.json"
     proc = subprocess.run([FB_PYTHON, FB_SCRIPT, "--url", url, "--out", out,
@@ -101,15 +95,30 @@ def collect_tiktok(url, profile_id):
             return n
     raise RuntimeError("aucun compteur follower_count exploitable dans le résultat TikTok")
 
-def collect_socialfetch(provider, action, target, key):
-    result = run_json([SOCIALFETCH, provider, action, target, "--json", "--timeout", "25"], timeout=60)
-    if not result.get("ok"):
-        raise RuntimeError(str(result.get("error") or "réponse Socialfetch en échec"))
-    data = result.get("data") or {}
-    n = parse_number(data.get(key))
-    if n is None:
-        raise RuntimeError(f"champ {key} absent de la réponse Socialfetch")
-    return n
+def collect_xactions(url):
+    handle = username_from_url(url)
+    if not handle:
+        raise RuntimeError("URL X non reconnue")
+    proc = subprocess.run(["node", X_ACTIONS_SCRIPT, handle],
+                          capture_output=True, text=True, timeout=90)
+    if proc.returncode:
+        raise RuntimeError((proc.stderr or proc.stdout or f"exit {proc.returncode}")[-600:])
+    try:
+        result = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("réponse JSON XActions invalide") from exc
+    if str(result.get("username", "")).lower() != handle.lower():
+        raise RuntimeError("XActions a retourné un autre profil")
+    followers = parse_number(result.get("followersCount"))
+    if followers is None:
+        raise RuntimeError("followersCount absent ou invalide dans XActions")
+    return followers
+
+def username_from_url(url):
+    if not url:
+        return None
+    match = re.search(r"(?:x\\.com|twitter\\.com)/@?([^/?#]+)", str(url).strip().rstrip("/"), re.I)
+    return match.group(1) if match else None
 
 def collect_youtube(url):
     result = run_json([SOCIALFETCH, "yt", "info", url, "--json", "--timeout", "40"], timeout=90)
@@ -174,7 +183,7 @@ def main():
         results = {
             "facebook_audience": log("Facebook", lambda u: collect_facebook(u, pid), p.get("facebook_url")),
             "instagram_audience": log("Instagram", collect_instagram, p.get("instagram_url")),
-            "x_audience": log("X", lambda u: collect_socialfetch("x","user",username(u) or u,"followers"), p.get("x_url")),
+            "x_audience": log("X", collect_xactions, p.get("x_url")),
             "youtube_audience": log("YouTube", collect_youtube, p.get("youtube_url")),
             "tiktok_audience": log("TikTok", lambda u: collect_tiktok(u, pid), p.get("tiktok_url")),
         }
