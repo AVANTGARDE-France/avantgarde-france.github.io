@@ -441,6 +441,7 @@
 .inspiration-creator-results button{display:block;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#f5f3ed;text-align:left;font:12px Arial,sans-serif;cursor:pointer}
 .inspiration-creator-results button:hover{background:#d6ad5522}
 .inspiration-creator-results small{display:block;margin-top:3px;color:#aab8ca;font-size:10px}
+.inspiration-creator-actions[hidden]{display:none!important}
 .inspiration-creator-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
 .inspiration-creator-actions .inspiration-creator-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:26px;margin:0;padding:0;border:0;background:transparent;color:#d6ad55;font:16px/1 Arial,sans-serif;cursor:pointer;opacity:.8}
 .inspiration-creator-actions .inspiration-creator-icon:hover{opacity:1;color:#f0d58a}
@@ -2026,7 +2027,7 @@
                             <div class="inspiration-creator-picker">
                                 <input type="search" id="inspirationCreatorSearch" placeholder="Rechercher un membre…" autocomplete="off">
                                 <div id="inspirationCreatorResults" class="inspiration-creator-results" hidden></div>
-                                <div class="inspiration-creator-actions">
+                                <div class="inspiration-creator-actions" id="inspirationCreatorActions" hidden>
                                     <button type="button" id="inspirationCreatorValidate" class="inspiration-creator-icon inspiration-creator-validate" title="Valider le nouveau créateur" aria-label="Valider">✓</button>
                                     <button type="button" id="inspirationCreatorCancel" class="inspiration-creator-icon inspiration-creator-cancel" title="Rétablir le créateur enregistré" aria-label="Rétablir">↶</button>
                                 </div>
@@ -2929,7 +2930,7 @@
 
 <script
     type="module"
-    src="./js/admincontenus.js?v=inspiration-creator-inline-20261228-1"
+    src="./js/admincontenus.js?v=inspiration-creator-decision-20261228-1"
 ></script>
 
 
