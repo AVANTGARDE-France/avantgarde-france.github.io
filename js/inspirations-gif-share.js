@@ -3,9 +3,15 @@
 export async function generateGifShare({source,onProgress=()=>{}}){
  if(!source)throw new Error("Recto de la carte introuvable.");
  const {parseGIF,decompressFrames}=await import("https://esm.sh/gifuct-js@2.1.2");
- const { GIFEncoder, quantize, applyPalette } = await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js");
- if(typeof GIFEncoder!=="function"||typeof quantize!=="function"||typeof applyPalette!=="function")
-  throw new Error("La bibliothèque d'export GIF est indisponible ou incompatible.");
+ const gifencModule = await import("https://esm.sh/gifenc@1.0.3?bundle");
+ const GIFEncoder = typeof gifencModule.default === "function"
+  ? gifencModule.default
+  : gifencModule.GIFEncoder;
+ const quantize = gifencModule.quantize || gifencModule.default?.quantize;
+ const applyPalette = gifencModule.applyPalette || gifencModule.default?.applyPalette;
+ if(typeof GIFEncoder!=="function"||typeof quantize!=="function"||typeof applyPalette!=="function"){
+  throw new Error("Module GIF incompatible : exports reçus = "+Object.keys(gifencModule).join(", "));
+ }
  const {toCanvas}=await import("https://esm.sh/html-to-image@1.11.11");
  const images=[...source.querySelectorAll("img")];
  const layers=[];
@@ -73,7 +79,7 @@ export async function generateGifShare({source,onProgress=()=>{}}){
   const scale=Math.min(1080/rect.width,1350/rect.height);
   const fps=10,step=100;
   const frameCount=Math.max(2,Math.min(80,Math.ceil(Math.min(totalDuration,8000)/step)));
-  const gif=typeof GIFEncoder==="function"?GIFEncoder():null;
+  const gif=GIFEncoder();
   if(!gif||typeof gif.writeFrame!=="function")throw new Error("Le moteur GIF ne peut pas être initialisé.");
   const pickFrame=(layer,time)=>{
    let t=time%layer.total,index=0;
