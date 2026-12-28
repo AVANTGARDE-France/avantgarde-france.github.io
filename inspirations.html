@@ -1062,6 +1062,14 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 @media(max-width:620px){
  .project-draft-watermark,.project-modal-back-draft-watermark{font-size:clamp(21px,7vw,34px);padding:6px 15px}
 }
+
+/* Export GIF : figer le recto agrandi, supprimer les effets hover et masquer le pointeur. */
+html.inspiration-gif-capturing #projectModalFront,html.inspiration-gif-capturing #projectModalFront *{cursor:none!important}
+html.inspiration-gif-capturing #projectModalFront .project-card:hover,
+html.inspiration-gif-capturing #projectModalFront .project-card.is-enlarged:hover{transform:none!important;box-shadow:none!important}
+html.inspiration-gif-capturing #projectModalFront .project-card-finish:after,
+html.inspiration-gif-capturing #projectModalFront .project-card:hover .project-card-finish:after{opacity:0!important;transform:none!important;animation:none!important}
+html.inspiration-gif-capturing #projectModalFront .project-card{transition:none!important}
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
@@ -1556,6 +1564,7 @@ async function runShare(actionButton){
    document.getElementById("projectModalFront")?.setAttribute("aria-label","Recto de la carte.");
   }
   try{
+   document.documentElement.classList.add("inspiration-gif-capturing");
    capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
   }catch(captureError){
    if(restoreVersoAfterCapture){
@@ -1632,6 +1641,7 @@ async function runShare(actionButton){
   if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
+  document.documentElement.classList.remove("inspiration-gif-capturing");
   if(restoreVersoAfterCapture&&modal?.classList.contains("open")){
    const flip=document.querySelector("#projectModalCard .project-modal-card-inner");
    flip?.classList.add("is-flipped");
