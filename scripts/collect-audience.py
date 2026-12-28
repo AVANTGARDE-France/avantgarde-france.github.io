@@ -33,7 +33,7 @@ def count_profiles():
     })
     with urllib.request.urlopen(req, timeout=30) as response:
         content_range = response.headers.get("Content-Range", "")
-    match = re.search(r"/(\\d+)$", content_range)
+    match = re.search(r"/(\d+)$", content_range)
     if not match:
         raise RuntimeError("Impossible de déterminer le nombre de profils Supabase.")
     return int(match.group(1))
