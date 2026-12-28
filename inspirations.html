@@ -1069,7 +1069,11 @@ html.inspiration-gif-capturing #projectModalFront .project-card:hover,
 html.inspiration-gif-capturing #projectModalFront .project-card.is-enlarged:hover{transform:none!important;box-shadow:none!important}
 html.inspiration-gif-capturing #projectModalFront .project-card-finish:after,
 html.inspiration-gif-capturing #projectModalFront .project-card:hover .project-card-finish:after{opacity:0!important;transform:none!important;animation:none!important}
-html.inspiration-gif-capturing #projectModalFront .project-card{transition:none!important}
+html.inspiration-gif-capturing #projectModalFront .project-card,
+html.inspiration-gif-capturing #projectModalFront .project-card:hover,
+html.inspiration-gif-capturing #projectModalFront .project-card.is-enlarged,
+html.inspiration-gif-capturing #projectModalFront .project-card.is-enlarged:hover{transition:none!important;transform:none!important;zoom:2!important;animation:none!important}
+html.inspiration-gif-capturing #projectModalFront .project-card *{animation-play-state:paused!important}
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
