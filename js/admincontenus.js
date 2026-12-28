@@ -52,6 +52,7 @@ let inspirationShowAll = false;
 let inspirationCreatorId = null;
 let inspirationCreatorOriginalId = null;
 let inspirationCreatorCandidate = null;
+let inspirationCreatorPendingDecision = false;
 let inspirationCreatorSearchTimer = null;
 let inspirationCreatorSearchSequence = 0;
 function tableName(base) { return contentMode === 'inspiration' ? ({menus:'inspiration_menus',sous_menus:'inspiration_sous_menus',contenus:'inspiration_contenus'})[base] : base; }
@@ -135,6 +136,7 @@ const inspirationCreatorResults = $("inspirationCreatorResults");
 const inspirationCreatorSelection = $("inspirationCreatorSelection");
 const inspirationCreatorValidate = $("inspirationCreatorValidate");
 const inspirationCreatorCancel = $("inspirationCreatorCancel");
+const inspirationCreatorActions = $("inspirationCreatorActions");
 
 
 /* =========================================================
@@ -151,6 +153,8 @@ function initialiserSelecteurCreateur(item) {
     inspirationCreatorId = item.created_by || null;
     inspirationCreatorOriginalId = inspirationCreatorId;
     inspirationCreatorCandidate = null;
+    inspirationCreatorPendingDecision = false;
+    if (inspirationCreatorActions) inspirationCreatorActions.hidden = true;
     if (inspirationCreatorResults) {
         inspirationCreatorResults.innerHTML = "";
         inspirationCreatorResults.hidden = true;
@@ -167,6 +171,8 @@ function initialiserEvenementsSelecteurCreateur() {
 
     inspirationCreatorSearch.addEventListener("input", () => {
         inspirationCreatorCandidate = null;
+        inspirationCreatorPendingDecision = true;
+        if (inspirationCreatorActions) inspirationCreatorActions.hidden = false;
         const term = inspirationCreatorSearch.value.trim();
         window.clearTimeout(inspirationCreatorSearchTimer);
         const sequence = ++inspirationCreatorSearchSequence;
@@ -220,6 +226,8 @@ function initialiserEvenementsSelecteurCreateur() {
         }
         inspirationCreatorId = inspirationCreatorCandidate.id;
         inspirationCreators.set(String(inspirationCreatorId), inspirationCreatorCandidate);
+        inspirationCreatorPendingDecision = false;
+        if (inspirationCreatorActions) inspirationCreatorActions.hidden = true;
         afficherCreateurSelection(inspirationCreatorCandidate);
         if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
         showMessage("Créateur de la carte mis à jour. Enregistrez le contenu pour confirmer.");
@@ -228,6 +236,8 @@ function initialiserEvenementsSelecteurCreateur() {
     inspirationCreatorCancel?.addEventListener("click", () => {
         inspirationCreatorId = inspirationCreatorOriginalId;
         inspirationCreatorCandidate = null;
+        inspirationCreatorPendingDecision = false;
+        if (inspirationCreatorActions) inspirationCreatorActions.hidden = true;
         const profile = inspirationCreatorId ? inspirationCreators.get(String(inspirationCreatorId)) : null;
         if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
         afficherCreateurSelection(profile || (inspirationCreatorId ? {nom: inspirationCreatorId} : null));
@@ -3985,6 +3995,12 @@ function ouvrirContenu(id) {
 ========================================================= */
 
 async function enregistrerContenu() {
+
+    if (contentMode === "inspiration" && inspirationCreatorPendingDecision) {
+        showMessage("Validez le nouveau créateur avec ✓ ou rétablissez le créateur initial avec ↶ avant d’enregistrer.", "error");
+        inspirationCreatorSearch?.focus();
+        return;
+    }
 
     if (!contentTitle) {
         return;
