@@ -29,7 +29,7 @@
     .vip-score-rule{padding:12px 14px;border-left:3px solid var(--gold,#d6ad55);background:rgba(214,173,85,.08)}
     .vip-score-note{color:#c5d0df!important;font-size:12px!important}
     #profileModalPoints{position:relative;cursor:help}
-    .vip-score-hover-help{position:absolute;z-index:10020;top:calc(100% + 9px);left:0;width:min( min(560px, calc(100vw - 36px)), 560px);max-height:70vh;overflow:auto;padding:18px;border:1px solid rgba(214,173,85,.55);border-radius:10px;background:#07152d;color:#f5f3ed;box-shadow:0 12px 36px #0009;text-align:left;white-space:normal;cursor:auto}
+    .vip-score-hover-help{position:absolute;z-index:10020;top:calc(100% + 9px);left:0;width:min(560px, calc(100vw - 36px));max-height:70vh;overflow:auto;padding:18px;border:1px solid rgba(214,173,85,.55);border-radius:10px;background:#07152d;color:#f5f3ed;box-shadow:0 12px 36px #0009;text-align:left;white-space:normal;cursor:auto}
     .vip-score-hover-help h2{font-size:17px}
     .vip-score-hover-help p{margin:8px 0}
     @media(max-width:520px){.vip-score-hover-help{position:fixed;top:18vh;left:18px;width:calc(100vw - 36px);max-height:64vh}.vip-score-help-modal h2{font-size:18px}}
@@ -56,6 +56,7 @@
       aide = document.createElement("div");
       aide.className = "vip-score-hover-help";
       aide.innerHTML = contenu;
+      aide.addEventListener("pointerleave", () => { aide?.remove(); aide = null; });
       points.appendChild(aide);
     };
     points.addEventListener("pointerenter", afficher);
