@@ -1506,7 +1506,7 @@ async function runShare(actionButton){
  const card=source?.querySelector(":scope > .project-card")||source?.querySelector(".project-card");
  if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
   const activeItem=items.find(x=>String(x.id)===String(document.getElementById("projectModalContent")?.dataset.itemId));
-  if(!activeItem||activeItem.valide!==true){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
+  if(!activeItem||!activeItem.valide){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
  const isMobileDownload=actionButton===mobileDownloadButton;
  const label=actionButton.querySelector(".inspiration-share-label");
  let capturePromise=null;
