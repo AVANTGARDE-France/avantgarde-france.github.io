@@ -13,17 +13,23 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   if(!video.videoWidth||!video.videoHeight)await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("Flux de capture illisible."));});
   const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
   if(!card)throw new Error("Impossible de trouver le recto de la carte.");
-  const rect=card.getBoundingClientRect();
+  const initialRect=card.getBoundingClientRect();
   const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
-  const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
-  const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,Math.round(rect.width*sx)),h:Math.min(video.videoHeight-top,Math.round(rect.height*sy))};
-  if(crop.w<2||crop.h<2)throw new Error("Le recto est hors de la zone capturée. Choisis « Cet onglet ».");
-  const scale=Math.min(1,800/crop.w),width=Math.max(2,Math.round(crop.w*scale)),height=Math.max(2,Math.round(crop.h*scale));
+  const initialW=Math.round(initialRect.width*sx),initialH=Math.round(initialRect.height*sy);
+  if(initialW<2||initialH<2)throw new Error("Dimensions du recto invalides.");
+  const scale=Math.min(1,800/initialW),width=Math.max(2,Math.round(initialW*scale)),height=Math.max(2,Math.round(initialH*scale));
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],frameDelay=100,duration=5000,start=performance.now();
-  onProgress("Capture du recto (5 secondes)…");
+  onProgress("Capture du recto stabilisé (5 secondes)…");
   while(performance.now()-start<duration){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
+   // Recalage sur la position réelle du recto à chaque image : élimine les sauts verticaux
+   // dus aux transformations/zoom CSS ou à un léger déplacement du viewport pendant la capture.
+   const rect=card.getBoundingClientRect();
+   const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
+   const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,initialW),h:Math.min(video.videoHeight-top,initialH)};
+   if(crop.w<2||crop.h<2)throw new Error("Le recto est sorti de la zone capturée. Choisis « Cet onglet ».");
+   ctx.clearRect(0,0,width,height);
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    frames.push(ctx.getImageData(0,0,width,height));
    await new Promise(resolve=>setTimeout(resolve,frameDelay));
