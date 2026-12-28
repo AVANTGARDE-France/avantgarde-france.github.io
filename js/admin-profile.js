@@ -788,8 +788,10 @@ function mettreAJourMedailleVIP(audience){
 /*
  * SCORE VIP — FORMULE.
  * Points = arrondi(audience maximale / 100
- *          + parrainages × dons cumulés × pouces verts depuis l'origine).
- * Chaque facteur nul ou absent vaut 1, y compris l'audience et les pouces verts.
+ *          + parrainages × dons cumulés × votes positifs du projet
+ *          + likes positifs des cartes créées / 100).
+ * Les facteurs audience, parrainages, dons et votes positifs du projet
+ * ramenés à 1 lorsqu'ils sont nuls ou absents. Les likes créateur restent additifs.
  *
  * Les dons ne sont pas encore connectés : leur facteur vaut donc 1.
  * Lors de leur future connexion, utiliser le montant TOTAL historique des dons.
