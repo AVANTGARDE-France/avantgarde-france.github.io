@@ -1462,7 +1462,7 @@ async function runShare(actionButton){
   capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
  }
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
- if(!user){status("Vous devez être connecté pour partager.");return}
+ if(!user){if(capturePromise)capturePromise.then(stream=>stream.getTracks().forEach(track=>track.stop())).catch(()=>{});status("Vous devez être connecté pour partager.");return}
  busy=true;actionButton.disabled=true;
  let composition=null,parent=null,next=null,sourceStyle=null,sourceClass=null,showSocialAfterRestore=false;
  const decoders=[],bitmaps=[],replacements=[],animatedLayers=[];
