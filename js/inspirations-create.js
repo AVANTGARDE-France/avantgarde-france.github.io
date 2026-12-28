@@ -286,6 +286,27 @@ async function submitProposal(event) {
 
         let result;
         if (editingId) {
+            const currentCard = await supabase
+                .from("inspiration_contenus")
+                .select("sous_menu_id,position")
+                .eq("id", editingId)
+                .eq("created_by", user.id)
+                .maybeSingle();
+            if (currentCard.error) throw currentCard.error;
+            if (!currentCard.data) throw new Error("Cette carte n'existe plus ou ne vous appartient pas.");
+
+            if (String(currentCard.data.sous_menu_id) !== submenuId) {
+                const destination = await supabase
+                    .from("inspiration_contenus")
+                    .select("position")
+                    .eq("sous_menu_id", submenuId)
+                    .order("position", { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+                if (destination.error) throw destination.error;
+                payload.position = (Number(destination.data?.position) || 0) + 1;
+            }
+
             result = await supabase
                 .from("inspiration_contenus")
                 .update(payload)
