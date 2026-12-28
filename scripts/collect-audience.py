@@ -51,8 +51,11 @@ def username(url):
 
 def collect_facebook(url, profile_id):
     out = f"/tmp/fb-{profile_id}.json"
-    run_json([sys.executable, FB_SCRIPT, "--url", url, "--out", out,
-              "--max-results", "1", "--delay-between-pages", "0"], timeout=180)
+    proc = subprocess.run([sys.executable, FB_SCRIPT, "--url", url, "--out", out,
+                           "--max-results", "1", "--delay-between-pages", "0"],
+                          capture_output=True, text=True, timeout=180)
+    if proc.returncode:
+        raise RuntimeError((proc.stderr or proc.stdout or f"exit {proc.returncode}")[-600:])
     rows = json.loads(Path(out).read_text())
     if isinstance(rows, dict):
         rows = [rows]
@@ -65,8 +68,11 @@ def collect_facebook(url, profile_id):
 
 def collect_tiktok(url, profile_id):
     prefix = f"/tmp/tt-{profile_id}"
-    run_json([sys.executable, TT_SCRIPT, "--url", url, "--out", prefix,
-              "--format", "json", "--concurrency", "1"], timeout=120)
+    proc = subprocess.run([sys.executable, TT_SCRIPT, "--url", url, "--out", prefix,
+                           "--format", "json", "--concurrency", "1"],
+                          capture_output=True, text=True, timeout=120)
+    if proc.returncode:
+        raise RuntimeError((proc.stderr or proc.stdout or f"exit {proc.returncode}")[-600:])
     out = Path(prefix + ".json")
     if not out.exists():
         raise RuntimeError("fichier JSON TikTok absent")
