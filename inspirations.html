@@ -944,6 +944,24 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
     line-height:1.23!important;
   }
 }
+
+/* Ajustement fin : resserrer les slogans et renforcer nettement leur contour. */
+:is(#projectGrid,#projectModalFront) .project-card-tagline{
+  letter-spacing:-.45px!important;line-height:1.08!important;
+  -webkit-text-stroke:1px #07152d!important;paint-order:stroke fill!important;
+  text-shadow:0 2px 3px #000,0 0 7px #000,0 0 13px rgba(0,0,0,.95)!important;
+}
+:is(#projectGrid,#projectModalFront) .project-card-tagline .inspiration-cap{
+  letter-spacing:-.02em!important;line-height:1!important;
+  -webkit-text-stroke:.9px #07152d!important;paint-order:stroke fill!important;
+  text-shadow:0 2px 4px #000,0 0 8px rgba(0,0,0,.95)!important;
+}
+@media(max-width:620px){
+  :is(#projectGrid,#projectModalFront) .project-card-tagline{
+    letter-spacing:-.35px!important;line-height:1.07!important;
+    -webkit-text-stroke:.9px #07152d!important;
+  }
+}
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
