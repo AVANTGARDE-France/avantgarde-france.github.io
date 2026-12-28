@@ -24,6 +24,20 @@ def http_json(url, method="GET", body=None, timeout=30):
         raw = response.read().decode("utf-8")
         return json.loads(raw) if raw else None
 
+def count_profiles():
+    url = SUPABASE_URL + "/rest/v1/profiles?select=id&limit=1"
+    req = urllib.request.Request(url, headers={
+        "apikey": SERVICE_KEY,
+        "Authorization": "Bearer " + SERVICE_KEY,
+        "Prefer": "count=exact",
+    })
+    with urllib.request.urlopen(req, timeout=30) as response:
+        content_range = response.headers.get("Content-Range", "")
+    match = re.search(r"/(\\d+)$", content_range)
+    if not match:
+        raise RuntimeError("Impossible de déterminer le nombre de profils Supabase.")
+    return int(match.group(1))
+
 def parse_number(value):
     if value is None or isinstance(value, bool):
         return None
@@ -144,10 +158,13 @@ def log(label, fn, url):
 def main():
     select = ",".join(["id","facebook_url","instagram_url","x_url","youtube_url","tiktok_url",
         "facebook_audience","instagram_audience","x_audience","youtube_audience","tiktok_audience"])
+    total_profiles = count_profiles()
+    run_number = max(1, int(os.getenv("GITHUB_RUN_NUMBER", "1")))
+    offset = ((run_number - 1) * BATCH_SIZE) % total_profiles if total_profiles else 0
     query = "/rest/v1/profiles?select=" + urllib.parse.quote(select, safe=",")
-    query += "&order=audience_updated_at.asc.nullsfirst,id.asc&limit=" + str(BATCH_SIZE)
+    query += "&order=id.asc&limit=" + str(BATCH_SIZE) + "&offset=" + str(offset)
     profiles = http_json(SUPABASE_URL + query)
-    print(f"Profils sélectionnés: {len(profiles)} (lot max {BATCH_SIZE})")
+    print(f"Profils: {total_profiles} | lot: {len(profiles)} | décalage: {offset} | exécution: {run_number}")
     updated = errors = successes = 0
 
     for p in profiles:
