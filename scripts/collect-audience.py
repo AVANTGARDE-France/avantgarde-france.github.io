@@ -13,6 +13,7 @@ FB_PYTHON = os.getenv("FB_PYTHON", sys.executable)
 TT_PYTHON = os.getenv("TT_PYTHON", sys.executable)
 SOCIALFETCH = os.getenv("SOCIALFETCH", "/tmp/socialfetch/socialfetch")
 X_ACTIONS_SCRIPT = os.getenv("X_ACTIONS_SCRIPT", "/tmp/xactions-runtime/collect-x-audience.mjs")
+YOUTUBE_SCRIPT = os.getenv("YOUTUBE_SCRIPT", str(Path(__file__).with_name("collect-youtube-subscribers.py")))
 
 def http_json(url, method="GET", body=None, timeout=30):
     data = None if body is None else json.dumps(body).encode()
@@ -121,15 +122,34 @@ def username_from_url(url):
     return match.group(1) if match else None
 
 def collect_youtube(url):
-    result = run_json([SOCIALFETCH, "yt", "info", url, "--json", "--timeout", "40"], timeout=90)
-    if not result.get("ok"):
-        raise RuntimeError(str(result.get("error") or "réponse YouTube en échec"))
-    data = result.get("data") or {}
-    for key in ("channel_follower_count", "subscriber_count", "followers"):
-        n = parse_number(data.get(key))
-        if n is not None:
-            return n
-    raise RuntimeError("compteur d'abonnés absent des métadonnées YouTube")
+    # yt-dlp expose directement channel_follower_count sur les pages de chaîne.
+    proc = subprocess.run(
+        [sys.executable, "-m", "yt_dlp", "--dump-single-json", "--skip-download",
+         "--no-warnings", "--playlist-items", "1", url],
+        capture_output=True, text=True, timeout=120
+    )
+    if proc.returncode == 0:
+        try:
+            data = json.loads(proc.stdout)
+            candidates = [data] + (data.get("entries") or [])
+            for item in candidates:
+                if not isinstance(item, dict):
+                    continue
+                for key in ("channel_follower_count", "subscriber_count", "followers"):
+                    n = parse_number(item.get(key))
+                    if n is not None:
+                        return n
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    # Repli sur le collecteur HTML public déjà présent dans le dépôt.
+    result = run_json([sys.executable, YOUTUBE_SCRIPT, url], timeout=60)
+    if result.get("error"):
+        raise RuntimeError(str(result["error"]))
+    n = parse_number(result.get("subscribers_display_value"))
+    if n is not None:
+        return n
+    raise RuntimeError("compteur d'abonnés absent des métadonnées yt-dlp et de la page publique YouTube")
 
 def collect_instagram(url):
     m = re.search(r"instagram\.com/([A-Za-z0-9._]+)/?", url or "", re.I)
@@ -154,14 +174,15 @@ def collect_instagram(url):
     return max(values)
 
 def log(label, fn, url):
-    if not url:
+    if not url or not str(url).strip():
+        print(f"  ABSENT {label}: aucun lien configuré → 0")
         return None
     try:
         n = fn(url)
         print(f"  OK {label}: {n}")
         return n
     except Exception as exc:
-        print(f"  ÉCHEC {label}: {str(exc)[:300]}")
+        print(f"  ÉCHEC {label}: {str(exc)[:300]} → compteur remis à 0")
         return None
 
 def main():
@@ -187,16 +208,16 @@ def main():
             "youtube_audience": log("YouTube", collect_youtube, p.get("youtube_url")),
             "tiktok_audience": log("TikTok", lambda u: collect_tiktok(u, pid), p.get("tiktok_url")),
         }
-        changed = False
+        # Une collecte absente ou en échec vaut explicitement 0 :
+        # ne jamais conserver silencieusement une ancienne audience.
         for key, value in results.items():
-            if value is not None:
+            if value is None:
+                values[key] = 0
+                if p.get(key) is not None:
+                    errors += 1
+            else:
                 values[key] = value
                 successes += 1
-                changed = True
-        if not changed:
-            errors += 1
-            print("  Aucune collecte valide: aucune écriture, anciennes valeurs préservées.")
-            continue
 
         candidates = [(v, k.replace("_audience","")) for k,v in values.items() if isinstance(v, int) and v >= 0]
         max_value, max_network = max(candidates, default=(None, None))
