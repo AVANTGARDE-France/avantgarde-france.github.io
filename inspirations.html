@@ -1249,6 +1249,23 @@ voteFilter?.addEventListener("change",render);
 const modal=document.getElementById("projectModal"),modalTitle=document.getElementById("projectModalTitle"),modalContent=document.getElementById("projectModalContent"),votePanel=document.getElementById("projectVotePanel");
 function voteControls(item){const value=myVotes.get(String(item.id));return '<div class="project-vote-message" aria-live="polite"></div><button type="button" class="project-vote-button positive '+(value===1?"selected":"")+'" data-vote="1" aria-label="Pouce vers le haut" aria-pressed="'+(value===1)+'"><span class="vote-symbol positive-symbol">👍</span></button><button type="button" class="project-vote-button neutral '+(value===0?"selected":"")+'" data-vote="0" aria-label="Note neutre" aria-pressed="'+(value===0)+'">✋🏻</button><button type="button" class="project-vote-button negative '+(value===-1?"selected":"")+'" data-vote="-1" aria-label="Pouce vers le bas" aria-pressed="'+(value===-1)+'"><span class="vote-symbol negative-symbol">👎</span></button>'}
 let activeInspirationCard=null,activeInspirationShell=null,activeInspirationPlaceholder=null,activeInspirationStyle=null,activeInspirationSize=null,refreshGridAfterClose=false;
+async function ouvrirFicheCreateur(userId){
+ const profile=creatorProfiles.get(String(userId));
+ if(!profile||profile.anonyme)return;
+ try{
+  if(!document.getElementById("memberModal")){
+   const response=await fetch("./equipe.html",{credentials:"same-origin"});
+   if(!response.ok)throw new Error("Fiche équipe indisponible.");
+   const source=await response.text();
+   const parsed=new DOMParser().parseFromString(source,"text/html");
+   const sharedModal=parsed.getElementById("memberModal");
+   if(!sharedModal)throw new Error("Fenêtre de profil introuvable dans la page équipe.");
+   document.body.appendChild(document.importNode(sharedModal,true));
+  }
+  if(typeof window.avantgardeOpenMemberProfile!=="function")await import("./js/equipe.js");
+  if(typeof window.avantgardeOpenMemberProfile==="function")window.avantgardeOpenMemberProfile(profile);
+ }catch(error){console.error("Ouverture de la fiche du créateur impossible :",error)}
+}
 function openInspirationCard(cardElement){
  const item=items.find(x=>String(x.id)===String(cardElement.dataset.id));
  if(!item||!modal||modal.classList.contains("open"))return;
@@ -1283,6 +1300,25 @@ function openInspirationCard(cardElement){
  modalTitle.textContent=item.titre||"";
  modalContent.dataset.itemId=String(item.id);
  modalContent.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
+ const creatorBox=document.getElementById("projectModalCreator");
+ const creator= item.created_by ? creatorProfiles.get(String(item.created_by)) : null;
+ if(creatorBox){
+  creatorBox.replaceChildren();
+  creatorBox.hidden=!creator;
+  if(creator){
+   const label=document.createElement("span");label.className="creator-label";label.textContent="Créé par ";
+   creatorBox.appendChild(label);
+   if(creator.anonyme){
+    creatorBox.appendChild(document.createTextNode("Membre anonyme"));
+   }else{
+    const link=document.createElement("a");link.href="#profil-createur";link.textContent=creator.nom||"Membre";
+    link.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();ouvrirFicheCreateur(creator.id)});
+    creatorBox.appendChild(link);
+   }
+  }
+ }
+ const editButton=document.getElementById("projectModalEdit");
+ if(editButton)editButton.hidden=!(currentUser&&item.created_by&&String(currentUser.id)===String(item.created_by));
  votePanel.innerHTML=voteControls(item);
  flip.classList.remove("is-flipped");
  modal.classList.remove("is-flipped");
@@ -1342,7 +1378,7 @@ if(statusNode){statusNode.textContent="Vous devez être connecté pour noter.";s
 
 document.getElementById("projectModalClose")?.addEventListener("click",closeInspirationModal);
 document.getElementById("projectModalBackClose")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeInspirationModal()});
-document.getElementById("projectModalEdit")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const id=modalContent?.dataset.itemId;if(!id)return;const url=new URL("admin.html",location.href);url.searchParams.set("tab","contentProjectTab");url.searchParams.set("contentMode","inspiration");url.searchParams.set("contentId",id);location.href=url.href});
+document.getElementById("projectModalEdit")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const id=modalContent?.dataset.itemId;if(!id||!currentUser)return;const item=items.find(x=>String(x.id)===String(id));if(!item||String(item.created_by)!==String(currentUser.id))return;closeInspirationModal();window.setTimeout(()=>window.dispatchEvent(new CustomEvent("avantgarde:edit-inspiration",{detail:{item}})),0)});
 modal?.addEventListener("inspiration:share-complete",()=>closeInspirationModal());
 modal?.addEventListener("click",e=>{if(e.target===modal&&["AGRANDISSEMENT","RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))closeInspirationModal()});
 
