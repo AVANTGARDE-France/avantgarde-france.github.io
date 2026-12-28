@@ -73,7 +73,8 @@ export async function generateGifShare({source,onProgress=()=>{}}){
   const scale=Math.min(1080/rect.width,1350/rect.height);
   const fps=10,step=100;
   const frameCount=Math.max(2,Math.min(80,Math.ceil(Math.min(totalDuration,8000)/step)));
-  const gif=typeof GIFEncoder==="function"?GIFEncoder():null;\n  if(!gif||typeof gif.writeFrame!=="function")throw new Error("Le moteur GIF ne peut pas être initialisé.");
+  const gif=typeof GIFEncoder==="function"?GIFEncoder():null;
+  if(!gif||typeof gif.writeFrame!=="function")throw new Error("Le moteur GIF ne peut pas être initialisé.");
   const pickFrame=(layer,time)=>{
    let t=time%layer.total,index=0;
    while(index<layer.durations.length-1&&t>=layer.durations[index]){t-=layer.durations[index];index++;}
