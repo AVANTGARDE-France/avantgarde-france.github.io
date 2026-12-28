@@ -5690,6 +5690,7 @@ async function changerModeContenu(nextMode) {
         actualiserInterfaceMode(); return;
     }
     contentMode = nextMode;
+    if (contentMode === "inspiration") inspirationShowAll = false;
     selectedType = null; selectedId = null; editorType = null; editorId = null;
     currentSynergyContentId = null; selectedSynergyIds = [];
     fermerEditeurs(); actualiserInterfaceMode();
