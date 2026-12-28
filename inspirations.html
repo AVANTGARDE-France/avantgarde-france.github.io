@@ -1267,7 +1267,7 @@ async function ouvrirFicheCreateur(userId){
    if(!sharedModal)throw new Error("Fenêtre de profil introuvable dans la page équipe.");
    document.body.appendChild(document.importNode(sharedModal,true));
   }
-  if(typeof window.avantgardeOpenMemberProfile!=="function")await import("./js/equipe.js");
+  if(typeof window.avantgardeOpenMemberProfile!=="function")await import("./js/equipe.js?v=creator-profile-20261228-1");
   if(typeof window.avantgardeOpenMemberProfile==="function")window.avantgardeOpenMemberProfile(profile);
  }catch(error){console.error("Ouverture de la fiche du créateur impossible :",error)}
 }
@@ -1594,6 +1594,6 @@ mobileDownloadButton?.addEventListener("click",event=>{
 <!-- Ancien module de test YouTube désactivé : le partage mobile utilise désormais le moteur commun GIF/vidéo. -->
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
 <!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
-<script type="module" src="js/inspirations-create.js?v=20261228-3"></script>
+<script type="module" src="js/inspirations-create.js?v=20261228-4"></script>
 </body>
 </html>
