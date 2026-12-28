@@ -9,6 +9,8 @@ SERVICE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
 BATCH_SIZE = int(os.getenv("AUDIENCE_BATCH_SIZE", "100"))
 FB_SCRIPT = os.getenv("FB_SCRIPT", "/tmp/facebook-pages-scraper/playwright_scraper.py")
 TT_SCRIPT = os.getenv("TT_SCRIPT", "/tmp/tiktok-profile-scraper/playwright_scraper.py")
+FB_PYTHON = os.getenv("FB_PYTHON", sys.executable)
+TT_PYTHON = os.getenv("TT_PYTHON", sys.executable)
 SOCIALFETCH = os.getenv("SOCIALFETCH", "/tmp/socialfetch/socialfetch")
 
 def http_json(url, method="GET", body=None, timeout=30):
@@ -51,7 +53,7 @@ def username(url):
 
 def collect_facebook(url, profile_id):
     out = f"/tmp/fb-{profile_id}.json"
-    proc = subprocess.run([sys.executable, FB_SCRIPT, "--url", url, "--out", out,
+    proc = subprocess.run([FB_PYTHON, FB_SCRIPT, "--url", url, "--out", out,
                            "--max-results", "1", "--delay-between-pages", "0"],
                           capture_output=True, text=True, timeout=180)
     if proc.returncode:
@@ -68,7 +70,7 @@ def collect_facebook(url, profile_id):
 
 def collect_tiktok(url, profile_id):
     prefix = f"/tmp/tt-{profile_id}"
-    proc = subprocess.run([sys.executable, TT_SCRIPT, "--url", url, "--out", prefix,
+    proc = subprocess.run([TT_PYTHON, TT_SCRIPT, "--url", url, "--out", prefix,
                            "--format", "json", "--concurrency", "1"],
                           capture_output=True, text=True, timeout=120)
     if proc.returncode:
