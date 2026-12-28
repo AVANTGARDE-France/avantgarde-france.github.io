@@ -30,6 +30,7 @@ let menus = [];
 let sousMenus = [];
 let contenus = [];
 let stats = [];
+let inspirationCreators = new Map();
 
 let selectedType = null;
 let selectedId = null;
@@ -599,7 +600,7 @@ async function chargerDonnees() {
 
             supabase
                 .from(tableName("contenus"))
-                .select(contentMode === "inspiration" ? "id, sous_menu_id, titre, html, position, valide, photo_url, accroche, accroche_position" : "id, sous_menu_id, titre, html, position, valide, photo_url, accroche, accroche_position, priorite, stat_1, stat_2, stat_3, synergies")
+                .select(contentMode === "inspiration" ? "id, sous_menu_id, titre, html, position, valide, photo_url, accroche, accroche_position, created_by" : "id, sous_menu_id, titre, html, position, valide, photo_url, accroche, accroche_position, priorite, stat_1, stat_2, stat_3, synergies")
                 .order(
                     "position",
                     {
@@ -650,6 +651,29 @@ async function chargerDonnees() {
         )
             ? contenusResult.data
             : [];
+
+    inspirationCreators = new Map();
+
+    if (contentMode === "inspiration") {
+        const creatorIds = Array.from(new Set(
+            contenus.map(item => String(item.created_by || "").trim()).filter(Boolean)
+        ));
+
+        if (creatorIds.length) {
+            const { data: creatorProfiles, error: creatorsError } = await supabase
+                .from("profiles")
+                .select("id, nom, email")
+                .in("id", creatorIds);
+
+            if (creatorsError) {
+                console.warn("Identité des auteurs des inspirations indisponible :", creatorsError.message);
+            } else {
+                (creatorProfiles || []).forEach(profile => {
+                    inspirationCreators.set(String(profile.id), profile);
+                });
+            }
+        }
+    }
 
     try {
 
@@ -2547,9 +2571,15 @@ function renderContenu(
         item.titre ||
         "Contenu sans titre";
 
-    button.title =
-        item.titre ||
-        "Contenu sans titre";
+    const creator = item.created_by
+        ? inspirationCreators.get(String(item.created_by))
+        : null;
+
+    const creatorLabel = creator?.nom || creator?.email || item.created_by || "";
+
+    button.title = item.created_by
+        ? "Proposé par : " + creatorLabel
+        : (item.titre || "Contenu sans titre");
 
     button.addEventListener(
         "click",
