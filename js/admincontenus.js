@@ -5690,15 +5690,9 @@ function initialiserEvenementClavier() {
 
 function actualiserInterfaceMode() {
     const inspiration = contentMode === "inspiration";
-    const title = inspiration ? "Contenu d'inspiration" : "Contenu du projet";
-    const intro = inspiration ? "Gérez les menus, sous-menus et contenus d'inspiration." : "Gérez les menus, sous-menus et contenus du projet.";
-    const panelTitle = document.querySelector("#contentProjectTab > .panel > .project-admin-heading .panel-title");
-    const panelIntro = document.querySelector("#contentProjectTab > .panel > .project-admin-heading .panel-intro");
     const welcomeTitle = $("welcome")?.querySelector(".panel-title");
     const treeTitle = document.querySelector("#contentProjectTab .project-tree-header h3");
-    if (panelTitle) panelTitle.textContent = title;
-    if (panelIntro) panelIntro.textContent = intro;
-    if (welcomeTitle) welcomeTitle.textContent = title.toUpperCase();
+    if (welcomeTitle) welcomeTitle.textContent = inspiration ? "CONTENU D'INSPIRATION" : "CONTENU DU PROJET";
     if (treeTitle) treeTitle.textContent = inspiration ? "STRUCTURE DES INSPIRATIONS" : "STRUCTURE DU PROJET";
     if (inspirationDraftFilter) {
         inspirationDraftFilter.hidden = !inspiration;
