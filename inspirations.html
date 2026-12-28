@@ -1391,7 +1391,6 @@ async function runShare(actionButton){
   const imgs=[...card.querySelectorAll("img")];
   await Promise.all(imgs.map(img=>img.decode?.().catch(()=>{})||Promise.resolve()));
   let animatedCount=0;
-  const animationIssues=[];
   for(const img of imgs){
    const url=img.currentSrc||img.src;if(!url)continue;
    const extension=(new URL(url,location.href).pathname.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"";
