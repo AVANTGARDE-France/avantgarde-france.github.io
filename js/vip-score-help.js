@@ -1,0 +1,74 @@
+/* Aide au score VIP — composant partagé entre le profil et les fiches publiques. */
+(() => {
+  const contenu = `
+    <h2 id="vipScoreHelpTitle">Comment est calculé le score ?</h2>
+    <p>Le score est calculé en additionnant l’audience maximale divisée par 100 au produit des parrainages, des dons cumulés et des évaluations positives.</p>
+    <div class="vip-score-formula">
+      <div><strong>Audience maximale ÷ 100</strong><span>Votre audience de référence, divisée par 100.</span></div>
+      <b>+</b>
+      <div><strong>Parrainages</strong><span>Le nombre de membres que vous avez parrainés.</span></div>
+      <b>×</b>
+      <div><strong>Dons cumulés</strong><span>Le facteur associé aux dons. Il vaut actuellement 1, le suivi des dons n’étant pas encore activé.</span></div>
+      <b>×</b>
+      <div><strong>Évaluations positives</strong><span>Le nombre de propositions auxquelles vous avez attribué un pouce vert.</span></div>
+    </div>
+    <p class="vip-score-rule"><strong>Règle des facteurs :</strong> chaque facteur nul ou absent est ramené à 1. Ainsi, sans parrainage, don enregistré ou pouce vert, le facteur correspondant reste égal à 1.</p>
+    <p class="vip-score-note">La popularité d’une proposition est un indicateur collectif distinct : elle correspond à la part des pouces verts parmi les votes verts et rouges. Les mains blanches n’entrent pas dans ce pourcentage.</p>
+    <p class="vip-score-note">La mise à jour de l’audience de vos réseaux peut prendre plusieurs jours.</p>`;
+  const style = document.createElement("style");
+  style.textContent = `
+    .vip-score-help-modal .modal-box{max-width:560px;max-height:min(82vh,760px);overflow-y:auto}
+    .vip-score-help-modal h2{margin:0 34px 18px 0;color:var(--gold-light,#f0d58a);font-size:20px}
+    .vip-score-help-modal p{color:var(--white,#f5f3ed);font-size:13px;line-height:1.65}
+    .vip-score-formula{display:grid;grid-template-columns:1fr;gap:7px;margin:18px 0}
+    .vip-score-formula>div{padding:12px 14px;border:1px solid var(--border,rgba(214,173,85,.3));background:rgba(255,255,255,.035)}
+    .vip-score-formula>div strong,.vip-score-formula>div span{display:block}
+    .vip-score-formula>div strong{color:var(--gold-light,#f0d58a);font-size:12px;margin-bottom:4px}
+    .vip-score-formula>div span{color:var(--white,#f5f3ed);font-size:12px;line-height:1.45}
+    .vip-score-formula>b{text-align:center;color:var(--gold,#d6ad55);font-size:15px;line-height:1}
+    .vip-score-rule{padding:12px 14px;border-left:3px solid var(--gold,#d6ad55);background:rgba(214,173,85,.08)}
+    .vip-score-note{color:#c5d0df!important;font-size:12px!important}
+    #profileModalPoints{position:relative;cursor:help}
+    .vip-score-hover-help{position:absolute;z-index:10020;top:calc(100% + 9px);left:0;width:min( min(560px, calc(100vw - 36px)), 560px);max-height:70vh;overflow:auto;padding:18px;border:1px solid rgba(214,173,85,.55);border-radius:10px;background:#07152d;color:#f5f3ed;box-shadow:0 12px 36px #0009;text-align:left;white-space:normal;cursor:auto}
+    .vip-score-hover-help h2{font-size:17px}
+    .vip-score-hover-help p{margin:8px 0}
+    @media(max-width:520px){.vip-score-hover-help{position:fixed;top:18vh;left:18px;width:calc(100vw - 36px);max-height:64vh}.vip-score-help-modal h2{font-size:18px}}
+  `;
+  document.head.appendChild(style);
+
+  const bouton = document.getElementById("vipScoreHelpButton");
+  if (bouton) {
+    const modal = document.createElement("div");
+    modal.id = "vipScoreHelpModal";
+    modal.className = "modal vip-score-help-modal";
+    modal.setAttribute("role","dialog");
+    modal.setAttribute("aria-modal","true");
+    modal.setAttribute("aria-labelledby","vipScoreHelpTitle");
+    modal.innerHTML = '<div class="modal-box"><button type="button" class="modal-close" id="vipScoreHelpClose" aria-label="Fermer">×</button>' + contenu + '</div>';
+    document.body.appendChild(modal);
+  }
+
+  const points = document.getElementById("profileModalPoints");
+  if (points) {
+    let aide = null;
+    const afficher = () => {
+      if (aide) return;
+      aide = document.createElement("div");
+      aide.className = "vip-score-hover-help";
+      aide.innerHTML = contenu;
+      aide.addEventListener("pointerenter", () => { aide.dataset.inside = "1"; });
+      aide.addEventListener("pointerleave", masquer);
+      points.appendChild(aide);
+    };
+    const masquer = () => {
+      if (aide && aide.dataset.inside !== "1") { aide.remove(); aide = null; }
+    };
+    points.addEventListener("pointerenter", afficher);
+    points.addEventListener("pointerleave", () => setTimeout(() => {
+      if (!aide || aide.dataset.inside !== "1") { aide?.remove(); aide = null; }
+    }, 120));
+    points.addEventListener("focus", afficher);
+    points.addEventListener("blur", () => { aide?.remove(); aide = null; });
+    points.addEventListener("click", () => { if (aide) { aide.remove(); aide = null; } else afficher(); });
+  }
+})();
