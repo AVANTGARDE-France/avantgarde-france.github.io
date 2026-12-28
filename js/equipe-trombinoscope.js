@@ -94,7 +94,7 @@ function creerCarteAlpha() {
     // Le CSO est une instance éditoriale, distincte des profils de membres.
     const card = document.createElement("article");
     card.className = "leadership-card leadership-card-alpha leadership-card-alpha-preview";
-    card.setAttribute("aria-label", "Conseil Stratégique d'Orientation");
+    card.setAttribute("aria-label", "Avant-gardE — LE THINK TANK");
     card.setAttribute("role", "button");
     card.tabIndex = 0;
 
@@ -106,9 +106,9 @@ function creerCarteAlpha() {
     info.className = "leadership-info";
     const role = document.createElement("div");
     role.className = "leadership-role";
-    role.textContent = "CSO";
+    role.textContent = "Avant-gardE";
     const title = document.createElement("h3");
-    title.textContent = "Conseil Stratégique d'Orientation";
+    title.textContent = "LE THINK TANK";
 
     info.append(role, title);
     card.append(fond, info);
