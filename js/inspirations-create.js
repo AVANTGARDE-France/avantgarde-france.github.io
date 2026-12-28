@@ -27,7 +27,13 @@ function setMessage(text, type) {
 }
 
 function setNotice(visible) {
-    if (notice) notice.hidden = !visible;
+    if (!notice) return;
+    notice.hidden = !visible;
+    if (visible) {
+        notice.setAttribute("role", "alert");
+        notice.setAttribute("aria-live", "polite");
+        requestAnimationFrame(() => notice.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    }
 }
 
 function openModal() {
