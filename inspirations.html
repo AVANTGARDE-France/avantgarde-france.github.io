@@ -1383,7 +1383,7 @@ async function runShare(actionButton){
    return;
   }
   if(label)label.textContent="Préparation du GIF…";
-  const gifShare=await import("./js/inspirations-gif-share.js?v=20261228-gif01");
+  const gifShare=await import("./js/inspirations-gif-share.js?v=20261228-gif02");
   const blob=await gifShare.generateGifShare({
    source,
    onProgress:message=>{if(label)label.textContent=message}
