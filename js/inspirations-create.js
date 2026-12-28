@@ -387,8 +387,8 @@ async function ouvrirModificationCarte(item) {
         photoInput.value = item.photo_url || "";
         quoteInput.value = item.accroche || "";
         positionInput.value = ["top", "center", "bottom"].includes(item.accroche_position) ? item.accroche_position : "center";
+        sourceEditor.value = item.html || "";
         editor.innerHTML = item.html || "";
-        sourceEditor.value = "";
         setSourceMode(false);
         openModal();
     } catch (error) {
