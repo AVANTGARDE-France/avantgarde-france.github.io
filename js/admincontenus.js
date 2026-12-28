@@ -219,18 +219,48 @@ function initialiserEvenementsSelecteurCreateur() {
         }, 220);
     });
 
-    inspirationCreatorValidate?.addEventListener("click", () => {
+    inspirationCreatorValidate?.addEventListener("click", async () => {
         if (!inspirationCreatorCandidate) {
             showMessage("Sélectionnez d'abord un membre dans les résultats.", "error");
             return;
         }
-        inspirationCreatorId = inspirationCreatorCandidate.id;
-        inspirationCreators.set(String(inspirationCreatorId), inspirationCreatorCandidate);
-        inspirationCreatorPendingDecision = false;
-        if (inspirationCreatorActions) inspirationCreatorActions.hidden = true;
-        afficherCreateurSelection(inspirationCreatorCandidate);
-        if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
-        showMessage("Créateur de la carte mis à jour. Enregistrez le contenu pour confirmer.");
+        if (contentMode !== "inspiration" || !editorId) {
+            showMessage("Aucune carte d'inspiration n'est ouverte.", "error");
+            return;
+        }
+
+        const candidate = inspirationCreatorCandidate;
+        inspirationCreatorValidate.disabled = true;
+
+        try {
+            const { data, error } = await supabase
+                .from("inspiration_contenus")
+                .update({ created_by: candidate.id })
+                .eq("id", editorId)
+                .select("id, created_by")
+                .maybeSingle();
+
+            if (error) throw error;
+            if (!data) throw new Error("La carte n'a pas été mise à jour. Vérifiez les droits d'administration.");
+
+            inspirationCreatorId = data.created_by;
+            inspirationCreatorOriginalId = data.created_by;
+            inspirationCreators.set(String(candidate.id), candidate);
+            const item = contenus.find(content => toId(content.id) === toId(editorId));
+            if (item) item.created_by = data.created_by;
+
+            inspirationCreatorCandidate = null;
+            inspirationCreatorPendingDecision = false;
+            if (inspirationCreatorActions) inspirationCreatorActions.hidden = true;
+            if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
+            afficherCreateurSelection(candidate);
+            showMessage("Créateur validé et enregistré sur la carte.");
+        } catch (error) {
+            console.error("Enregistrement du créateur impossible :", error);
+            showMessage("Impossible d'enregistrer le créateur : " + (error?.message || "erreur inconnue"), "error");
+        } finally {
+            inspirationCreatorValidate.disabled = false;
+        }
     });
 
     inspirationCreatorCancel?.addEventListener("click", () => {
