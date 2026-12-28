@@ -432,15 +432,19 @@
 .project-tree-heading-group h3{margin:0}
 .inspiration-draft-filter{padding:5px 8px;border:1px solid rgba(214,173,85,.45);border-radius:999px;background:transparent;color:var(--gold-light);font:700 9px Arial,sans-serif;white-space:nowrap;cursor:pointer}
 .inspiration-draft-filter:hover{background:rgba(214,173,85,.12)}
-.inspiration-creator-picker{position:relative}
-.inspiration-creator-picker input{width:100%;box-sizing:border-box}
-.inspiration-creator-results{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:210px;overflow:auto;border:1px solid var(--gold);border-radius:7px;background:#07152d;box-shadow:0 10px 24px #0008}
+.inspiration-creator-inline{margin-top:12px;max-width:100%}
+.inspiration-creator-picker{position:relative;display:flex;align-items:center;gap:5px}
+.inspiration-creator-picker input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #2878c8!important;border-radius:6px;background:#07152d;color:#f5f3ed;padding:9px 10px;outline:none}
+.inspiration-creator-picker input:focus{border-color:#4b9bea!important;box-shadow:0 0 0 2px #2878c833}
+.inspiration-creator-results{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:48px;max-height:210px;overflow:auto;border:1px solid var(--gold);border-radius:7px;background:#07152d;box-shadow:0 10px 24px #0008}
 .inspiration-creator-results[hidden]{display:none}
 .inspiration-creator-results button{display:block;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#f5f3ed;text-align:left;font:12px Arial,sans-serif;cursor:pointer}
 .inspiration-creator-results button:hover{background:#d6ad5522}
 .inspiration-creator-results small{display:block;margin-top:3px;color:#aab8ca;font-size:10px}
-.inspiration-creator-actions{display:flex;gap:8px;margin-top:8px}
-.inspiration-creator-actions button{width:auto;margin:0;padding:7px 12px;font-size:10px}
+.inspiration-creator-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.inspiration-creator-actions .inspiration-creator-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:26px;margin:0;padding:0;border:0;background:transparent;color:#d6ad55;font:16px/1 Arial,sans-serif;cursor:pointer;opacity:.8}
+.inspiration-creator-actions .inspiration-creator-icon:hover{opacity:1;color:#f0d58a}
+.inspiration-creator-actions .inspiration-creator-cancel{color:#aab8ca;font-size:20px}
 @media(max-width:600px){#contentProjectTab .project-tree-header{align-items:flex-start;flex-wrap:wrap}.project-tree-heading-group{flex-wrap:wrap}}
 </style>
 
@@ -2017,19 +2021,18 @@
                             placeholder="Phrase courte"
                         ></textarea>
 
-                    </div>
+                        <div class="inspiration-creator-inline" id="inspirationCreatorField" style="display:none;">
+                            <label for="inspirationCreatorSearch">CRÉATEUR DE LA CARTE</label>
+                            <div class="inspiration-creator-picker">
+                                <input type="search" id="inspirationCreatorSearch" placeholder="Rechercher un membre…" autocomplete="off">
+                                <div id="inspirationCreatorResults" class="inspiration-creator-results" hidden></div>
+                                <div class="inspiration-creator-actions">
+                                    <button type="button" id="inspirationCreatorValidate" class="inspiration-creator-icon inspiration-creator-validate" title="Valider le nouveau créateur" aria-label="Valider">✓</button>
+                                    <button type="button" id="inspirationCreatorCancel" class="inspiration-creator-icon inspiration-creator-cancel" title="Rétablir le créateur enregistré" aria-label="Rétablir">↶</button>
+                                </div>
+                            </div>
+                        </div>
 
-                    <div class="form-group full-width" id="inspirationCreatorField" style="display:none;">
-                        <label for="inspirationCreatorSearch">CRÉATEUR DE LA CARTE</label>
-                        <div class="inspiration-creator-picker">
-                            <input type="search" id="inspirationCreatorSearch" placeholder="Rechercher un membre par nom ou e-mail…" autocomplete="off">
-                            <div id="inspirationCreatorResults" class="inspiration-creator-results" hidden></div>
-                        </div>
-                        <div id="inspirationCreatorSelection" class="help">Créateur actuel : chargement…</div>
-                        <div class="inspiration-creator-actions">
-                            <button type="button" id="inspirationCreatorValidate" class="primary-button">VALIDER</button>
-                            <button type="button" id="inspirationCreatorCancel" class="secondary-button">ANNULER</button>
-                        </div>
                     </div>
 
 <div class="form-group full-width quote-position-control" id="contentAccrochePositionControl">
@@ -2926,7 +2929,7 @@
 
 <script
     type="module"
-    src="./js/admincontenus.js?v=inspiration-workflow-20261228-3"
+    src="./js/admincontenus.js?v=inspiration-creator-inline-20261228-1"
 ></script>
 
 
