@@ -18,6 +18,7 @@ const cancelButton = document.getElementById("inspirationCreateCancel");
 
 let sourceMode = false;
 let busy = false;
+let editingId = null;
 
 function setMessage(text, type) {
     if (!message) return;
@@ -34,6 +35,9 @@ function openModal() {
     modal.hidden = false;
     document.body.classList.add("inspiration-create-open");
     setMessage("", "");
+    if (saveButton) saveButton.textContent = editingId ? "ENREGISTRER ET SOUMETTRE À NOUVEAU" : "ENREGISTRER EN BROUILLON";
+    const heading = document.getElementById("inspirationCreateHeading");
+    if (heading) heading.textContent = editingId ? "Modifier ma carte" : "Crée ta propre carte";
     titleInput?.focus();
 }
 
@@ -201,6 +205,11 @@ function initEditor() {
 
 async function handleCreateClick() {
     setNotice(false);
+    editingId = null;
+    form?.reset();
+    if (editor) editor.innerHTML = "";
+    if (sourceEditor) sourceEditor.value = "";
+    setSourceMode(false);
 
     let user = null;
     try {
@@ -265,32 +274,52 @@ async function submitProposal(event) {
             throw new Error("Votre session a expiré. Connectez-vous à nouveau.");
         }
 
-        const positionResult = await supabase
-            .from("inspiration_contenus")
-            .select("position")
-            .eq("sous_menu_id", submenuId)
-            .order("position", { ascending: false })
-            .limit(1)
-            .maybeSingle();
+        const payload = {
+            sous_menu_id: submenuId,
+            titre: title,
+            html: html,
+            valide: false,
+            photo_url: photo || null,
+            accroche: quote || null,
+            accroche_position: quotePosition
+        };
 
-        if (positionResult.error) throw positionResult.error;
-        const nextPosition = (Number(positionResult.data?.position) || 0) + 1;
+        let result;
+        if (editingId) {
+            result = await supabase
+                .from("inspiration_contenus")
+                .update(payload)
+                .eq("id", editingId)
+                .eq("created_by", user.id);
+            if (!result.error && (!result.data || result.data.length === 0)) {
+                // Supabase may return no representation for a successful update;
+                // verify ownership and the new draft state explicitly.
+                const verify = await supabase
+                    .from("inspiration_contenus")
+                    .select("id,valide")
+                    .eq("id", editingId)
+                    .eq("created_by", user.id)
+                    .maybeSingle();
+                if (verify.error || !verify.data || verify.data.valide !== false) {
+                    throw verify.error || new Error("La modification n'a pas été confirmée.");
+                }
+            }
+        } else {
+            const positionResult = await supabase
+                .from("inspiration_contenus")
+                .select("position")
+                .eq("sous_menu_id", submenuId)
+                .order("position", { ascending: false })
+                .limit(1)
+                .maybeSingle();
 
-        const { error } = await supabase
-            .from("inspiration_contenus")
-            .insert({
-                sous_menu_id: submenuId,
-                titre: title,
-                html: html,
-                position: nextPosition,
-                valide: false,
-                photo_url: photo || null,
-                accroche: quote || null,
-                accroche_position: quotePosition,
-                created_by: user.id
-            });
+            if (positionResult.error) throw positionResult.error;
+            payload.position = (Number(positionResult.data?.position) || 0) + 1;
+            payload.created_by = user.id;
+            result = await supabase.from("inspiration_contenus").insert(payload);
+        }
 
-        if (error) throw error;
+        if (result.error) throw result.error;
 
         form.reset();
         editor.innerHTML = "";
@@ -298,11 +327,17 @@ async function submitProposal(event) {
         setSourceMode(false);
         closeModal();
         setNotice(false);
+        const wasEditing = Boolean(editingId);
+        editingId = null;
         const success = document.getElementById("inspirationCreateSuccess");
         if (success) {
+            success.textContent = wasEditing
+                ? "Votre carte a été modifiée et repasse en brouillon. Elle sera examinée avant une nouvelle publication."
+                : "Votre proposition a bien été enregistrée en brouillon. Elle sera examinée avant publication.";
             success.hidden = false;
             window.setTimeout(() => { success.hidden = true; }, 7000);
         }
+        window.dispatchEvent(new CustomEvent("avantgarde:inspiration-updated", { detail: { edited: wasEditing } }));
     } catch (error) {
         console.error("Envoi de la proposition d'inspiration impossible :", error);
         setMessage(error?.message || "Impossible d'enregistrer votre proposition. Réessayez.", "error");
@@ -314,6 +349,36 @@ async function submitProposal(event) {
         }
     }
 }
+
+
+async function ouvrirModificationCarte(item) {
+    if (!item || busy) return;
+    try {
+        const user = await currentAuthenticatedUser();
+        if (!user || String(item.created_by) !== String(user.id)) {
+            throw new Error("Vous ne pouvez modifier que vos propres cartes.");
+        }
+        await loadParents();
+        editingId = item.id;
+        form?.reset();
+        titleInput.value = item.titre || "";
+        parentSelect.value = item.sous_menu_id || "";
+        photoInput.value = item.photo_url || "";
+        quoteInput.value = item.accroche || "";
+        positionInput.value = ["top", "center", "bottom"].includes(item.accroche_position) ? item.accroche_position : "center";
+        editor.innerHTML = item.html || "";
+        sourceEditor.value = "";
+        setSourceMode(false);
+        openModal();
+    } catch (error) {
+        console.error("Ouverture de la modification impossible :", error);
+        window.alert(error?.message || "Impossible d'ouvrir cette carte.");
+    }
+}
+
+window.addEventListener("avantgarde:edit-inspiration", event => {
+    ouvrirModificationCarte(event.detail?.item);
+});
 
 createButton?.addEventListener("click", handleCreateClick);
 form?.addEventListener("submit", submitProposal);
