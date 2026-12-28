@@ -426,6 +426,24 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png?v=4">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4">
 
+
+<style>
+.project-tree-heading-group{display:flex;align-items:center;gap:8px;min-width:0}
+.project-tree-heading-group h3{margin:0}
+.inspiration-draft-filter{padding:5px 8px;border:1px solid rgba(214,173,85,.45);border-radius:999px;background:transparent;color:var(--gold-light);font:700 9px Arial,sans-serif;white-space:nowrap;cursor:pointer}
+.inspiration-draft-filter:hover{background:rgba(214,173,85,.12)}
+.inspiration-creator-picker{position:relative}
+.inspiration-creator-picker input{width:100%;box-sizing:border-box}
+.inspiration-creator-results{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:210px;overflow:auto;border:1px solid var(--gold);border-radius:7px;background:#07152d;box-shadow:0 10px 24px #0008}
+.inspiration-creator-results[hidden]{display:none}
+.inspiration-creator-results button{display:block;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#f5f3ed;text-align:left;font:12px Arial,sans-serif;cursor:pointer}
+.inspiration-creator-results button:hover{background:#d6ad5522}
+.inspiration-creator-results small{display:block;margin-top:3px;color:#aab8ca;font-size:10px}
+.inspiration-creator-actions{display:flex;gap:8px;margin-top:8px}
+.inspiration-creator-actions button{width:auto;margin:0;padding:7px 12px;font-size:10px}
+@media(max-width:600px){#contentProjectTab .project-tree-header{align-items:flex-start;flex-wrap:wrap}.project-tree-heading-group{flex-wrap:wrap}}
+</style>
+
 </head>
 
 
@@ -1787,9 +1805,12 @@
 
             <div class="project-tree-header">
 
-                <h3>
-                    STRUCTURE DU PROJET
-                </h3>
+                <div class="project-tree-heading-group">
+                    <h3>
+                        STRUCTURE DU PROJET
+                    </h3>
+                    <button type="button" id="inspirationDraftFilter" class="inspiration-draft-filter" hidden>Afficher tout</button>
+                </div>
 
                 <button
                     type="button"
@@ -1996,6 +2017,19 @@
                             placeholder="Phrase courte"
                         ></textarea>
 
+                    </div>
+
+                    <div class="form-group full-width" id="inspirationCreatorField" style="display:none;">
+                        <label for="inspirationCreatorSearch">CRÉATEUR DE LA CARTE</label>
+                        <div class="inspiration-creator-picker">
+                            <input type="search" id="inspirationCreatorSearch" placeholder="Rechercher un membre par nom ou e-mail…" autocomplete="off">
+                            <div id="inspirationCreatorResults" class="inspiration-creator-results" hidden></div>
+                        </div>
+                        <div id="inspirationCreatorSelection" class="help">Créateur actuel : chargement…</div>
+                        <div class="inspiration-creator-actions">
+                            <button type="button" id="inspirationCreatorValidate" class="primary-button">VALIDER</button>
+                            <button type="button" id="inspirationCreatorCancel" class="secondary-button">ANNULER</button>
+                        </div>
                     </div>
 
 <div class="form-group full-width quote-position-control" id="contentAccrochePositionControl">
