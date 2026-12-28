@@ -794,40 +794,36 @@ function mettreAJourMedailleVIP(audience){
  * Les dons ne sont pas encore connectés : leur facteur vaut donc 1.
  * Lors de leur future connexion, utiliser le montant TOTAL historique des dons.
  */
-function mettreAJourNombrePointsVIP(audienceMax, nombreParrainages, donsCumules, poucesVerts = 1){
-
+function mettreAJourNombrePointsVIP(audienceMax, nombreParrainages, donsCumules, poucesVerts = 1, likesInspirationsCreateur = 0){
   const facteur = valeur => {
     const nombre = Number(valeur);
     return Number.isFinite(nombre) && nombre > 0 ? nombre : 1;
   };
-
-  const audience = facteur(audienceMax);
-  const audiencePonderee = audience / 100;
+  const audiencePonderee = facteur(audienceMax) / 100;
   const parrainages = facteur(nombreParrainages);
   const dons = facteur(donsCumules);
   const evaluationsFavorables = facteur(poucesVerts);
-
-  // Même calcul que le déclencheur Supabase ; chaque facteur nul vaut 1.
-  const points = Math.min(2147483647, Math.round(audiencePonderee + parrainages * dons * evaluationsFavorables));
+  const likesCreateurPonderes = Math.max(0, Number(likesInspirationsCreateur) || 0) / 100;
+  const points = Math.min(2147483647, Math.round(audiencePonderee + parrainages * dons * evaluationsFavorables + likesCreateurPonderes));
   const element = document.getElementById("vipPoints");
-
-  if(element){
-    element.textContent = points.toLocaleString("fr-FR");
-  }
+  if(element) element.textContent = points.toLocaleString("fr-FR");
 }
 
 async function actualiserFacteurVotesVIP(profile){
   if(!profile || !currentUser?.id) return;
-  const {count,error} = await supabaseClient
-    .from("contenus_votes")
-    .select("id",{count:"exact",head:true})
-    .eq("user_id",currentUser.id)
-    .eq("vote",1);
-  if(error){
-    console.error("Impossible de charger le multiplicateur des évaluations :",error);
+  const [{count: votesPositifs, error: erreurVotes}, {count: likesCreateur, error: erreurLikes}] = await Promise.all([
+    supabaseClient.from("contenus_votes").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id).eq("vote",1),
+    supabaseClient.from("inspiration_votes").select("id, inspiration_contenus!inner(created_by)",{count:"exact",head:true}).eq("vote",1).eq("inspiration_contenus.created_by",currentUser.id)
+  ]);
+  if(erreurVotes){
+    console.error("Impossible de charger les évaluations positives du projet :",erreurVotes);
     return;
   }
-  mettreAJourNombrePointsVIP(profile.audience_max,profile.parrainage,1,count||0);
+  if(erreurLikes){
+    console.error("Impossible de charger les likes des cartes créées :",erreurLikes);
+    return;
+  }
+  mettreAJourNombrePointsVIP(profile.audience_max,profile.parrainage,1,votesPositifs||0,likesCreateur||0);
 }
 
 /*
@@ -1218,7 +1214,8 @@ function remplirProfil(profile){
     profile.audience_max,
     profile.parrainage,
     1,
-    1
+    1,
+    0
   );
   actualiserFacteurVotesVIP(profile);
 
