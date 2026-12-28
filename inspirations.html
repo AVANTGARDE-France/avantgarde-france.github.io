@@ -1434,19 +1434,12 @@ async function runShare(actionButton){
  if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
  const isMobileDownload=actionButton===mobileDownloadButton;
  const label=actionButton.querySelector(".inspiration-share-label");
- let localGifFile=null;
- // Ouvrir le sélecteur pendant le clic utilisateur : les navigateurs bloquent les pickers différés.
- if(!isMobileDownload&&!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]")&&window.__inspirationReferralId){
-  const animatedGif=[...source.querySelectorAll("img")].find(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
-  const gifUrl=animatedGif?.currentSrc||animatedGif?.src||"";
-  if(animatedGif&&gifUrl&&new URL(gifUrl,location.href).origin!==location.origin){
-   if(label)label.textContent="Sélection du GIF original…";
-   const picker=document.createElement("input");picker.type="file";picker.accept="image/gif,.gif";picker.style.cssText="position:fixed;left:-10000px;top:0";
-   document.body.appendChild(picker);
-   localGifFile=await new Promise(resolve=>{picker.addEventListener("change",()=>resolve(picker.files?.[0]||null),{once:true});picker.click();});
-   picker.remove();
-   if(!localGifFile){status("Sélection du GIF annulée.");if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";return}
-  }
+ let capturePromise=null;
+ const hasGif=[...source.querySelectorAll("img")].some(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
+ const hasVideo=!!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
+ if(!isMobileDownload&&hasGif&&!hasVideo){
+  if(!navigator.mediaDevices?.getDisplayMedia){status("La capture d'onglet n'est pas prise en charge par ce navigateur.");return}
+  capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
  }
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
  if(!user){status("Vous devez être connecté pour partager.");return}
@@ -1497,9 +1490,9 @@ async function runShare(actionButton){
    return;
   }
   if(label)label.textContent="Préparation du GIF…";
-  const gifShare=await import("./js/inspirations-gif-share.js?v=20261228-gif06");
+  const gifShare=await import("./js/inspirations-gif-share.js?v=20261228-gif07");
   const blob=await gifShare.generateGifShare({
-   source,sourceFile:localGifFile,
+   source,capturePromise,
    onProgress:message=>{if(label)label.textContent=message}
   });
   const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
