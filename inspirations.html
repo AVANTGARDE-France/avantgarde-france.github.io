@@ -1102,6 +1102,9 @@ body.inspiration-create-open{overflow:hidden}
 <style>
 #projectModalEdit[hidden]{display:none!important}
 .project-modal-back{position:relative}
+/* Le masquage des actions doit primer sur les règles de placement du verso. */
+#projectModalCard #inspirationShareButton[hidden],
+#projectModalCard #inspirationMobileDownloadButton[hidden]{display:none!important}
 </style>
 
 </head>
@@ -1324,7 +1327,7 @@ function openInspirationCard(cardElement){
  }
  const editButton=document.getElementById("projectModalEdit");
  if(editButton)editButton.hidden=!(currentUser&&item.created_by&&String(currentUser.id)===String(item.created_by));
- const draftCard=item.valide===false;
+ const draftCard=!item.valide;
  votePanel.innerHTML=draftCard?"":voteControls(item);
  votePanel.hidden=draftCard;votePanel.style.display=draftCard?"none":"flex";
  for(const shareButton of [document.getElementById("inspirationShareButton"),document.getElementById("inspirationMobileDownloadButton")]){if(shareButton){shareButton.hidden=draftCard;shareButton.style.display=draftCard?"none":"inline-flex";}}
@@ -1504,9 +1507,12 @@ async function runShare(actionButton){
  const modal=document.getElementById("projectModal");
  const source=document.getElementById("projectModalFront");
  const card=source?.querySelector(":scope > .project-card")||source?.querySelector(".project-card");
- if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
+ const flipState=document.querySelector("#projectModalCard .project-modal-card-inner");
+ const isVerso=modal?.classList.contains("is-flipped")||flipState?.classList.contains("is-flipped")||modal?.dataset.cardStage==="VERSO";
+ if(!source||!card||!modal?.classList.contains("open")||!isVerso){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
+ modal.dataset.cardStage="VERSO";
   const activeItem=items.find(x=>String(x.id)===String(document.getElementById("projectModalContent")?.dataset.itemId));
-  if(!activeItem||!activeItem.valide){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
+  if(!activeItem||activeItem.valide!==true){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
  const isMobileDownload=actionButton===mobileDownloadButton;
  const label=actionButton.querySelector(".inspiration-share-label");
  let capturePromise=null;
@@ -1622,7 +1628,7 @@ async function runShare(actionButton){
   busy=false;actionButton.disabled=false;
  }
 }
-button?.addEventListener("click",()=>runShare(button));
+button?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();runShare(button)});
 mobileDownloadButton?.addEventListener("click",event=>{
  // Capture le clic avant tout ancien gestionnaire mobile éventuellement conservé en cache.
  event.preventDefault();
