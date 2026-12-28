@@ -15,7 +15,8 @@ export async function generateGifShare({source,onProgress=()=>{}}){
   for(const img of images){
    const url=img.currentSrc||img.src;
    if(!url)continue;
-   let isGif=/\.gif(?:$|[?#])/i.test(url);
+   const isGif=/\.gif(?:$|[?#])/i.test(url);
+   if(!isGif)continue;
    let response;
    try{response=await fetch(url,{mode:"cors",credentials:"omit"});}
    catch(error){
@@ -24,11 +25,6 @@ export async function generateGifShare({source,onProgress=()=>{}}){
    }
    if(!response.ok){if(isGif)throw new Error("Impossible de récupérer le GIF source (HTTP "+response.status+").");continue;}
    const buffer=await response.arrayBuffer();
-   if(!isGif){
-    const type=(response.headers.get("content-type")||"").toLowerCase();
-    isGif=type.includes("image/gif");
-   }
-   if(!isGif)continue;
    let parsed,frames;
    try{parsed=parseGIF(buffer);frames=decompressFrames(parsed,true);}
    catch(error){throw new Error("Le GIF source n'a pas pu être décodé.");}
