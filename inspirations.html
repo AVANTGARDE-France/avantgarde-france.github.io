@@ -1505,10 +1505,20 @@ async function runShare(actionButton){
  const isMobileDownload=actionButton===mobileDownloadButton;
  const label=actionButton.querySelector(".inspiration-share-label");
  let capturePromise=null;
+ let restoreVersoAfterCapture=false;
  const hasGif=[...source.querySelectorAll("img")].some(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
  const hasVideo=!!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
  if(!isMobileDownload&&hasGif&&!hasVideo){
   if(!navigator.mediaDevices?.getDisplayMedia){status("La capture d'onglet n'est pas prise en charge par ce navigateur.");return}
+  // Le bouton est sur le verso : afficher le recto avant de lancer la capture écran.
+  const flip=document.querySelector("#projectModalCard .project-modal-card-inner");
+  restoreVersoAfterCapture=modal.classList.contains("is-flipped")||flip?.classList.contains("is-flipped");
+  if(restoreVersoAfterCapture){
+   modal.classList.remove("is-flipped");
+   flip?.classList.remove("is-flipped");
+   modal.dataset.cardStage="RECTO_AGRANDI";
+   document.getElementById("projectModalFront")?.setAttribute("aria-label","Recto de la carte.");
+  }
   capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
  }
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
@@ -1571,6 +1581,13 @@ async function runShare(actionButton){
   if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
+  if(restoreVersoAfterCapture&&modal?.classList.contains("open")){
+   const flip=document.querySelector("#projectModalCard .project-modal-card-inner");
+   flip?.classList.add("is-flipped");
+   modal.classList.add("is-flipped");
+   modal.dataset.cardStage="VERSO";
+   document.getElementById("projectModalFront")?.setAttribute("aria-label","Verso de la carte.");
+  }
   for(const d of decoders){try{d.close()}catch{}}
   for(const b of bitmaps){try{b.close()}catch{}}
   for(const pair of replacements.reverse()){if(pair.canvas.parentNode)pair.canvas.replaceWith(pair.img)}
