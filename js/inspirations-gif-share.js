@@ -4,11 +4,12 @@ export async function generateGifShare({source,onProgress=()=>{}}){
  if(!source)throw new Error("Recto de la carte introuvable.");
  const {parseGIF,decompressFrames}=await import("https://esm.sh/gifuct-js@2.1.2");
  const gifencModule = await import("https://esm.sh/gifenc@1.0.3?bundle");
- const GIFEncoder = typeof gifencModule.default === "function"
-  ? gifencModule.default
-  : gifencModule.GIFEncoder;
- const quantize = gifencModule.quantize || gifencModule.default?.quantize;
- const applyPalette = gifencModule.applyPalette || gifencModule.default?.applyPalette;
+ const gifencApi = gifencModule.default;
+ const GIFEncoder = gifencModule.GIFEncoder
+  || gifencApi?.GIFEncoder
+  || (typeof gifencApi === "function" ? gifencApi : null);
+ const quantize = gifencModule.quantize || gifencApi?.quantize;
+ const applyPalette = gifencModule.applyPalette || gifencApi?.applyPalette;
  if(typeof GIFEncoder!=="function"||typeof quantize!=="function"||typeof applyPalette!=="function"){
   throw new Error("Module GIF incompatible : exports reçus = "+Object.keys(gifencModule).join(", "));
  }
