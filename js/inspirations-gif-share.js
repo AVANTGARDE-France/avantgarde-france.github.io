@@ -3,10 +3,10 @@
 export async function generateGifShare({source,onProgress=()=>{}}){
  if(!source)throw new Error("Recto de la carte introuvable.");
  const {parseGIF,decompressFrames}=await import("https://esm.sh/gifuct-js@2.1.2");
- const gifenc=await import("https://esm.sh/gifenc@1.0.3");
- const GIFEncoder=gifenc.GIFEncoder||gifenc.default?.GIFEncoder||gifenc.default;
- const quantize=gifenc.quantize||gifenc.default?.quantize;
- const applyPalette=gifenc.applyPalette||gifenc.default?.applyPalette;
+ const gifenc=await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm");
+ const GIFEncoder=gifenc.GIFEncoder;
+ const quantize=gifenc.quantize;
+ const applyPalette=gifenc.applyPalette;
  if(typeof GIFEncoder!=="function"||typeof quantize!=="function"||typeof applyPalette!=="function")
   throw new Error("La bibliothèque d'export GIF a renvoyé un format de module inattendu.");
  const {toCanvas}=await import("https://esm.sh/html-to-image@1.11.11");
