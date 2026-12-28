@@ -117,7 +117,7 @@ def collect_xactions(url):
 def username_from_url(url):
     if not url:
         return None
-    match = re.search(r"(?:x\\.com|twitter\\.com)/@?([^/?#]+)", str(url).strip().rstrip("/"), re.I)
+    match = re.search(r"(?:x\.com|twitter\.com)/@?([^/?#]+)", str(url).strip().rstrip("/"), re.I)
     return match.group(1) if match else None
 
 def collect_youtube(url):
