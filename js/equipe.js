@@ -1361,6 +1361,10 @@ function ouvrirProfil(
 
 }
 
+// Point d'entrée partagé : la page Inspirations réutilise exactement
+// la fiche membre de l'équipe, sans dupliquer son rendu.
+window.avantgardeOpenMemberProfile = ouvrirProfil;
+
 
 /* =========================================================
    COMPTEUR DESCRIPTION
