@@ -1,5 +1,4 @@
-/* Capture du rendu visuel de la carte. La capture d'écran est fournie par le navigateur,
-   donc aucune lecture des pixels du GIF cross-origin ni requête vers son hébergeur. */
+/* Capture de la face avant agrandie : recadrage sur la carte elle-même, sans CORS. */
 export async function generateGifShare({source,capturePromise,onProgress=()=>{}}){
  if(!source||!capturePromise)throw new Error("Capture du navigateur non initialisée.");
  const {GIFEncoder,quantize,applyPalette}=await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js");
@@ -9,22 +8,26 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.srcObject=stream;
  const stop=()=>{try{track.stop()}catch{};try{video.pause();video.srcObject=null}catch{}};
  try{
-  onProgress("Préparation de la capture de l'onglet…");
+  onProgress("Préparation du recto agrandi…");
   await video.play();
   if(!video.videoWidth||!video.videoHeight)await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("Flux de capture illisible."));});
-  const rect=source.getBoundingClientRect(),sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
-  const crop={x:Math.max(0,rect.left*sx),y:Math.max(0,rect.top*sy),w:Math.min(video.videoWidth-rect.left*sx,rect.width*sx),h:Math.min(video.videoHeight-rect.top*sy,rect.height*sy)};
-  if(crop.w<2||crop.h<2)throw new Error("Carte hors zone capturée. Choisis « Cet onglet » dans la fenêtre du navigateur.");
-  const width=540,height=Math.round(540*crop.h/crop.w),canvas=document.createElement("canvas");
-  canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],frameDelay=50,duration=5000,start=performance.now();
-  onProgress("Capture de l'animation (5 secondes)…");
+  const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
+  if(!card)throw new Error("Impossible de trouver le recto de la carte.");
+  const rect=card.getBoundingClientRect();
+  const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
+  const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
+  const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,Math.round(rect.width*sx)),h:Math.min(video.videoHeight-top,Math.round(rect.height*sy))};
+  if(crop.w<2||crop.h<2)throw new Error("Le recto est hors de la zone capturée. Choisis « Cet onglet ».");
+  const scale=Math.min(1,800/crop.w),width=Math.max(2,Math.round(crop.w*scale)),height=Math.max(2,Math.round(crop.h*scale));
+  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],frameDelay=100,duration=5000,start=performance.now();
+  onProgress("Capture du recto (5 secondes)…");
   while(performance.now()-start<duration){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    frames.push(ctx.getImageData(0,0,width,height));
    await new Promise(resolve=>setTimeout(resolve,frameDelay));
-   if(frames.length>=100)break;
+   if(frames.length>=60)break;
   }
   if(frames.length<2)throw new Error("Pas assez d'images capturées.");
   stop();onProgress("Encodage du GIF…");
