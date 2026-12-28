@@ -1326,7 +1326,7 @@ function openInspirationCard(cardElement){
  if(!backArt){backArt=document.createElement("img");backArt.className="project-modal-back-art";backArt.alt="";backArt.setAttribute("aria-hidden","true");back.insertBefore(backArt,back.firstChild)}
  backArt.src=imageUrl;backArt.style.display=imageUrl?"block":"none";
  modalTitle.textContent=item.titre||"";
- modalContent.dataset.itemId=String(item.id);
+ modalContent.dataset.itemId=String(item.id);modalContent.dataset.itemValidated=item.valide?"true":"false";
  modalContent.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
  const creatorBox=document.getElementById("projectModalCreator");
  const creator= item.created_by ? creatorProfiles.get(String(item.created_by)) : null;
@@ -1537,8 +1537,7 @@ async function runShare(actionButton){
  const isVerso=modal?.classList.contains("is-flipped")||flipState?.classList.contains("is-flipped")||modal?.dataset.cardStage==="VERSO";
  if(!source||!card||!modal?.classList.contains("open")||!isVerso){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
  modal.dataset.cardStage="VERSO";
-  const activeItem=items.find(x=>String(x.id)===String(document.getElementById("projectModalContent")?.dataset.itemId));
-  if(!activeItem||!activeItem.valide){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
+  if(document.getElementById("projectModalContent")?.dataset.itemValidated!=="true"){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
  const isMobileDownload=actionButton===mobileDownloadButton;
  const label=actionButton.querySelector(".inspiration-share-label");
  let capturePromise=null;
