@@ -3,15 +3,12 @@
 export async function generateGifShare({source,onProgress=()=>{}}){
  if(!source)throw new Error("Recto de la carte introuvable.");
  const {parseGIF,decompressFrames}=await import("https://esm.sh/gifuct-js@2.1.2");
- const gifencModule = await import("https://esm.sh/gifenc@1.0.3?bundle");
- const gifencApi = gifencModule.default;
- const GIFEncoder = gifencModule.GIFEncoder
-  || gifencApi?.GIFEncoder
-  || (typeof gifencApi === "function" ? gifencApi : null);
- const quantize = gifencModule.quantize || gifencApi?.quantize;
- const applyPalette = gifencModule.applyPalette || gifencApi?.applyPalette;
+ const gifencModule = await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js");
+ const GIFEncoder = gifencModule.GIFEncoder;
+ const quantize = gifencModule.quantize;
+ const applyPalette = gifencModule.applyPalette;
  if(typeof GIFEncoder!=="function"||typeof quantize!=="function"||typeof applyPalette!=="function"){
-  throw new Error("Module GIF incompatible : exports reçus = "+Object.keys(gifencModule).join(", "));
+  throw new Error("Exports gifenc invalides : "+Object.keys(gifencModule).join(", "));
  }
  const {toCanvas}=await import("https://esm.sh/html-to-image@1.11.11");
  const images=[...source.querySelectorAll("img")];
