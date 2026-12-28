@@ -1323,7 +1323,7 @@ async function ouvrirFicheCreateur(userId){
   // conserver ce mode de chargement pour exposer correctement son point d'entrée.
   if(typeof window.avantgardeOpenMemberProfile!=="function"){
    await new Promise((resolve,reject)=>{
-    const existing=[...document.scripts].find(script=>/\\/js\\/equipe\\.js(?:\\?|$)/.test(script.src));
+    const existing=[...document.scripts].find(script=>/\/js\/equipe\.js(?:\?|$)/.test(script.src));
     if(existing){existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",()=>reject(new Error("Chargement de la fiche membre impossible.")),{once:true});if(window.avantgardeOpenMemberProfile)resolve();return}
     const script=document.createElement("script");
     script.src="./js/equipe.js?v=creator-profile-20261228-2";
