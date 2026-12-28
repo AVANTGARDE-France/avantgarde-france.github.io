@@ -54,6 +54,15 @@ function closeModal() {
 }
 
 async function currentAuthenticatedUser() {
+    // Une session absente signifie simplement que le visiteur n'est pas connecté.
+    // Lire d'abord la session locale évite de traiter l'absence de connexion
+    // comme une erreur réseau lors de l'appel distant getUser().
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = sessionData?.session;
+    if (!session?.user) return null;
+
+    // Une session existe : on vérifie alors réellement l'identité auprès de Supabase.
     const { data, error } = await supabase.auth.getUser();
     if (error) throw error;
     return data?.user || null;
