@@ -142,14 +142,8 @@ const inspirationCreatorCancel = $("inspirationCreatorCancel");
 ========================================================= */
 
 function afficherCreateurSelection(profile) {
-    if (!inspirationCreatorSelection) return;
-    if (!profile) {
-        inspirationCreatorSelection.textContent = "Aucun créateur sélectionné.";
-        return;
-    }
-    inspirationCreatorSelection.textContent =
-        "Créateur sélectionné : " + (profile.nom || "Membre") +
-        (profile.email ? " · " + profile.email : "");
+    if (!inspirationCreatorSearch) return;
+    inspirationCreatorSearch.value = profile ? (profile.nom || profile.email || "") : "";
 }
 
 function initialiserSelecteurCreateur(item) {
@@ -157,7 +151,6 @@ function initialiserSelecteurCreateur(item) {
     inspirationCreatorId = item.created_by || null;
     inspirationCreatorOriginalId = inspirationCreatorId;
     inspirationCreatorCandidate = null;
-    if (inspirationCreatorSearch) inspirationCreatorSearch.value = "";
     if (inspirationCreatorResults) {
         inspirationCreatorResults.innerHTML = "";
         inspirationCreatorResults.hidden = true;
@@ -227,7 +220,6 @@ function initialiserEvenementsSelecteurCreateur() {
         }
         inspirationCreatorId = inspirationCreatorCandidate.id;
         inspirationCreators.set(String(inspirationCreatorId), inspirationCreatorCandidate);
-        inspirationCreatorOriginalId = inspirationCreatorId;
         afficherCreateurSelection(inspirationCreatorCandidate);
         if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
         showMessage("Créateur de la carte mis à jour. Enregistrez le contenu pour confirmer.");
@@ -237,7 +229,6 @@ function initialiserEvenementsSelecteurCreateur() {
         inspirationCreatorId = inspirationCreatorOriginalId;
         inspirationCreatorCandidate = null;
         const profile = inspirationCreatorId ? inspirationCreators.get(String(inspirationCreatorId)) : null;
-        if (inspirationCreatorSearch) inspirationCreatorSearch.value = "";
         if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
         afficherCreateurSelection(profile || (inspirationCreatorId ? {nom: inspirationCreatorId} : null));
     });
