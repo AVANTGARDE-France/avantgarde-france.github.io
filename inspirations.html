@@ -1650,7 +1650,7 @@ async function runShare(actionButton){
   busy=false;actionButton.disabled=false;
  }
 }
-button?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();runShare(button)});
+button?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(busy)return;runShare(button).catch(error=>{console.error("Erreur au démarrage du partage Inspiration",error);status(error?.message||"Le partage n’a pas pu démarrer.");button.disabled=false;busy=false;const label=button.querySelector(".inspiration-share-label");if(label)label.innerHTML="Partager<br>via PC";});});
 mobileDownloadButton?.addEventListener("click",event=>{
  // Capture le clic avant tout ancien gestionnaire mobile éventuellement conservé en cache.
  event.preventDefault();
@@ -1658,7 +1658,7 @@ mobileDownloadButton?.addEventListener("click",event=>{
  if(busy)return;
  const referralId=window.__inspirationReferralId;
  mobileCopyPromise=referralId?copyShareText(versoText(referralId)):Promise.resolve(false);
- runShare(mobileDownloadButton);
+ runShare(mobileDownloadButton).catch(error=>{console.error("Erreur au démarrage du partage mobile Inspiration",error);status(error?.message||"Le partage n’a pas pu démarrer.");mobileDownloadButton.disabled=false;busy=false;});
 },true);
 </script>
 <!-- Ancien module de test YouTube désactivé : le partage mobile utilise désormais le moteur commun GIF/vidéo. -->
