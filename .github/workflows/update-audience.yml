@@ -49,7 +49,8 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/2scraper/tiktok-profile-scraper.git /tmp/tiktok-profile-scraper
           python -m venv /tmp/tt-venv
-          /tmp/tt-venv/bin/pip install -q -r /tmp/tiktok-profile-scraper/requirements.txt
+          /tmp/tt-venv/bin/pip install -q -r /tmp/tiktok-profile-scraper/requirements-playwright.txt
+          /tmp/tt-venv/bin/playwright install chromium
 
       - name: Installer Socialfetch (YouTube uniquement)
         run: |
@@ -66,6 +67,7 @@ jobs:
           TT_SCRIPT: /tmp/tiktok-profile-scraper/playwright_scraper.py
           FB_PYTHON: /tmp/fb-venv/bin/python
           TT_PYTHON: /tmp/tt-venv/bin/python
+          YOUTUBE_SCRIPT: scripts/collect-youtube-subscribers.py
           SOCIALFETCH: /tmp/socialfetch/socialfetch
           X_ACTIONS_SCRIPT: /tmp/xactions-runtime/collect-x-audience.mjs
           PYTHONUNBUFFERED: "1"
