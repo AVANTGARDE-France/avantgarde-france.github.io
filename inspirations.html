@@ -1384,7 +1384,7 @@ async function runShare(actionButton){
   }
   let localGifFile=null;
   if(!isMobileDownload){
-   const animatedGif=[...source.querySelectorAll("img")].find(img=>/\\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
+   const animatedGif=[...source.querySelectorAll("img")].find(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
    const gifUrl=animatedGif?.currentSrc||animatedGif?.src||"";
    if(animatedGif&&gifUrl&&!gifUrl.startsWith(location.origin)){
     if(label)label.textContent="Sélection du GIF original…";
