@@ -48,6 +48,12 @@ let currentProfile = null;
 let messageTimer = null;
 let contentMode = 'project';
 let modeToggle = null;
+let inspirationShowAll = false;
+let inspirationCreatorId = null;
+let inspirationCreatorOriginalId = null;
+let inspirationCreatorCandidate = null;
+let inspirationCreatorSearchTimer = null;
+let inspirationCreatorSearchSequence = 0;
 function tableName(base) { return contentMode === 'inspiration' ? ({menus:'inspiration_menus',sous_menus:'inspiration_sous_menus',contenus:'inspiration_contenus'})[base] : base; }
 
 
@@ -122,7 +128,119 @@ const modalCloseButton = $("modalCloseButton");
 const modalCancelButton = $("modalCancelButton");
 
 const addMenuButton = $("addMenuButton");
+const inspirationDraftFilter = $("inspirationDraftFilter");
+const inspirationCreatorField = $("inspirationCreatorField");
+const inspirationCreatorSearch = $("inspirationCreatorSearch");
+const inspirationCreatorResults = $("inspirationCreatorResults");
+const inspirationCreatorSelection = $("inspirationCreatorSelection");
+const inspirationCreatorValidate = $("inspirationCreatorValidate");
+const inspirationCreatorCancel = $("inspirationCreatorCancel");
 
+
+/* =========================================================
+   SELECTEUR DU CREATEUR DES INSPIRATIONS
+========================================================= */
+
+function afficherCreateurSelection(profile) {
+    if (!inspirationCreatorSelection) return;
+    if (!profile) {
+        inspirationCreatorSelection.textContent = "Aucun créateur sélectionné.";
+        return;
+    }
+    inspirationCreatorSelection.textContent =
+        "Créateur sélectionné : " + (profile.nom || "Membre") +
+        (profile.email ? " · " + profile.email : "");
+}
+
+function initialiserSelecteurCreateur(item) {
+    if (!inspirationCreatorField) return;
+    inspirationCreatorId = item.created_by || null;
+    inspirationCreatorOriginalId = inspirationCreatorId;
+    inspirationCreatorCandidate = null;
+    if (inspirationCreatorSearch) inspirationCreatorSearch.value = "";
+    if (inspirationCreatorResults) {
+        inspirationCreatorResults.innerHTML = "";
+        inspirationCreatorResults.hidden = true;
+    }
+    const profile = inspirationCreatorId
+        ? inspirationCreators.get(String(inspirationCreatorId))
+        : null;
+    afficherCreateurSelection(profile || (inspirationCreatorId ? {nom: inspirationCreatorId} : null));
+}
+
+function initialiserEvenementsSelecteurCreateur() {
+    if (!inspirationCreatorSearch || inspirationCreatorSearch.dataset.initialized === "true") return;
+    inspirationCreatorSearch.dataset.initialized = "true";
+
+    inspirationCreatorSearch.addEventListener("input", () => {
+        const term = inspirationCreatorSearch.value.trim();
+        window.clearTimeout(inspirationCreatorSearchTimer);
+        const sequence = ++inspirationCreatorSearchSequence;
+        if (term.length < 2) {
+            if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
+            return;
+        }
+        inspirationCreatorSearchTimer = window.setTimeout(async () => {
+            try {
+                const safeTerm = term.replace(/[,%()]/g, " ").trim();
+                const [byName, byEmail] = await Promise.all([
+                    supabase.from("profiles").select("id,nom,email").ilike("nom", "%" + safeTerm + "%").limit(8),
+                    supabase.from("profiles").select("id,nom,email").ilike("email", "%" + safeTerm + "%").limit(8)
+                ]);
+                if (sequence !== inspirationCreatorSearchSequence) return;
+                if (byName.error) throw byName.error;
+                if (byEmail.error) throw byEmail.error;
+                const unique = new Map();
+                [...(byName.data || []), ...(byEmail.data || [])].forEach(profile => unique.set(String(profile.id), profile));
+                const results = Array.from(unique.values()).slice(0, 10);
+                inspirationCreatorResults.innerHTML = "";
+                if (!results.length) {
+                    inspirationCreatorResults.innerHTML = '<div class="help" style="padding:10px">Aucun membre trouvé.</div>';
+                } else {
+                    results.forEach(profile => {
+                        const option = document.createElement("button");
+                        option.type = "button";
+                        option.innerHTML = "<strong>" + escapeHtml(profile.nom || "Membre") + "</strong>" +
+                            (profile.email ? "<small>" + escapeHtml(profile.email) + "</small>" : "");
+                        option.addEventListener("click", () => {
+                            inspirationCreatorCandidate = profile;
+                            inspirationCreatorResults.hidden = true;
+                            inspirationCreatorSearch.value = profile.nom || profile.email || "";
+                            afficherCreateurSelection(profile);
+                        });
+                        inspirationCreatorResults.appendChild(option);
+                    });
+                }
+                inspirationCreatorResults.hidden = false;
+            } catch (error) {
+                console.error("Recherche du créateur impossible :", error);
+                showMessage("Impossible de rechercher les membres : " + (error.message || "erreur inconnue"), "error");
+            }
+        }, 220);
+    });
+
+    inspirationCreatorValidate?.addEventListener("click", () => {
+        if (!inspirationCreatorCandidate) {
+            showMessage("Sélectionnez d'abord un membre dans les résultats.", "error");
+            return;
+        }
+        inspirationCreatorId = inspirationCreatorCandidate.id;
+        inspirationCreators.set(String(inspirationCreatorId), inspirationCreatorCandidate);
+        inspirationCreatorOriginalId = inspirationCreatorId;
+        afficherCreateurSelection(inspirationCreatorCandidate);
+        if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
+        showMessage("Créateur de la carte mis à jour. Enregistrez le contenu pour confirmer.");
+    });
+
+    inspirationCreatorCancel?.addEventListener("click", () => {
+        inspirationCreatorId = inspirationCreatorOriginalId;
+        inspirationCreatorCandidate = null;
+        const profile = inspirationCreatorId ? inspirationCreators.get(String(inspirationCreatorId)) : null;
+        if (inspirationCreatorSearch) inspirationCreatorSearch.value = "";
+        if (inspirationCreatorResults) inspirationCreatorResults.hidden = true;
+        afficherCreateurSelection(profile || (inspirationCreatorId ? {nom: inspirationCreatorId} : null));
+    });
+}
 
 /* =========================================================
    RECTO
@@ -2508,6 +2626,11 @@ function renderSousMenu(
                     ) ===
                     toId(
                         submenu.id
+                    ) &&
+                    (
+                        contentMode !== "inspiration" ||
+                        inspirationShowAll ||
+                        !content.valide
                     )
             )
             .slice()
@@ -3710,6 +3833,13 @@ function ouvrirContenu(id) {
 
     }
 
+    if (inspirationCreatorField) {
+        inspirationCreatorField.style.display = contentMode === "inspiration" ? "" : "none";
+    }
+    if (contentMode === "inspiration") {
+        initialiserSelecteurCreateur(item);
+    }
+
     if (contentTitle) {
 
         contentTitle.value =
@@ -4085,7 +4215,8 @@ async function enregistrerContenu() {
 .update(contentMode === "inspiration" ? {
                     titre, html, sous_menu_id: nouveauSousMenuId,
                     position: nouvellePosition, photo_url: photo || null,
-                    accroche: accroche || null, accroche_position: accrochePosition
+                    accroche: accroche || null, accroche_position: accrochePosition,
+                    created_by: inspirationCreatorId || contenu.created_by || null
                 } : {
                     titre, html, sous_menu_id: nouveauSousMenuId,
                     position: nouvellePosition, photo_url: photo || null,
@@ -4156,6 +4287,8 @@ async function enregistrerContenu() {
 ========================================================= */
 
 function initialiserEvenementsEditeur() {
+
+    initialiserEvenementsSelecteurCreateur();
 
     document
         .querySelectorAll(
@@ -5529,6 +5662,14 @@ function actualiserInterfaceMode() {
     if (panelIntro) panelIntro.textContent = intro;
     if (welcomeTitle) welcomeTitle.textContent = title.toUpperCase();
     if (treeTitle) treeTitle.textContent = inspiration ? "STRUCTURE DES INSPIRATIONS" : "STRUCTURE DU PROJET";
+    if (inspirationDraftFilter) {
+        inspirationDraftFilter.hidden = !inspiration;
+        inspirationDraftFilter.textContent = inspirationShowAll ? "Afficher brouillons" : "Afficher tout";
+        inspirationDraftFilter.title = inspirationShowAll
+            ? "Afficher uniquement les brouillons"
+            : "Afficher aussi les cartes validées";
+    }
+    if (inspirationCreatorField && !inspiration) inspirationCreatorField.style.display = "none";
     if (modeToggle) {
         modeToggle.setAttribute("aria-pressed", inspiration ? "true" : "false");
         modeToggle.querySelector(".content-mode-toggle-label").textContent =
@@ -5557,6 +5698,15 @@ async function changerModeContenu(nextMode) {
     catch (error) { showMessage("Impossible de charger cette bibliothèque : " + (error?.message || "erreur inconnue"), "error"); }
 }
 function initialiserBasculeContenu() {
+    if (inspirationDraftFilter && inspirationDraftFilter.dataset.initialized !== "true") {
+        inspirationDraftFilter.dataset.initialized = "true";
+        inspirationDraftFilter.addEventListener("click", () => {
+            if (contentMode !== "inspiration") return;
+            inspirationShowAll = !inspirationShowAll;
+            actualiserInterfaceMode();
+            renderTree();
+        });
+    }
     modeToggle = $("contentModeToggle");
     if (!modeToggle || modeToggle.dataset.initialized === "true") return;
     modeToggle.dataset.initialized = "true";
