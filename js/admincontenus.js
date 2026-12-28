@@ -173,6 +173,7 @@ function initialiserEvenementsSelecteurCreateur() {
     inspirationCreatorSearch.dataset.initialized = "true";
 
     inspirationCreatorSearch.addEventListener("input", () => {
+        inspirationCreatorCandidate = null;
         const term = inspirationCreatorSearch.value.trim();
         window.clearTimeout(inspirationCreatorSearchTimer);
         const sequence = ++inspirationCreatorSearchSequence;
