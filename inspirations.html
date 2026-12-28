@@ -1074,6 +1074,15 @@ html.inspiration-gif-capturing #projectModalFront .project-card:hover,
 html.inspiration-gif-capturing #projectModalFront .project-card.is-enlarged,
 html.inspiration-gif-capturing #projectModalFront .project-card.is-enlarged:hover{transition:none!important;transform:none!important;zoom:2!important;animation:none!important}
 html.inspiration-gif-capturing #projectModalFront .project-card *{animation-play-state:paused!important}
+
+/* Stabilisation stricte de la géométrie pendant la capture GIF. */
+html.inspiration-gif-capturing #projectModalCard,
+html.inspiration-gif-capturing #projectModalCard *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.inspiration-gif-capturing #projectModalFront>.project-card,
+html.inspiration-gif-capturing #projectModalFront>.project-card:hover,
+html.inspiration-gif-capturing #projectModalFront>.project-card.is-enlarged,
+html.inspiration-gif-capturing #projectModalFront>.project-card.is-enlarged:hover{transform:none!important;translate:none!important;top:0!important;left:0!important}
+html.inspiration-gif-capturing #projectModalFront{overflow:hidden!important}
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
