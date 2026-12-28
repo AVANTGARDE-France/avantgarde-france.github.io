@@ -30,11 +30,11 @@
     .vip-score-formula>b{text-align:center;color:var(--gold,#d6ad55);font-size:15px;line-height:1}
     .vip-score-rule{padding:12px 14px;border-left:3px solid var(--gold,#d6ad55);background:rgba(214,173,85,.08)}
     .vip-score-note{color:#c5d0df!important;font-size:12px!important}
-    #profileModalPoints{position:relative;cursor:help}
-    .vip-score-hover-help{position:absolute;z-index:10020;top:calc(100% + 9px);left:0;width:min(560px, calc(100vw - 36px));max-height:70vh;overflow:auto;padding:18px;border:1px solid rgba(214,173,85,.55);border-radius:10px;background:#07152d;color:#f5f3ed;box-shadow:0 12px 36px #0009;text-align:left;white-space:normal;cursor:auto}
+    #profileModalPoints{cursor:help}
+    .vip-score-hover-help{position:fixed;z-index:10020;width:min(560px,calc(100vw - 36px));max-height:64vh;overflow:auto;box-sizing:border-box;padding:18px;border:1px solid rgba(214,173,85,.55);border-radius:10px;background:#07152d;color:#f5f3ed;box-shadow:0 12px 36px #0009;text-align:left;white-space:normal;cursor:auto}
     .vip-score-hover-help h2{font-size:17px}
     .vip-score-hover-help p{margin:8px 0}
-    @media(max-width:520px){.vip-score-hover-help{position:fixed;top:18vh;left:18px;width:calc(100vw - 36px);max-height:64vh}.vip-score-help-modal h2{font-size:18px}}
+    @media(max-width:520px){.vip-score-hover-help{max-height:60vh;padding:14px}.vip-score-help-modal h2{font-size:18px}}
   `;
   document.head.appendChild(style);
 
@@ -53,17 +53,44 @@
   const points = document.getElementById("profileModalPoints");
   if (points) {
     let aide = null;
+    let fermeture = null;
+    const annulerFermeture = () => {
+      if (fermeture) clearTimeout(fermeture);
+      fermeture = null;
+    };
+    const fermer = () => {
+      annulerFermeture();
+      aide?.remove();
+      aide = null;
+    };
+    const programmerFermeture = () => {
+      annulerFermeture();
+      fermeture = setTimeout(fermer, 180);
+    };
     const afficher = () => {
+      annulerFermeture();
       if (aide) return;
       aide = document.createElement("div");
       aide.className = "vip-score-hover-help";
       aide.innerHTML = contenu;
-      aide.addEventListener("pointerleave", () => { aide?.remove(); aide = null; });
-      points.appendChild(aide);
+      aide.addEventListener("pointerenter", annulerFermeture);
+      aide.addEventListener("pointerleave", programmerFermeture);
+      document.body.appendChild(aide);
+      const rect = points.getBoundingClientRect();
+      const marge = 18;
+      const largeur = Math.min(560, window.innerWidth - marge * 2);
+      aide.style.width = largeur + "px";
+      const hauteur = Math.min(aide.offsetHeight, window.innerHeight * 0.64);
+      const gauche = Math.max(marge, Math.min(rect.left, window.innerWidth - largeur - marge));
+      const haut = rect.bottom + 9 + hauteur <= window.innerHeight - marge
+        ? rect.bottom + 9
+        : Math.max(marge, rect.top - hauteur - 9);
+      aide.style.left = gauche + "px";
+      aide.style.top = haut + "px";
     };
     points.addEventListener("pointerenter", afficher);
-    points.addEventListener("pointerleave", () => { aide?.remove(); aide = null; });
+    points.addEventListener("pointerleave", programmerFermeture);
     points.addEventListener("focus", afficher);
-    points.addEventListener("blur", () => { aide?.remove(); aide = null; });
+    points.addEventListener("blur", programmerFermeture);
   }
 })();
