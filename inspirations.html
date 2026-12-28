@@ -902,10 +902,11 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 
 
 /* Fermeture explicite du verso : les clics dans la carte ne la ferment plus. */
+#projectModalCard .project-modal-edit{position:absolute!important;top:10px!important;right:48px!important;z-index:20!important;width:30px!important;height:30px!important;display:grid!important;place-items:center!important;padding:0!important;border:1px solid rgba(214,173,85,.9)!important;border-radius:50%!important;background:rgba(7,21,45,.94)!important;color:#f0d58a!important;cursor:pointer!important;box-shadow:0 2px 8px #0008!important}#projectModalCard .project-modal-edit:hover{background:#d6ad55!important;color:#07152d!important}#projectModalCard .project-modal-edit:focus-visible{outline:2px solid #f0d58a!important;outline-offset:3px!important}
 #projectModalCard .project-modal-back-close{position:absolute!important;top:10px!important;right:10px!important;z-index:20!important;width:30px!important;height:30px!important;display:grid!important;place-items:center!important;padding:0!important;border:1px solid rgba(239,65,53,.8)!important;border-radius:50%!important;background:rgba(7,21,45,.92)!important;color:#ef4135!important;font:700 22px/1 Arial,sans-serif!important;cursor:pointer!important;box-shadow:0 2px 8px #0008!important;}
 #projectModalCard .project-modal-back-close:hover{background:#ef4135!important;color:#fff!important;}
 #projectModalCard .project-modal-back-close:focus-visible{outline:2px solid #f0d58a!important;outline-offset:3px!important;}
-@media(max-width:620px){#projectModalCard .project-modal-back-close{top:7px!important;right:7px!important;width:27px!important;height:27px!important;font-size:20px!important}}
+@media(max-width:620px){#projectModalCard .project-modal-edit{top:7px!important;right:41px!important;width:27px!important;height:27px!important}#projectModalCard .project-modal-back-close{top:7px!important;right:7px!important;width:27px!important;height:27px!important;font-size:20px!important}}
 
 /* Signature Avant-gardE : remonter uniquement le nom de 5 px sur les rectos. */
 :is(#projectGrid,#projectModalFront) .inspiration-card-brand .brand-name{
@@ -1086,7 +1087,7 @@ jamais une boîte de hauteur fixe qui coupe le texte. */
 <div class="project-modal-card-inner">
 <div class="project-modal-face project-modal-front" id="projectModalFront"></div>
 <div class="project-modal-face project-modal-back">
-<button id="projectModalBackClose" class="project-modal-back-close" type="button" aria-label="Fermer la carte" title="Fermer">×</button>
+<button id="projectModalEdit" class="project-modal-edit" type="button" aria-label="Modifier cette carte" title="Modifier cette carte"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button id="projectModalBackClose" class="project-modal-back-close" type="button" aria-label="Fermer la carte" title="Fermer">×</button>
 <div id="projectVotePanel" class="project-vote-panel"></div>
 <button id="inspirationMobileDownloadButton" type="button" aria-label="Partager via mobile" title="Partager via mobile"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>via mobile</span></button>
 <button id="inspirationShareButton" type="button" aria-label="Partager via PC" title="Partager via un ordinateur"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="inspiration-share-label">Partager<br>via PC</span></button>
@@ -1219,6 +1220,7 @@ if(statusNode){statusNode.textContent="Vous devez être connecté pour noter.";s
 
 document.getElementById("projectModalClose")?.addEventListener("click",closeInspirationModal);
 document.getElementById("projectModalBackClose")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeInspirationModal()});
+document.getElementById("projectModalEdit")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const id=modalContent?.dataset.itemId;if(!id)return;const url=new URL("admin.html",location.href);url.searchParams.set("tab","contentProjectTab");url.searchParams.set("contentMode","inspiration");url.searchParams.set("contentId",id);location.href=url.href});
 modal?.addEventListener("inspiration:share-complete",()=>closeInspirationModal());
 modal?.addEventListener("click",e=>{if(e.target===modal&&["AGRANDISSEMENT","RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))closeInspirationModal()});
 
