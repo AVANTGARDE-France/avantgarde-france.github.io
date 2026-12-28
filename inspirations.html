@@ -1335,6 +1335,7 @@ async function runShare(actionButton){
  const card=source?.querySelector(":scope > .project-card")||source?.querySelector(".project-card");
  if(!source||!card||!modal?.classList.contains("open")||modal.dataset.cardStage!=="VERSO"){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
  const isMobileDownload=actionButton===mobileDownloadButton;
+ const label=actionButton.querySelector(".inspiration-share-label");
  let localGifFile=null;
  // Ouvrir le sélecteur pendant le clic utilisateur : les navigateurs bloquent les pickers différés.
  if(!isMobileDownload&&window.__inspirationReferralId){
@@ -1346,11 +1347,12 @@ async function runShare(actionButton){
    document.body.appendChild(picker);
    localGifFile=await new Promise(resolve=>{picker.addEventListener("change",()=>resolve(picker.files?.[0]||null),{once:true});picker.click();});
    picker.remove();
+   if(!localGifFile){status("Sélection du GIF annulée.");if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";return}
   }
  }
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
  if(!user){status("Vous devez être connecté pour partager.");return}
- busy=true;actionButton.disabled=true;const label=actionButton.querySelector(".inspiration-share-label");
+ busy=true;actionButton.disabled=true;
  let composition=null,parent=null,next=null,sourceStyle=null,sourceClass=null,showSocialAfterRestore=false;
  const decoders=[],bitmaps=[],replacements=[],animatedLayers=[];
  try{
