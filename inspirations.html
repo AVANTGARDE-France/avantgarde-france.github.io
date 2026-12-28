@@ -1255,7 +1255,7 @@ nativeShareButton?.addEventListener("click",async e=>{
  if(!pendingNativeShare)return;
  const {blob,title,text}=pendingNativeShare;
  const safeName=(title||"inspiration").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,55)||"inspiration";
- const file=new File([blob],"avantgarde-"+safeName+".mp4",{type:"video/mp4",lastModified:Date.now()});
+ const mime=pendingNativeShare.mime||"video/mp4";const extension=pendingNativeShare.extension||"mp4";const file=new File([blob],"avantgarde-"+safeName+"."+extension,{type:mime,lastModified:Date.now()});
  try{
   if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[file]}))throw new Error("Le partage de fichiers n’est pas pris en charge par ce navigateur.");
   await navigator.share({files:[file],title:title||"Avant-gardE",text});
@@ -1283,9 +1283,9 @@ function versoText(referralId){
  const cardText=(copy.innerText||copy.textContent||"").replace(/\r/g,"").split("\n").map(x=>x.replace(/[\t ]+/g," ").trim()).filter(Boolean).join("\n");
  return cardText+"\n\nDeviens Avant-gardistE avec moi!\nMon code parrainage : "+referralId+"\nSi tu es curieux, viens sur notre site internet!";
 }
-function download(blob,title){
+function download(blob,title,extension="mp4"){
  const name=(title||"inspiration").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,55)||"inspiration";
- const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="avantgarde-"+name+".mp4";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="avantgarde-"+name+"."+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
 }
 async function copyShareText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(_){}
@@ -1301,12 +1301,29 @@ async function finishShare(blob,user,isMobile=false){
  if(isMobile){
   pendingNativeShare={blob,title,text:shareText};
   if(nativeShareButton)nativeShareButton.hidden=false;
-  status(copied?"Vidéo prête : appuie sur « Enregistrer », puis choisis « Enregistrer la vidéo » ou « Enregistrer dans Fichiers » dans la feuille iOS.":"Vidéo prête. La copie du texte a échoué ; tu pourras le copier depuis la carte.");
+  status(copied?(mime==="image/gif"?"GIF animé prêt à partager.":"Vidéo prête : appuie sur « Enregistrer », puis choisis « Enregistrer la vidéo » ou « Enregistrer dans Fichiers » dans la feuille iOS."):(mime==="image/gif"?"GIF animé prêt. Le texte pourra être copié depuis la carte.":"Vidéo prête. La copie du texte a échoué ; tu pourras le copier depuis la carte."));
  }else{
   download(blob,title);
   status(copied
    ?"Votre vidéo est prête dans les téléchargements (Ctrl + J), pour votre publication !\\nLe texte du verso a été copié : un simple Ctrl + V suffit dans le champ texte.\\nÀ bientôt !"
    :"Votre vidéo est prête dans les téléchargements (Ctrl + J), pour votre publication.\\nLa copie du texte du verso a échoué : vous pouvez le copier depuis la carte.\\nÀ bientôt !");
+ }
+ return copied;
+}
+async function finishGifShare(blob,user,isMobile=false){
+ const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
+ const shareText=versoText(user.id);
+ const copied=mobileCopyPromise?await mobileCopyPromise:await copyShareText(shareText);
+ mobileCopyPromise=null;
+ if(isMobile){
+  pendingNativeShare={blob,title,text:shareText,mime:"image/gif",extension:"gif"};
+  if(nativeShareButton)nativeShareButton.hidden=false;
+  status(copied?"GIF animé prêt : appuie sur « Enregistrer » pour le partager.":"GIF animé prêt. Le texte du verso pourra être copié depuis la carte.");
+ }else{
+  download(blob,title,"gif");
+  status(copied
+   ?"Votre GIF animé est prêt dans les téléchargements. Le texte du verso a été copié : Ctrl + V suffit dans le champ texte.\nÀ bientôt !"
+   :"Votre GIF animé est prêt dans les téléchargements. La copie du texte a échoué : vous pouvez le copier depuis la carte.");
  }
  return copied;
 }
@@ -1365,143 +1382,16 @@ async function runShare(actionButton){
     if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
    return;
   }
-  if(label)label.textContent="Préparation 10 %…";
-  await import("https://esm.sh/@superhq/webmotion@0.18.2/elements");
-  const rect=source.getBoundingClientRect();
-  if(!rect.width||!rect.height)throw new Error("Le recto agrandi est introuvable.");
-  parent=source.parentNode;next=source.nextSibling;sourceStyle=source.getAttribute("style");sourceClass=source.getAttribute("class");
-  composition=document.createElement("w-composition");
-  composition.setAttribute("width","1080");composition.setAttribute("height","1350");composition.setAttribute("fps","30");composition.setAttribute("duration",String(exportDurationFrames));
-  composition.style.cssText="position:fixed;left:-20000px;top:0;width:1080px;height:1350px;overflow:hidden;pointer-events:none";
-  const stage=document.createElement("w-el");stage.setAttribute("x","0");stage.setAttribute("y","0");stage.setAttribute("width","1080");stage.setAttribute("height","1350");
-  stage.style.cssText="display:block;width:1080px;height:1350px;overflow:hidden";
-  // On déplace la face entière : son ID #projectModalFront reste en place dans la cascade CSS.
-  // Aucun clone, wrapper de carte, HTML de carte ou CSS de carte n'est créé.
-  const scale=Math.min(1080/rect.width,1350/rect.height);
-  source.style.setProperty("position","absolute","important");
-  source.style.setProperty("left",((1080-rect.width*scale)/2)+"px","important");
-  source.style.setProperty("top",((1350-rect.height*scale)/2)+"px","important");
-  source.style.setProperty("width",rect.width+"px","important");
-  source.style.setProperty("height",rect.height+"px","important");
-  source.style.setProperty("min-width",rect.width+"px","important");
-  source.style.setProperty("min-height",rect.height+"px","important");
-  source.style.setProperty("transform","scale("+scale+")","important");
-  source.style.setProperty("transform-origin","top left","important");
-  source.style.setProperty("margin","0","important");
-  stage.appendChild(source);composition.appendChild(stage);document.body.appendChild(composition);
-  await composition.ready;if(document.fonts?.ready)await document.fonts.ready;
-  const imgs=[...card.querySelectorAll("img")];
-  await Promise.all(imgs.map(img=>img.decode?.().catch(()=>{})||Promise.resolve()));
-  let animatedCount=0;
-  for(const img of imgs){
-   const url=img.currentSrc||img.src;if(!url)continue;
-   const extension=(new URL(url,location.href).pathname.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"";
-   let response;
-   try{response=await fetch(url,{mode:"cors",credentials:"omit"})}
-   catch(error){/* Image distante sans CORS : on conserve l’élément img d’origine comme solution de repli. */continue}
-   if(!response.ok){/* Ressource distante indisponible pour le décodage : conserver l’image DOM. */continue}
-   const headerType=(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
-   const type=headerType.startsWith("image/")?headerType:({gif:"image/gif",apng:"image/apng",webp:"image/webp",png:"image/png"}[extension]||"");
-   if(!type.startsWith("image/"))continue;
-   let decoder=null;
-   try{
-    const frames=[],durations=[];let total=0;
-    if(typeof ImageDecoder!=="undefined"){
-     if(typeof ImageDecoder.isTypeSupported==="function"&&!await ImageDecoder.isTypeSupported(type)){
-      /* Format non pris en charge : conserver l’image DOM sans animation exportée. */
-      continue;
-     }
-     decoder=new ImageDecoder({data:await response.arrayBuffer(),type});decoders.push(decoder);await decoder.tracks.ready;
-     const track=decoder.tracks.selectedTrack;
-     if(!track||track.frameCount<2){decoder.close();decoders.pop();continue}
-     for(let n=0;n<track.frameCount;n++){
-      const decoded=await decoder.decode({frameIndex:n});
-      const bitmap=await createImageBitmap(decoded.image);
-      frames.push(bitmap);bitmaps.push(bitmap);
-      const duration=Math.max(20000,decoded.image.duration||100000);
-      durations.push(duration);total+=duration;decoded.image.close();
-     }
-    }else if(type==="image/gif"){
-     // Safari iOS : ImageDecoder n'est pas disponible. gifuct-js décode le GIF
-     // puis on recompose ses patches sur un canvas avant de capturer chaque image.
-     const {parseGIF,decompressFrames}=await import("https://esm.sh/gifuct-js@2.1.2");
-     const gif=parseGIF(await response.arrayBuffer());
-     const gifFrames=decompressFrames(gif,true);
-     if(!gifFrames||gifFrames.length<2)continue;
-     const logical=gif.lsd||gif.header||{};
-     const gifCanvas=document.createElement("canvas");
-     gifCanvas.width=logical.width||img.naturalWidth;
-     gifCanvas.height=logical.height||img.naturalHeight;
-     const gifCtx=gifCanvas.getContext("2d",{willReadFrequently:true});
-     if(!gifCtx)throw new Error("Canvas GIF indisponible sur ce navigateur.");
-     const backgroundIndex=logical.backgroundColorIndex;
-     const backgroundColor=Array.isArray(gif.gct)&&gif.gct[backgroundIndex]?gif.gct[backgroundIndex]:null;
-     const restoreBackground=(left,top,width,height,transparent)=>{
-      if(transparent||!backgroundColor){gifCtx.clearRect(left,top,width,height);return}
-      gifCtx.save();gifCtx.fillStyle=`rgb(${backgroundColor[0]},${backgroundColor[1]},${backgroundColor[2]})`;
-      gifCtx.fillRect(left,top,width,height);gifCtx.restore();
-     };
-     const firstFrame=gifFrames[0];
-     if(backgroundColor&&firstFrame?.transparentIndex!==backgroundIndex){
-      gifCtx.fillStyle=`rgb(${backgroundColor[0]},${backgroundColor[1]},${backgroundColor[2]})`;
-      gifCtx.fillRect(0,0,gifCanvas.width,gifCanvas.height);
-     }else gifCtx.clearRect(0,0,gifCanvas.width,gifCanvas.height);
-     const patchCanvas=document.createElement("canvas");
-     const patchCtx=patchCanvas.getContext("2d");
-     if(!patchCtx)throw new Error("Décodage des fragments GIF indisponible.");
-     for(const frame of gifFrames){
-      const prior=frame.disposalType===3?gifCtx.getImageData(0,0,gifCanvas.width,gifCanvas.height):null;
-      patchCanvas.width=frame.dims.width;patchCanvas.height=frame.dims.height;
-      const patch=new ImageData(new Uint8ClampedArray(frame.patch),frame.dims.width,frame.dims.height);
-      patchCtx.putImageData(patch,0,0);
-      // drawImage applique la transparence source-over ; putImageData sur le canevas
-      // principal écraserait les pixels précédents avec les pixels transparents.
-      gifCtx.drawImage(patchCanvas,frame.dims.left,frame.dims.top);
-      const bitmap=await createImageBitmap(gifCanvas);
-      frames.push(bitmap);bitmaps.push(bitmap);
-      const duration=Math.max(20000,(frame.delay||100)*1000);
-      durations.push(duration);total+=duration;
-      if(frame.disposalType===2){
-       // Disposal 2 restaure la zone à la couleur de fond logique du GIF.
-       // Elle n'est transparente que si l'index de fond est aussi l'index transparent de cette frame.
-       restoreBackground(frame.dims.left,frame.dims.top,frame.dims.width,frame.dims.height,frame.transparentIndex===backgroundIndex);
-      }else if(frame.disposalType===3&&prior)gifCtx.putImageData(prior,0,0);
-     }
-    }else{
-     /* Le navigateur ne décode pas ce format : conserver l’image DOM. */
-     continue;
-    }
-    const canvas=document.createElement("canvas");
-    canvas.className=img.className;canvas.style.cssText=img.style.cssText;
-    canvas.width=img.naturalWidth||frames[0].width;canvas.height=img.naturalHeight||frames[0].height;
-    canvas.setAttribute("aria-hidden","true");
-    img.replaceWith(canvas);replacements.push({img,canvas});
-    const ctx=canvas.getContext("2d",{alpha:true});
-    if(!ctx)throw new Error("Canvas d’animation indisponible.");
-    const draw=frame=>{
-     const time=(frame/30*1000000)%total;let elapsed=0,index=0;
-     while(index<durations.length-1&&elapsed+durations[index]<=time){elapsed+=durations[index];index++}
-     ctx.clearRect(0,0,canvas.width,canvas.height);
-     ctx.drawImage(frames[index],0,0,canvas.width,canvas.height);
-     // Invalide le cache DOM de WebMotion : les pixels du canvas changent à chaque frame.
-     canvas.setAttribute("data-wm-frame",String(frame));
-    };
-    draw(0);animatedLayers.push(draw);animatedCount++;
-   }catch(error){
-    if(decoder){try{decoder.close()}catch{}}
-    const decoderIndex=decoders.indexOf(decoder);if(decoderIndex>=0)decoders.splice(decoderIndex,1);
-    /* Échec de décodage (dont CORS) : ne pas bloquer le partage, garder l’image d’origine. */
-   }
-  }
-  /* Les animations distantes non accessibles restent affichées via leur img d’origine. */
-  const renderFrame=composition.renderFrameAt.bind(composition);
-  composition.renderFrameAt=frame=>{for(const draw of animatedLayers)draw(frame);renderFrame(frame)};
-  if(label)label.textContent="Création 0 %…";
-  const blob=await composition.export({onProgress:({frame,total})=>{if(label)label.textContent="Création "+Math.round(frame/total*100)+" %…"}});
-  if(!(blob instanceof Blob)||blob.size<10000)throw new Error("WebMotion n’a pas produit de vidéo exploitable.");
+  if(label)label.textContent="Préparation du GIF…";
+  const gifShare=await import("./js/inspirations-gif-share.js?v=20261228-gif01");
+  const blob=await gifShare.generateGifShare({
+   source,
+   onProgress:message=>{if(label)label.textContent=message}
+  });
   const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
-   await finishShare(blob,user,isMobileDownload);showSocialAfterRestore=true;
-   if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
+  await finishGifShare(blob,user,isMobileDownload);
+  showSocialAfterRestore=true;
+  if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
   for(const d of decoders){try{d.close()}catch{}}
