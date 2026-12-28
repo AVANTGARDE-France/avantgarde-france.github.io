@@ -1524,7 +1524,22 @@ async function runShare(actionButton){
    modal.dataset.cardStage="RECTO_AGRANDI";
    document.getElementById("projectModalFront")?.setAttribute("aria-label","Recto de la carte.");
   }
-  capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
+  try{
+   capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
+  }catch(captureError){
+   if(restoreVersoAfterCapture){
+    flip?.classList.add("is-flipped");modal.classList.add("is-flipped");modal.dataset.cardStage="VERSO";
+    document.getElementById("projectModalFront")?.setAttribute("aria-label","Verso de la carte.");
+   }
+   status(captureError?.message||"Impossible de démarrer la capture de l'onglet.");return;
+  }
+  capturePromise=capturePromise.catch(captureError=>{
+   if(restoreVersoAfterCapture&&modal?.classList.contains("open")){
+    flip?.classList.add("is-flipped");modal.classList.add("is-flipped");modal.dataset.cardStage="VERSO";
+    document.getElementById("projectModalFront")?.setAttribute("aria-label","Verso de la carte.");
+   }
+   throw new Error(captureError?.name==="NotAllowedError"?"Capture annulée. Autorise le partage de l'onglet pour créer le GIF.":(captureError?.message||"Capture impossible."));
+  });
  }
  const session=await supabase.auth.getSession();const user=session?.data?.session?.user;
  if(!user){if(capturePromise)capturePromise.then(stream=>stream.getTracks().forEach(track=>track.stop())).catch(()=>{});status("Vous devez être connecté pour partager.");return}
