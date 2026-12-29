@@ -78,7 +78,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // du navigateur, sans le redémarrer. Une séquence n'est retenue que si elle
   // réapparaît trois fois ; on attend ensuite la prochaine frontière de cycle
   // et on encode un cycle entier à partir de cette frontière.
-  const signatures=[],maxFrames=5400,minLag=6,windowSize=18,started=performance.now();
+  const signatures=[],maxFrames=900,minLag=2,windowSize=6,started=performance.now(),hardDeadline=started+30000;
   let encodedFrames=0,cycleLag=0,cycleStartIndex=0,nextBoundary=0;
   const encodeFrame=async()=>{
    const timestamp=(encodedFrames*frameMs)/1000;
@@ -108,23 +108,23 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    return 0;
   };
   const waitNextFrame=async()=>{
-   // requestVideoFrameCallback peut rester en attente pour toujours si
-   // l'utilisateur arrête le partage : aucun nouveau frame ne sera livré.
-   // Un pas temporisé garantit que l'état du MediaStream est revérifié.
+   // Attente bornée : aucune étape ne peut laisser l’export tourner indéfiniment.
    await pause(frameMs);
-   if(track.readyState!=="live")throw new Error("Capture arrêtée : finalisation interrompue.");
+   if(track.readyState!=="live")throw new Error("Capture arrêtée : export interrompu.");
+   if(performance.now()>hardDeadline)throw new Error("Boucle GIF non détectée en 30 secondes. Arrêt de sécurité : relance le partage en laissant le GIF visible.");
   };
   onProgress("Synchronisation : analyse de la boucle du GIF…");
   let observed=0;
   while(!cycleLag){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
-   if(signatures.length>=maxFrames)throw new Error("Aucune boucle complète reconnue après 180 secondes. Vérifie que le GIF est bien animé, puis réessaie.");
+   if(signatures.length>=maxFrames)throw new Error("Boucle GIF non détectée en 30 secondes. Arrêt de sécurité : relance le partage en laissant le GIF visible.");
    signatures.push(makeSignature());
    cycleLag=findCycle(signatures);
    if(cycleLag){
     cycleStartIndex=signatures.length-windowSize-2*cycleLag;
     const currentIndex=signatures.length-1;
     nextBoundary=cycleStartIndex+(Math.floor((currentIndex-cycleStartIndex)/cycleLag)+1)*cycleLag;
+    if(nextBoundary-currentIndex>cycleLag*2)nextBoundary=currentIndex+cycleLag;
    }else if(signatures.length%90===0){
     onProgress("Analyse du GIF : "+Math.round((performance.now()-started)/1000)+" s…");
    }
