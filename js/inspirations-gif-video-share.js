@@ -65,7 +65,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   await output.start();
   onProgress(elementCrop?"Capture directe de la carte (Region Capture)…":"Capture du GIF (recadrage de secours)…");
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
-  signatureCanvas.width=4;signatureCanvas.height=4;
+  signatureCanvas.width=16;signatureCanvas.height=16;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
   // Forcer un vrai rechargement réseau du GIF après validation de l'onglet.
   // Un fragment (#...) ne change pas la requête HTTP et ne redémarre pas
@@ -83,21 +83,24 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const makeSignature=()=>{
    const crop=getLiveCrop();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
-   signatureContext.drawImage(canvas,0,0,width,height,0,0,4,4);
-   const rgba=signatureContext.getImageData(0,0,4,4).data,signature=new Uint8Array(16);
-   for(let p=0;p<16;p++){const k=p*4;signature[p]=Math.round(rgba[k]*.299+rgba[k+1]*.587+rgba[k+2]*.114)}
+   signatureContext.drawImage(canvas,0,0,width,height,0,0,16,16);
+   const rgba=signatureContext.getImageData(0,0,16,16).data,signature=new Uint8Array(256);
+   for(let p=0;p<256;p++){const k=p*4;signature[p]=Math.round(rgba[k]*.299+rgba[k+1]*.587+rgba[k+2]*.114)}
    return signature;
   };
   const matchesAtLag=(history,lag)=>{
-   for(let j=0;j<windowSize;j++){
-    const a=history[history.length-windowSize+j],b=history[history.length-windowSize+j-lag];
-    if(!a||!b||frameDistance(a,b)>17)return false;
+   // Vérifier 12 images consécutives sur trois occurrences du même motif.
+   const sample=12,base=history.length-sample;
+   if(base-2*lag<0)return false;
+   for(let j=0;j<sample;j++){
+    const a=history[base+j],b=history[base+j-lag],d=history[base+j-2*lag];
+    if(!a||!b||!d||frameDistance(a,b)>7||frameDistance(a,d)>7)return false;
    }
    return true;
   };
   const findCycle=history=>{
-   if(history.length<windowSize*2+minLag)return 0;
-   const maxLag=Math.min(history.length-windowSize,minLag+Math.floor((history.length-minLag)/3)*3);
+   if(history.length<windowSize*2+minLag*2)return 0;
+   const maxLag=Math.floor((history.length-12)/2);
    for(let lag=minLag;lag<=maxLag;lag++)if(matchesAtLag(history,lag))return lag;
    return 0;
   };
