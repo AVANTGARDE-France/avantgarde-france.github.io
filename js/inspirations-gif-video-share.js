@@ -37,7 +37,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
     fresh.addEventListener("load",()=>{clearTimeout(timer);resolve()},{once:true});
     fresh.addEventListener("error",()=>{clearTimeout(timer);reject(new Error("Le GIF n'a pas pu être relancé avec son URL d'origine."))},{once:true});
    });
-   img.replaceWith(fresh);fresh.src=url;await loaded;
+   img.replaceWith(fresh);gifImages[gifImages.indexOf(img)]=fresh;fresh.src=url;await loaded;
    if(fresh.decode)await fresh.decode();
   }
 
