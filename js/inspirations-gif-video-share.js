@@ -35,7 +35,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   await output.start();
   onProgress("Capture du cycle complet du GIF…");
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
-  signatureCanvas.width=8;signatureCanvas.height=8;
+  signatureCanvas.width=4;signatureCanvas.height=4;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
   const signatures=[],pendingFrames=[],maxFrames=3600,minLag=30,windowSize=8,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
@@ -56,12 +56,14 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    if(signatures.length>=maxFrames)throw new Error("La boucle du GIF n’a pas été reconnue en 120 secondes. La capture a été arrêtée pour éviter une durée infinie.");
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    signatureContext.drawImage(canvas,0,0,width,height,0,0,8,8);
-   signatures.push(signatureContext.getImageData(0,0,8,8).data.slice());
+   const rgba=signatureContext.getImageData(0,0,4,4).data,signature=new Uint8Array(16);
+   for(let p=0;p<16;p++){const k=p*4;signature[p]=Math.round(rgba[k]*.299+rgba[k+1]*.587+rgba[k+2]*.114)}
+   signatures.push(signature);
    if(signatures.length>=windowSize*2+minLag){
     // Recherche deux fois par seconde pour limiter le coût CPU.
     if(signatures.length%15===0){
      const maxLag=Math.min(signatures.length-windowSize,minLag+Math.floor((signatures.length-minLag)/3)*3);
-     for(let lag=minLag;lag<=maxLag;lag+=3){
+     for(let lag=minLag;lag<=maxLag;lag++){
       if(matchesAtLag(lag)){cycleDetected=true;cycleLag=lag;break;}
      }
     }
