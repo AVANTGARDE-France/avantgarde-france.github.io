@@ -19,26 +19,37 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
   const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,Math.round(rect.width*sx)),h:Math.min(video.videoHeight-top,Math.round(rect.height*sy))};
   if(crop.w<2||crop.h<2)throw new Error("Le recto est hors de la zone capturée. Choisis « Cet onglet ».");
-  const scale=Math.min(1,1000/crop.w),width=Math.max(2,Math.round(crop.w*scale)),height=Math.max(2,Math.round(crop.h*scale));
+  const scale=Math.min(1,1080/crop.w),width=Math.max(2,Math.round(crop.w*scale)),height=Math.max(2,Math.round(crop.h*scale));
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],frameDelay=100,duration=5000,start=performance.now();
+  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],frameDelay=50,duration=5000,start=performance.now();
   onProgress("Capture du recto avec cadrage fixe (5 secondes)…");
   while(performance.now()-start<duration){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    frames.push(ctx.getImageData(0,0,width,height));
    await new Promise(resolve=>setTimeout(resolve,frameDelay));
-   if(frames.length>=60)break;
+   if(frames.length>=100)break;
   }
   if(frames.length<2)throw new Error("Pas assez d'images capturées.");
   stop();onProgress("Encodage du GIF…");
   // Palette globale commune à toutes les images pour préserver les couleurs et éviter le scintillement.
-  const sampleParts=[];
+  // Échantillonnage stratifié plus dense, réparti sur toute l'animation.
+  // Un buffer typé évite le surcoût mémoire d'un grand tableau JavaScript.
+  const pixelCount=width*height;
+  const sampleStep=8;
+  const samplesPerFrame=Math.ceil(pixelCount/sampleStep);
+  const sampleBuffer=new Uint8Array(frames.length*samplesPerFrame*4);
+  let sampleOffset=0;
   for(const frame of frames){
-   const data=frame.data,step=16;
-   for(let p=0;p<data.length;p+=4*step)sampleParts.push(data[p],data[p+1],data[p+2],data[p+3]);
+   const data=frame.data;
+   for(let p=0;p<data.length;p+=4*sampleStep){
+    sampleBuffer[sampleOffset++]=data[p];
+    sampleBuffer[sampleOffset++]=data[p+1];
+    sampleBuffer[sampleOffset++]=data[p+2];
+    sampleBuffer[sampleOffset++]=data[p+3];
+   }
   }
-  const palette=quantize(new Uint8Array(sampleParts),256);
+  const palette=quantize(sampleBuffer.subarray(0,sampleOffset),256);
   const gif=GIFEncoder();
   for(let i=0;i<frames.length;i++){
    const indexed=applyPalette(frames[i].data,palette);
