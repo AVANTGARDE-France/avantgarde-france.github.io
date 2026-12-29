@@ -1073,6 +1073,8 @@ html.inspiration-gif-capturing #projectModalFront>.project-card:hover,
 html.inspiration-gif-capturing #projectModalFront>.project-card.is-enlarged,
 html.inspiration-gif-capturing #projectModalFront>.project-card.is-enlarged:hover{transform:none!important;translate:none!important;top:0!important;left:0!important}
 html.inspiration-gif-capturing #projectModalFront{overflow:hidden!important}
+/* Pendant l’export GIF, le centre de la carte reste fixe même si le navigateur redimensionne le viewport pour son bandeau de capture. */
+html.inspiration-gif-capturing #projectModalCard{top:var(--gif-capture-center-y,50%)!important;left:var(--gif-capture-center-x,50%)!important}
 </style>
 <script type="importmap">
 {"imports":{"mp4box":"https://esm.sh/mp4box@2.4.1?bundle"}}
@@ -1639,6 +1641,17 @@ async function runShare(actionButton){
  const label=actionButton.querySelector(".inspiration-share-label");
  let capturePromise=null;
  let restoreVersoAfterCapture=false;
+ let capturePositionVars=null;
+ const restoreCapturePosition=()=>{
+  const root=document.documentElement;
+  root.classList.remove("inspiration-gif-capturing");
+  if(capturePositionVars){
+   for(const [name,value,priority] of capturePositionVars){
+    if(value)root.style.setProperty(name,value,priority);else root.style.removeProperty(name);
+   }
+   capturePositionVars=null;
+  }
+ };
  const hasGif=[...source.querySelectorAll("img")].some(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
  const hasVideo=!!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
  const hasImage=!!source.querySelector(".project-card-image-wrap .project-card-image");
@@ -1654,9 +1667,19 @@ async function runShare(actionButton){
    document.getElementById("projectModalFront")?.setAttribute("aria-label","Recto de la carte.");
   }
   try{
+   if(hasGif){
+    const root=document.documentElement,modalCard=document.getElementById("projectModalCard");
+    const rect=modalCard?.getBoundingClientRect();
+    if(rect){
+     capturePositionVars=["--gif-capture-center-x","--gif-capture-center-y"].map(name=>[name,root.style.getPropertyValue(name),root.style.getPropertyPriority(name)]);
+     root.style.setProperty("--gif-capture-center-x",(rect.left+rect.width/2)+"px");
+     root.style.setProperty("--gif-capture-center-y",(rect.top+rect.height/2)+"px");
+    }
+   }
    document.documentElement.classList.add("inspiration-gif-capturing");
    capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
   }catch(captureError){
+   restoreCapturePosition();
    if(restoreVersoAfterCapture){
     flip?.classList.add("is-flipped");modal.classList.add("is-flipped");modal.dataset.cardStage="VERSO";
     document.getElementById("projectModalFront")?.setAttribute("aria-label","Verso de la carte.");
@@ -1725,7 +1748,7 @@ async function runShare(actionButton){
   }
   if(!isMobileDownload&&hasGif){
    if(label)label.textContent="Extraction du GIF en MP4…";
-   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20261229-mp4-4");
+   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20261229-mp4-5");
    const blob=await gifVideoShare.generateGifVideoShare({
     source,capturePromise,
     onProgress:message=>{if(label)label.textContent=message}
@@ -1759,7 +1782,7 @@ async function runShare(actionButton){
   if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
  }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
  finally{
-  document.documentElement.classList.remove("inspiration-gif-capturing");
+  restoreCapturePosition();
   if(restoreVersoAfterCapture&&modal?.classList.contains("open")){
    const flip=document.querySelector("#projectModalCard .project-modal-card-inner");
    flip?.classList.add("is-flipped");
