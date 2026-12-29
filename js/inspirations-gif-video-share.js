@@ -27,6 +27,14 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    try{
     const cropTarget=await CropTarget.fromElement(card);
     await track.cropTo(cropTarget);
+    // Laisser le flux vidéo appliquer ses nouvelles dimensions avant
+    // de créer le canvas de sortie.
+    if(video.requestVideoFrameCallback){
+     await new Promise(resolve=>video.requestVideoFrameCallback(()=>resolve()));
+     await new Promise(resolve=>video.requestVideoFrameCallback(()=>resolve()));
+    }else{
+     await pause(120);
+    }
     elementCrop=true;
    }catch(error){
     console.warn("Region Capture indisponible, retour au recadrage de l'onglet :",error);
