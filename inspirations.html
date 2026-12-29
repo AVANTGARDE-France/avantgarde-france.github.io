@@ -1355,6 +1355,8 @@ async function ouvrirFicheCreateur(userId){
  }catch(error){console.error("Ouverture de la fiche du créateur impossible :",error);window.alert("La fiche de ce membre n’a pas pu s’ouvrir. Réessayez dans quelques instants.");}
 }
 function openInspirationCard(cardElement){
+ const shareStatus=document.getElementById("inspirationShareStatus");
+ if(shareStatus){shareStatus.textContent="";shareStatus.classList.remove("visible");}
  const item=items.find(x=>String(x.id)===String(cardElement.dataset.id));
  if(!item||!modal||modal.classList.contains("open"))return;
  const front=document.getElementById("projectModalFront");
@@ -1434,6 +1436,8 @@ function openInspirationCard(cardElement){
  },1000);
 }
 function closeInspirationModal(){
+ const shareStatus=document.getElementById("inspirationShareStatus");
+ if(shareStatus){shareStatus.textContent="";shareStatus.classList.remove("visible");}
  if(!modal)return;
  modal.dataset.cardStage="FERME";
  modal.classList.remove("open","is-flipped");
