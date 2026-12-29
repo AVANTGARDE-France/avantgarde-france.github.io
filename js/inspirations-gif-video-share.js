@@ -37,7 +37,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
   signatureCanvas.width=4;signatureCanvas.height=4;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
-  const signatures=[],pendingFrames=[],maxFrames=3600,minLag=30,windowSize=8,started=performance.now();
+  const signatures=[],pendingFrames=[],maxFrames=150,minLag=30,windowSize=8,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
   const encodeFrame=async(time)=>{
    const timestamp=Math.max(lastEncodedTimestamp+frameMs,(time-started)/1000);
@@ -53,7 +53,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   while(!cycleDetected){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    const now=performance.now();
-   if(signatures.length>=maxFrames)throw new Error("La boucle du GIF n’a pas été reconnue en 120 secondes. La capture a été arrêtée pour éviter une durée infinie.");
+   if(signatures.length>=maxFrames)throw new Error("La boucle du GIF n’a pas été reconnue en 5 secondes. La capture a été arrêtée.");
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    signatureContext.drawImage(canvas,0,0,width,height,0,0,8,8);
    const rgba=signatureContext.getImageData(0,0,4,4).data,signature=new Uint8Array(16);
