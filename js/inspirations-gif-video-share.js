@@ -24,7 +24,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // On conserve strictement la même URL (pas de requête modifiée/CORS).
   const gifImages=[...card.querySelectorAll("img")].filter(img=>{
    const url=img.currentSrc||img.src||img.getAttribute("src")||"";
-   try{return /\\.gif$/i.test(new URL(url,document.baseURI).pathname)}catch{return false}
+   try{return /\.gif$/i.test(new URL(url,document.baseURI).pathname)}catch{return false}
   });
   for(const img of gifImages){
    const url=img.currentSrc||img.src;
@@ -171,6 +171,9 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   }
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
+  // Toutes les images sont déjà copiées dans la source MP4 : arrêter immédiatement
+  // la capture navigateur avant la finalisation du conteneur, qui peut être lente.
+  stop();
   onProgress("Cycle complet capturé ("+(cycleLag/30).toFixed(1)+" s). Finalisation du MP4 H.264…");
   await output.finalize();
   const buffer=output.target.buffer;
