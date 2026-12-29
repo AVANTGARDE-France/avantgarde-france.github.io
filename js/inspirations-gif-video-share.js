@@ -19,11 +19,14 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   if(track.getSettings?.().displaySurface&&track.getSettings().displaySurface!=="browser")throw new Error("Choisis « Cet onglet » dans la fenêtre de capture pour extraire correctement la carte.");
   const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
   if(!card)throw new Error("Impossible de trouver le recto de la carte.");
-  const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
   const initialRect=card.getBoundingClientRect();
   const width=1080,height=Math.round(1080*initialRect.height/initialRect.width),canvas=document.createElement("canvas");
   canvas.width=width;canvas.height=height;
   const getLiveCrop=()=>{
+   // Le navigateur peut modifier la hauteur du viewport lorsqu'il affiche
+   // son indicateur de capture. Recalculer l'échelle à chaque image évite
+   // un décalage vertical et une bande vide au bas de la carte.
+   const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
    const rect=card.getBoundingClientRect();
    const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
    const right=Math.round(rect.right*sx),bottom=Math.round(rect.bottom*sy);
