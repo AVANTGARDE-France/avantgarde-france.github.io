@@ -26,7 +26,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const restartCardGifs=async()=>{
    const images=[...card.querySelectorAll("img")].filter(img=>{
     const url=img.currentSrc||img.src||img.getAttribute("src")||"";
-    try{return /\\.gif$/i.test(new URL(url,document.baseURI).pathname)}catch{return false}
+    try{return /\.gif$/i.test(new URL(url,document.baseURI).pathname)}catch{return false}
    });
    if(!images.length)throw new Error("Aucun GIF animé détecté dans la carte.");
    for(const original of images){
