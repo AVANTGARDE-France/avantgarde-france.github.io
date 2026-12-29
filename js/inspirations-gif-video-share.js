@@ -13,19 +13,30 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
  const stop=()=>{for(const t of stream.getTracks()){try{t.stop()}catch{}}try{video.pause();video.srcObject=null}catch{}};
  let output=null,videoSource=null;
  try{
-  onProgress("Préparation de la capture du GIF…");
+  onProgress("Préparation de la capture ciblée de la carte…");
   await video.play();
   if(!video.videoWidth||!video.videoHeight)await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("Flux de capture illisible."));});
   if(track.getSettings?.().displaySurface&&track.getSettings().displaySurface!=="browser")throw new Error("Choisis « Cet onglet » dans la fenêtre de capture pour extraire correctement la carte.");
   const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
   if(!card)throw new Error("Impossible de trouver le recto de la carte.");
+  // Region Capture : le navigateur recadre le flux sur l'élément DOM lui-même.
+  // Cela conserve le vrai rendu HTML/GIF, sans CORS ni reconstruction canvas,
+  // et le recadrage suit l'élément au lieu de suivre le viewport.
+  let elementCrop=false;
+  if("CropTarget" in window && typeof CropTarget.fromElement==="function" && typeof track.cropTo==="function"){
+   try{
+    const cropTarget=await CropTarget.fromElement(card);
+    await track.cropTo(cropTarget);
+    elementCrop=true;
+   }catch(error){
+    console.warn("Region Capture indisponible, retour au recadrage de l'onglet :",error);
+   }
+  }
   const initialRect=card.getBoundingClientRect();
   const width=1080,height=Math.round(1080*initialRect.height/initialRect.width),canvas=document.createElement("canvas");
   canvas.width=width;canvas.height=height;
   const getLiveCrop=()=>{
-   // Le navigateur peut modifier la hauteur du viewport lorsqu'il affiche
-   // son indicateur de capture. Recalculer l'échelle à chaque image évite
-   // un décalage vertical et une bande vide au bas de la carte.
+   if(elementCrop)return {x:0,y:0,w:video.videoWidth,h:video.videoHeight};
    const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
    const rect=card.getBoundingClientRect();
    const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
@@ -44,7 +55,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   videoSource=new CanvasSource(canvas,{codec:"avc",quality:new Quality({bitrate:10_000_000})});
   output.addVideoTrack(videoSource,{frameRate:30});
   await output.start();
-  onProgress("Capture du cycle complet du GIF…");
+  onProgress(elementCrop?"Capture directe de la carte (Region Capture)…":"Capture du GIF (recadrage de secours)…");
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
   signatureCanvas.width=4;signatureCanvas.height=4;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
