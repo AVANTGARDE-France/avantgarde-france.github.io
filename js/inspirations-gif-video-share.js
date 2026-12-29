@@ -83,7 +83,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,Quality}=media;
   output=new Output({format:new Mp4OutputFormat(),target:new BufferTarget()});
   videoSource=new CanvasSource(canvas,{codec:"avc",quality:new Quality({bitrate:10_000_000})});
-  output.addVideoTrack(videoSource,{frameRate:30});
+  output.addVideoTrack(videoSource,{frameRate:60});
   await output.start();
   onProgress(elementCrop?"Capture directe de la carte (Region Capture)…":"Capture du GIF (recadrage de secours)…");
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
@@ -102,17 +102,19 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // et on encode un cycle entier à partir de cette frontière.
   const signatures=[],bufferedFrames=[],minLag=15,windowSize=6,started=performance.now();
   let encodedFrames=0,cycleLag=0;
-  const encodeFrame=async(blob)=>{
-   const bitmap=await createImageBitmap(blob);
+  const encodeFrame=async(frame,index)=>{
+   const bitmap=await createImageBitmap(frame.blob);
    try{
     ctx.clearRect(0,0,width,height);
     ctx.drawImage(bitmap,0,0,width,height);
-    const timestamp=(encodedFrames*frameMs)/1000;
-    await videoSource.add(timestamp,frameMs/1000);encodedFrames++;
+    const next=bufferedFrames[index+1];
+    const duration=next?Math.max(0.001,(next.elapsed-frame.elapsed)/1000):Math.max(0.001,(frameMs)/1000);
+    await videoSource.add(frame.elapsed/1000,duration);encodedFrames++;
    }finally{bitmap.close?.()}
   };
   const saveFrame=()=>new Promise((resolve,reject)=>{
-   canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Impossible de mémoriser une image du GIF.")),"image/jpeg",0.92);
+   const elapsed=performance.now()-started;
+   canvas.toBlob(blob=>blob?resolve({blob,elapsed}):reject(new Error("Impossible de mémoriser une image du GIF.")),"image/jpeg",0.92);
   });
   // Analyser uniquement la zone réellement animée du GIF, pas toute la carte :
   // le texte, les bordures et le décor fixes empêchaient de distinguer les cycles.
@@ -195,7 +197,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   onProgress("Première boucle détectée : création du MP4…");
   stop();
   for(let frame=0;frame<cycleLag;frame++){
-   await encodeFrame(bufferedFrames[frame]);
+   await encodeFrame(bufferedFrames[frame],frame);
    if(frame%30===0)onProgress("Encodage : "+(frame/30).toFixed(1)+" / "+(cycleLag/30).toFixed(1)+" s…");
   }
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
