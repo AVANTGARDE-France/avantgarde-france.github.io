@@ -72,7 +72,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // systématiquement l'animation : utiliser un paramètre de cache unique.
   const animatedImages=[...card.querySelectorAll("img")].filter(img=>{
    const candidate=img.currentSrc||img.src||img.getAttribute("src")||"";
-   try{return /\\.gif$/i.test(new URL(candidate,document.baseURI).pathname)}catch{return false}
+   try{return /\.gif$/i.test(new URL(candidate,document.baseURI).pathname)}catch{return false}
   });
   const restartedImages=[];
   for(const img of animatedImages){
