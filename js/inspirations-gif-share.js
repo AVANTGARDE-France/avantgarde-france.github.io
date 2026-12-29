@@ -1,51 +1,23 @@
-/* Lit la durée d'un cycle du GIF source à partir de ses délais d'images. */
-async function getGifCycleDuration(source){
- const image=[...source.querySelectorAll("img")].find(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
- if(!image)throw new Error("GIF source introuvable.");
- const response=await fetch(image.currentSrc||image.src,{mode:"cors",cache:"force-cache"});
- if(!response.ok)throw new Error("Impossible de lire le GIF source pour calculer sa durée.");
- const bytes=new Uint8Array(await response.arrayBuffer());
- if(bytes.length<13||String.fromCharCode(...bytes.subarray(0,3))!=="GIF")throw new Error("Le fichier source n'est pas un GIF valide.");
- let offset=13,frameCount=0,totalDelay=0,pendingDelay=null;
- const packed=bytes[10];
- if(packed&0x80)offset+=3*(1<<((packed&7)+1));
- const skipSubBlocks=()=>{
-  while(offset<bytes.length){
-   const size=bytes[offset++];
-   if(size===0)break;
-   offset+=size;
+/* Signature visuelle compacte : fonctionne même si le GIF est hébergé sans CORS. */
+function makeFrameSignature(data,width,height){
+ const signature=new Uint8Array(12*12*3);
+ let n=0;
+ for(let y=0;y<12;y++){
+  const py=Math.min(height-1,Math.floor((y+0.5)*height/12));
+  for(let x=0;x<12;x++){
+   const px=Math.min(width-1,Math.floor((x+0.5)*width/12));
+   const p=(py*width+px)*4;
+   signature[n++]=data[p];
+   signature[n++]=data[p+1];
+   signature[n++]=data[p+2];
   }
- };
- while(offset<bytes.length){
-  const marker=bytes[offset++];
-  if(marker===0x3B)break;
-  if(marker===0x21){
-   const label=bytes[offset++];
-   if(label===0xF9){
-    const size=bytes[offset++];
-    if(size>=4){
-     offset++;
-     pendingDelay=bytes[offset]|(bytes[offset+1]<<8);
-     offset+=2;
-     offset++;
-     if(bytes[offset]===0)offset++;
-     else skipSubBlocks();
-    }else skipSubBlocks();
-   }else skipSubBlocks();
-  }else if(marker===0x2C){
-   if(offset+9>bytes.length)break;
-   const imagePacked=bytes[offset+8];
-   offset+=9;
-   if(imagePacked&0x80)offset+=3*(1<<((imagePacked&7)+1));
-   offset++; // taille minimale du code LZW
-   skipSubBlocks();
-   frameCount++;
-   totalDelay+=pendingDelay??10;
-   pendingDelay=null;
-  }else break;
  }
- if(!frameCount)throw new Error("Aucune image animée détectée dans le GIF source.");
- return Math.max(100, totalDelay*10);
+ return signature;
+}
+function signaturesMatch(a,b){
+ let difference=0;
+ for(let i=0;i<a.length;i++)difference+=Math.abs(a[i]-b[i]);
+ return difference/(a.length)<=12;
 }
 /* Capture de la face avant agrandie : recadrage sur la carte elle-même, sans CORS. */
 export async function generateGifShare({source,capturePromise,onProgress=()=>{}}){
@@ -70,16 +42,31 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   if(crop.w<2||crop.h<2)throw new Error("Le recto est hors de la zone capturée. Choisis « Cet onglet ».");
   const scale=Math.min(1,1080/crop.w),width=Math.max(2,Math.round(crop.w*scale)),height=Math.max(2,Math.round(crop.h*scale));
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],captureInterval=40;
-  const duration=await getGifCycleDuration(source),start=performance.now();
-  onProgress("Capture du recto (un cycle complet du GIF : "+(duration/1000).toFixed(1)+" s)…");
-  while(performance.now()-start<duration){
+  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],signatures=[],captureInterval=50;
+  const start=performance.now(),signatureWindow=8,minCycleDuration=1000,maxCaptureDuration=60000;
+  onProgress("Détection automatique d’un cycle complet du GIF…");
+  let cycleDetected=false;
+  while(performance.now()-start<maxCaptureDuration){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    const capturedAt=performance.now();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
-   frames.push({image:ctx.getImageData(0,0,width,height),capturedAt});
+   const image=ctx.getImageData(0,0,width,height);
+   const signature=makeFrameSignature(image.data,width,height);
+   frames.push({image,capturedAt});
+   signatures.push(signature);
+   // Le retour à la séquence visuelle initiale indique un nouveau tour du GIF.
+   if(signatures.length>=signatureWindow*2&&capturedAt-start>=minCycleDuration){
+    let matches=true;
+    for(let i=0;i<signatureWindow;i++){
+     if(!signaturesMatch(signatures[i],signatures[signatures.length-signatureWindow+i])){matches=false;break;}
+    }
+    if(matches){cycleDetected=true;break;}
+   }
    await new Promise(resolve=>setTimeout(resolve,captureInterval));
   }
+  if(!cycleDetected)throw new Error("Impossible de détecter la fin d’un cycle du GIF après 60 secondes. Vérifie que le GIF est animé et qu’il boucle.");
+  // Retirer la seconde occurrence de la séquence initiale : elle marque le début du cycle suivant.
+  frames.splice(frames.length-signatureWindow,signatureWindow);
   if(frames.length<2)throw new Error("Pas assez d'images capturées.");
   stop();onProgress("Encodage du GIF…");
   // Palette globale commune à toutes les images pour préserver les couleurs et éviter le scintillement.
