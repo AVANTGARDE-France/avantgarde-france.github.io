@@ -1558,28 +1558,16 @@ function formatDownloadBytes(bytes){
  return value.toFixed(unit===0?0:1)+" "+units[unit];
 }
 async function downloadYoutubeMp4(url,title,onProgress=()=>{}){
- const response=await fetch(url,{method:"GET",mode:"cors",credentials:"omit"});
- if(!response.ok)throw new Error("Téléchargement GenDownload impossible (HTTP "+response.status+").");
- if(!response.body?.getReader)throw new Error("Le navigateur ne permet pas de suivre le téléchargement du MP4.");
- const total=Number(response.headers.get("content-length"))||0;
- const reader=response.body.getReader(),chunks=[];let received=0;
- try{
-  while(true){
-   const {done,value}=await reader.read();
-   if(done)break;
-   chunks.push(value);received+=value.byteLength;
-   if(total>0){
-    const percent=Math.min(100,Math.floor(received/total*100));
-    onProgress("MP4 "+percent+" %","Téléchargement MP4 : "+formatDownloadBytes(received)+" / "+formatDownloadBytes(total)+" ("+percent+" %).");
-   }else{
-    onProgress("MP4 "+formatDownloadBytes(received),"Téléchargement MP4 : "+formatDownloadBytes(received)+" reçus.");
-   }
-  }
- }catch(error){try{await reader.cancel()}catch(_){}throw error}
- if(!received)throw new Error("GenDownload a renvoyé un fichier vide.");
- const blob=new Blob(chunks,{type:response.headers.get("content-type")||"video/mp4"});
- download(blob,title,"mp4");
- return {bytes:received};
+ if(!/^https:\/\/dl\.gendownload\.com\/api\/stream(?:[?#]|$)/i.test(url)){
+  throw new Error("Adresse de téléchargement GenDownload inattendue.");
+ }
+ // Le flux GenDownload ne fournit pas d'en-tête CORS : le navigateur doit
+ // effectuer une navigation directe plutôt qu'un fetch JavaScript.
+ onProgress("Lancement du MP4…","Le navigateur lance le téléchargement du MP4.");
+ const link=document.createElement("a");
+ link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.style.display="none";
+ document.body.appendChild(link);link.click();link.remove();
+ return {external:true};
 }
 async function copyShareText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(_){}
