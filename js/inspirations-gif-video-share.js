@@ -11,9 +11,6 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
  if(!track)throw new Error("Le navigateur n'a fourni aucun flux de capture.");
  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.srcObject=stream;
  const stop=()=>{for(const t of stream.getTracks()){try{t.stop()}catch{}}try{video.pause();video.srcObject=null}catch{}};
- // Coupe-circuit global indépendant de la détection et de l’encodeur.
- let safetyTimer=null;
- const safetyStop=new Promise((_,reject)=>{safetyTimer=setTimeout(()=>{stop();reject(new Error("Arrêt de sécurité : la génération MP4 a dépassé 45 secondes. Relance le partage."));},45000)});
  let output=null,videoSource=null;
  try{
   onProgress("Préparation de la capture ciblée de la carte…");
@@ -22,6 +19,28 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   if(track.getSettings?.().displaySurface&&track.getSettings().displaySurface!=="browser")throw new Error("Choisis « Cet onglet » dans la fenêtre de capture pour extraire correctement la carte.");
   const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
   if(!card)throw new Error("Impossible de trouver le recto de la carte.");
+  // La permission de partage vient d'être accordée : relancer maintenant
+  // les GIF de la carte, et non au clic initial avant la fenêtre native.
+  // On conserve strictement la même URL (pas de requête modifiée/CORS).
+  const gifImages=[...card.querySelectorAll("img")].filter(img=>{
+   const url=img.currentSrc||img.src||img.getAttribute("src")||"";
+   try{return /\\.gif$/i.test(new URL(url,document.baseURI).pathname)}catch{return false}
+  });
+  for(const img of gifImages){
+   const url=img.currentSrc||img.src;
+   if(!url)continue;
+   const fresh=img.cloneNode(false);
+   fresh.removeAttribute("src");fresh.removeAttribute("srcset");fresh.removeAttribute("sizes");
+   fresh.loading="eager";
+   const loaded=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("Le GIF ne s'est pas relancé après autorisation du partage.")),10000);
+    fresh.addEventListener("load",()=>{clearTimeout(timer);resolve()},{once:true});
+    fresh.addEventListener("error",()=>{clearTimeout(timer);reject(new Error("Le GIF n'a pas pu être relancé avec son URL d'origine."))},{once:true});
+   });
+   img.replaceWith(fresh);fresh.src=url;await loaded;
+   if(fresh.decode)await fresh.decode();
+  }
+
   // Region Capture : le navigateur recadre le flux sur l'élément DOM lui-même.
   // Cela conserve le vrai rendu HTML/GIF, sans CORS ni reconstruction canvas,
   // et le recadrage suit l'élément au lieu de suivre le viewport.
@@ -153,7 +172,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
   onProgress("Cycle complet capturé ("+(cycleLag/30).toFixed(1)+" s). Finalisation du MP4 H.264…");
-  await Promise.race([output.finalize(),safetyStop]);
+  await output.finalize();
   const buffer=output.target.buffer;
   if(!(buffer instanceof ArrayBuffer)&&!(buffer instanceof Uint8Array))throw new Error("Le moteur MP4 n'a retourné aucun fichier.");
   const blob=new Blob([buffer],{type:"video/mp4"});
@@ -163,5 +182,5 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
  }catch(error){
   try{videoSource?.close()}catch{}
   throw error;
- }finally{if(safetyTimer!==null)clearTimeout(safetyTimer);stop()}
+ }finally{stop()}
 }
