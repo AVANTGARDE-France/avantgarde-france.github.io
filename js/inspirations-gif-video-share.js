@@ -100,12 +100,20 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // du navigateur, sans le redémarrer. Une séquence n'est retenue que si elle
   // réapparaît trois fois ; on attend ensuite la prochaine frontière de cycle
   // et on encode un cycle entier à partir de cette frontière.
-  const signatures=[],minLag=15,windowSize=12,started=performance.now();
-  let encodedFrames=0,cycleLag=0,cycleStartIndex=0,nextBoundary=0;
-  const encodeFrame=async()=>{
-   const timestamp=(encodedFrames*frameMs)/1000;
-   await videoSource.add(timestamp,frameMs/1000);encodedFrames++;
+  const signatures=[],bufferedFrames=[],minLag=15,windowSize=6,started=performance.now();
+  let encodedFrames=0,cycleLag=0;
+  const encodeFrame=async(blob)=>{
+   const bitmap=await createImageBitmap(blob);
+   try{
+    ctx.clearRect(0,0,width,height);
+    ctx.drawImage(bitmap,0,0,width,height);
+    const timestamp=(encodedFrames*frameMs)/1000;
+    await videoSource.add(timestamp,frameMs/1000);encodedFrames++;
+   }finally{bitmap.close?.()}
   };
+  const saveFrame=()=>new Promise((resolve,reject)=>{
+   canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Impossible de mémoriser une image du GIF.")),"image/jpeg",0.92);
+  });
   // Analyser uniquement la zone réellement animée du GIF, pas toute la carte :
   // le texte, les bordures et le décor fixes empêchaient de distinguer les cycles.
   const gifImage=gifImages[0];
@@ -138,30 +146,29 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    for(let p=0;p<576;p++){const k=p*4;signature[p]=Math.round(rgba[k]*.299+rgba[k+1]*.587+rgba[k+2]*.114)}
    return signature;
   };
+  // Dès qu'une séquence de six images réapparaît, la première boucle est
+  // complète. On conserve les images depuis le tout premier rendu et on
+  // exporte cette première boucle, au lieu d'attendre plusieurs répétitions.
   const matchesAtLag=(history,lag)=>{
    const sample=windowSize,base=history.length-sample;
-   if(base-2*lag<0)return false;
+   if(base-lag<0)return false;
    let score=0;
    for(let j=0;j<sample;j++){
-    const a=history[base+j],b=history[base+j-lag],d=history[base+j-2*lag];
-    if(!a||!b||!d)return false;
-    const ab=frameDistance(a,b),ad=frameDistance(a,d);
-    if(ab>10||ad>10)return false;
-    score+=ab+ad;
+    const a=history[base+j],b=history[base+j-lag];
+    if(!a||!b)return false;
+    const distance=frameDistance(a,b);
+    if(distance>9)return false;
+    score+=distance;
    }
-   return score/(sample*2)<=5;
+   return score/sample<=4;
   };
-  // N'examiner que les retards candidats dont la signature de fin correspond
-  // à une signature déjà vue. Cela évite de rescanner tous les retards à chaque
-  // image et de faire croître le coût de calcul sans limite.
   const findCycle=history=>{
-   if(history.length<windowSize*2+minLag*2)return 0;
-   const end=history.length-1,latest=history[end];
-   const candidates=[];
-   for(let i=0;i<end-windowSize;i++){
-    if(frameDistance(latest,history[i])<=10){
+   if(history.length<windowSize+minLag)return 0;
+   const end=history.length-1,latest=history[end],candidates=[];
+   for(let i=0;i<=end-windowSize;i++){
+    if(frameDistance(latest,history[i])<=9){
      const lag=end-i;
-     if(lag>=minLag&&lag<=Math.floor((history.length-windowSize)/2))candidates.push(lag);
+     if(lag>=minLag&&lag<=history.length-windowSize)candidates.push(lag);
     }
    }
    candidates.sort((a,b)=>a-b);
@@ -172,37 +179,24 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    await pause(frameMs);
    if(track.readyState!=="live")throw new Error("Capture arrêtée : export interrompu.");
   };
-  onProgress("Synchronisation : analyse de la boucle du GIF…");
+  onProgress("Capture du GIF dès la première image…");
   while(!cycleLag){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    signatures.push(makeSignature());
+   bufferedFrames.push(await saveFrame());
    cycleLag=findCycle(signatures);
-   if(cycleLag){
-    cycleStartIndex=signatures.length-windowSize-2*cycleLag;
-    const currentIndex=signatures.length-1;
-    nextBoundary=cycleStartIndex+(Math.floor((currentIndex-cycleStartIndex)/cycleLag)+1)*cycleLag;
-    if(nextBoundary-currentIndex>cycleLag*2)nextBoundary=currentIndex+cycleLag;
-   }else if(signatures.length%90===0){
-    onProgress("Analyse du GIF : "+Math.round((performance.now()-started)/1000)+" s…");
+   if(!cycleLag&&signatures.length%30===0){
+    onProgress("Capture en cours : "+(signatures.length/30).toFixed(1)+" s…");
    }
-   await waitNextFrame();
+   if(!cycleLag)await waitNextFrame();
   }
-  // Attendre la frontière suivante du cycle observé. Contrairement aux essais
-  // précédents, on ne recharge ni ne remplace jamais l'image GIF.
-  while(signatures.length<=nextBoundary){
-   if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue avant le début du cycle.");
-   signatures.push(makeSignature());
-   await waitNextFrame();
-  }
-  onProgress("Frontière du GIF repérée : enregistrement d'un cycle complet…");
-  const encodeStarted=performance.now();
+  // La première boucle est déjà en mémoire : le partage peut s'arrêter
+  // maintenant. L'export encode les images du début, pas celles de la détection.
+  onProgress("Première boucle détectée : création du MP4…");
+  stop();
   for(let frame=0;frame<cycleLag;frame++){
-   if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue avant la fin du cycle.");
-   if(frame>0)makeSignature();
-   await encodeFrame();
-   if(frame%30===0)onProgress("Enregistrement du cycle GIF : "+(frame/30).toFixed(1)+" / "+(cycleLag/30).toFixed(1)+" s…");
-   const nextTime=encodeStarted+(frame+1)*frameMs;
-   await pause(Math.max(0,nextTime-performance.now()));
+   await encodeFrame(bufferedFrames[frame]);
+   if(frame%30===0)onProgress("Encodage : "+(frame/30).toFixed(1)+" / "+(cycleLag/30).toFixed(1)+" s…");
   }
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
