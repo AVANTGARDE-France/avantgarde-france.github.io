@@ -37,7 +37,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const signatures=[],pendingFrames=[],windowSize=8,minCycleMs=900,frameMs=1000/30;
   const sampleCanvas=document.createElement("canvas");sampleCanvas.width=12;sampleCanvas.height=12;
   const sampleContext=sampleCanvas.getContext("2d",{willReadFrequently:true});
-  const started=performance.now();let encodedFrames=0,cycle=false,lastEncodedTimestamp=-frameMs;
+  const started=performance.now(),maxCaptureMs=10*60*1000;let encodedFrames=0,cycle=false,lastEncodedTimestamp=-frameMs;
   const encodePendingFrame=async frame=>{
    ctx.putImageData(frame.image,0,0);
    const timestamp=Math.max(lastEncodedTimestamp+frameMs,(frame.time-started)/1000);
@@ -47,6 +47,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   while(true){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    const now=performance.now();
+   if(now-started>maxCaptureMs)throw new Error("La boucle complète du GIF n’a pas été détectée après 10 minutes. Pour éviter une capture infinie, l’export a été arrêté.");
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    sampleContext.drawImage(canvas,0,0,width,height,0,0,12,12);
    const signature=sampleContext.getImageData(0,0,12,12).data.slice();
