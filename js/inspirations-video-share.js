@@ -425,13 +425,6 @@ export async function generateVideoShare({ source, mediaUrl, sourceFile = null, 
     videoLayer.setAttribute("muted", "");
     composition.appendChild(videoLayer);
 
-    if (audioSource) {
-      const audioLayer = document.createElement("w-audio");
-      audioLayer.setAttribute("src", audioSource);
-      audioLayer.setAttribute("gain", "1");
-      composition.appendChild(audioLayer);
-    }
-
     // OPT17 — OPTIMISATION 3 : calque HTML statique séparé du calque vidéo vivant.
     // overlay est un enfant direct de la composition : StageLayerPlanner de
     // WebMotion le rasterise une fois, puis réutilise son canvas tant que le DOM
