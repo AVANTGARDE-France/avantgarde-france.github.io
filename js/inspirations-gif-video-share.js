@@ -47,7 +47,8 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
     await loaded;
     if(fresh.decode)await fresh.decode();
    }
-   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   // Ne pas attendre deux rafraîchissements : le GIF avancerait déjà
+   // avant le premier échantillon de la vidéo.
   };
   onProgress("Redémarrage du GIF après validation du partage…");
   await restartCardGifs();
