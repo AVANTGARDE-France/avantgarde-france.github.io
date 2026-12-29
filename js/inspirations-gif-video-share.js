@@ -40,7 +40,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const signatures=[],pendingFrames=[],maxFrames=150,minLag=30,windowSize=8,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
   const encodeFrame=async(time)=>{
-   const timestamp=Math.max(lastEncodedTimestamp+frameMs,(time-started)/1000);
+   const timestamp=(encodedFrames*frameMs)/1000;
    await videoSource.add(timestamp,frameMs/1000);lastEncodedTimestamp=timestamp;encodedFrames++;
   };
   const matchesAtLag=lag=>{
