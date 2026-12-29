@@ -21,13 +21,14 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   if(crop.w<2||crop.h<2)throw new Error("Le recto est hors de la zone capturée. Choisis « Cet onglet ».");
   const scale=Math.min(1,1080/crop.w),width=Math.max(2,Math.round(crop.w*scale)),height=Math.max(2,Math.round(crop.h*scale));
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],frameDelay=50,duration=5000,start=performance.now();
+  const ctx=canvas.getContext("2d",{willReadFrequently:true}),frames=[],captureInterval=50,duration=5000,start=performance.now();
   onProgress("Capture du recto avec cadrage fixe (5 secondes)…");
   while(performance.now()-start<duration){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
+   const capturedAt=performance.now();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
-   frames.push(ctx.getImageData(0,0,width,height));
-   await new Promise(resolve=>setTimeout(resolve,frameDelay));
+   frames.push({image:ctx.getImageData(0,0,width,height),capturedAt});
+   await new Promise(resolve=>setTimeout(resolve,captureInterval));
    if(frames.length>=100)break;
   }
   if(frames.length<2)throw new Error("Pas assez d'images capturées.");
@@ -41,7 +42,7 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   const sampleBuffer=new Uint8Array(frames.length*samplesPerFrame*4);
   let sampleOffset=0;
   for(const frame of frames){
-   const data=frame.data;
+   const data=frame.image.data;
    for(let p=0;p<data.length;p+=4*sampleStep){
     sampleBuffer[sampleOffset++]=data[p];
     sampleBuffer[sampleOffset++]=data[p+1];
@@ -52,8 +53,14 @@ export async function generateGifShare({source,capturePromise,onProgress=()=>{}}
   const palette=quantize(sampleBuffer.subarray(0,sampleOffset),256);
   const gif=GIFEncoder();
   for(let i=0;i<frames.length;i++){
-   const indexed=applyPalette(frames[i].data,palette);
-   gif.writeFrame(indexed,width,height,{palette,delay:frameDelay,repeat:0,transparent:false});
+   const indexed=applyPalette(frames[i].image.data,palette);
+   // Conserver le temps réellement écoulé entre deux captures : le traitement
+   // Canvas peut dépasser l'intervalle d'attente demandé.
+   const measuredDelay=i+1<frames.length
+    ? frames[i+1].capturedAt-frames[i].capturedAt
+    : (i>0?frames[i].capturedAt-frames[i-1].capturedAt:captureInterval);
+   const delay=Math.max(20,Math.round(measuredDelay/10)*10);
+   gif.writeFrame(indexed,width,height,{palette,delay,repeat:0,transparent:false});
    if(i%4===0){onProgress("Encodage du GIF "+Math.round((i+1)/frames.length*100)+" %…");await new Promise(resolve=>setTimeout(resolve,0));}
   }
   gif.finish();const bytes=gif.bytes();
