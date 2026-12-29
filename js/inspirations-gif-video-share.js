@@ -107,11 +107,15 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // certains hébergements refusent les paramètres ajoutés aux URL (URL signées,
   // CDN), ce qui cassait l'image et interrompait toute la génération.
   // La capture démarre sur le flux déjà autorisé et conserve le cadrage Region Capture.
-  const signatures=[],maxFrames=1800,minLag=6,windowSize=12,started=performance.now();
-  let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
+  // Historique circulaire de signatures : on observe le GIF après l'autorisation
+  // du navigateur, sans le redémarrer. Une séquence n'est retenue que si elle
+  // réapparaît trois fois ; on attend ensuite la prochaine frontière de cycle
+  // et on encode un cycle entier à partir de cette frontière.
+  const signatures=[],maxFrames=5400,minLag=6,windowSize=18,started=performance.now();
+  let encodedFrames=0,cycleLag=0,cycleStartIndex=0,nextBoundary=0;
   const encodeFrame=async()=>{
    const timestamp=(encodedFrames*frameMs)/1000;
-   await videoSource.add(timestamp,frameMs/1000);lastEncodedTimestamp=timestamp;encodedFrames++;
+   await videoSource.add(timestamp,frameMs/1000);encodedFrames++;
   };
   const makeSignature=()=>{
    const crop=getLiveCrop();
@@ -122,61 +126,61 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    return signature;
   };
   const matchesAtLag=(history,lag)=>{
-   // Vérifier 12 images consécutives sur trois occurrences du même motif.
-   const sample=12,base=history.length-sample;
+   const sample=windowSize,base=history.length-sample;
    if(base-2*lag<0)return false;
    for(let j=0;j<sample;j++){
-    const a=history[base+j],b=history[base+j-lag],d=history[base+j-2*lag];
-    if(!a||!b||!d||frameDistance(a,b)>7||frameDistance(a,d)>7)return false;
+    const a=history[base+j],b=history[base+j-lag],c=history[base+j-2*lag];
+    if(!a||!b||!c||frameDistance(a,b)>5||frameDistance(a,c)>5)return false;
    }
    return true;
   };
   const findCycle=history=>{
    if(history.length<windowSize*2+minLag*2)return 0;
-   const maxLag=Math.floor((history.length-12)/2);
+   const maxLag=Math.floor((history.length-windowSize)/2);
    for(let lag=minLag;lag<=maxLag;lag++)if(matchesAtLag(history,lag))return lag;
    return 0;
   };
   const waitNextFrame=async()=>{
-   const before=performance.now();
-   await pause(Math.max(0,frameMs-(performance.now()-before)));
+   if(video.requestVideoFrameCallback){
+    await new Promise(resolve=>video.requestVideoFrameCallback(()=>resolve()));
+   }else await pause(frameMs);
   };
-  // PHASE 1 — observation uniquement : attendre une frontière naturelle
-  // de boucle du GIF après que l'utilisateur a validé le partage navigateur.
-  onProgress("Synchronisation : recherche du début naturel du GIF…");
-  let firstCycle=false;
-  while(!firstCycle){
+  onProgress("Synchronisation : analyse de la boucle du GIF…");
+  let observed=0;
+  while(!cycleLag){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
-   if(signatures.length>=maxFrames)throw new Error("La boucle du GIF n’a pas été reconnue en 5 secondes. La capture a été arrêtée.");
+   if(signatures.length>=maxFrames)throw new Error("Aucune boucle complète reconnue après 180 secondes. Vérifie que le GIF est bien animé, puis réessaie.");
    signatures.push(makeSignature());
    cycleLag=findCycle(signatures);
-   if(cycleLag){firstCycle=true;break;}
-   if(signatures.length%30===0)onProgress("Synchronisation du GIF : "+Math.round((performance.now()-started)/1000)+" s…");
-   await pause(frameMs);
+   if(cycleLag){
+    cycleStartIndex=signatures.length-windowSize-2*cycleLag;
+    const currentIndex=signatures.length-1;
+    nextBoundary=cycleStartIndex+(Math.floor((currentIndex-cycleStartIndex)/cycleLag)+1)*cycleLag;
+   }else if(signatures.length%90===0){
+    onProgress("Analyse du GIF : "+Math.round((performance.now()-started)/1000)+" s…");
+   }
+   await waitNextFrame();
   }
-  // Réinitialiser une seconde fois après la mesure : la phase d'encodage
-  // repart ainsi de la première image et non de la position de détection.
-  onProgress("Redémarrage du GIF pour enregistrer depuis la première image…");
-  await restartCardGifs();
-  // PHASE 2 — la première phase a mesuré la durée du cycle.
-  // On encode exactement ce nombre d'images : aucune seconde détection
-  // de boucle pendant l'encodage, donc aucune attente sans fin.
-  onProgress("Début du cycle complet : enregistrement…");
-  const cycleFrames=cycleLag;
-  if(!Number.isFinite(cycleFrames)||cycleFrames<minLag||cycleFrames>maxFrames)
-   throw new Error("Durée du cycle GIF invalide ("+cycleFrames+" images).");
+  // Attendre la frontière suivante du cycle observé. Contrairement aux essais
+  // précédents, on ne recharge ni ne remplace jamais l'image GIF.
+  while(signatures.length<=nextBoundary){
+   if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue avant le début du cycle.");
+   signatures.push(makeSignature());
+   await waitNextFrame();
+  }
+  onProgress("Frontière du GIF repérée : enregistrement d'un cycle complet…");
   const encodeStarted=performance.now();
-  for(let frame=0;frame<cycleFrames;frame++){
+  for(let frame=0;frame<cycleLag;frame++){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue avant la fin du cycle.");
    makeSignature();
    await encodeFrame();
-   if(frame%30===0)onProgress("Enregistrement du cycle GIF : "+(frame/30).toFixed(1)+" / "+(cycleFrames/30).toFixed(1)+" s…");
+   if(frame%30===0)onProgress("Enregistrement du cycle GIF : "+(frame/30).toFixed(1)+" / "+(cycleLag/30).toFixed(1)+" s…");
    const nextTime=encodeStarted+(frame+1)*frameMs;
    await pause(Math.max(0,nextTime-performance.now()));
   }
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
-  onProgress("Cycle détecté ("+(cycleLag/30).toFixed(1)+" s). Finalisation du MP4 H.264…");
+  onProgress("Cycle complet capturé ("+(cycleLag/30).toFixed(1)+" s). Finalisation du MP4 H.264…");
   await output.finalize();
   const buffer=output.target.buffer;
   if(!(buffer instanceof ArrayBuffer)&&!(buffer instanceof Uint8Array))throw new Error("Le moteur MP4 n'a retourné aucun fichier.");
