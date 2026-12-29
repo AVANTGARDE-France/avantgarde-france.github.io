@@ -65,7 +65,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   await output.start();
   onProgress(elementCrop?"Capture directe de la carte (Region Capture)…":"Capture du GIF (recadrage de secours)…");
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
-  signatureCanvas.width=16;signatureCanvas.height=16;
+  signatureCanvas.width=24;signatureCanvas.height=24;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
   // Forcer un vrai rechargement réseau du GIF après validation de l'onglet.
   // Un fragment (#...) ne change pas la requête HTTP et ne redémarre pas
@@ -78,7 +78,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // du navigateur, sans le redémarrer. Une séquence n'est retenue que si elle
   // réapparaît trois fois ; on attend ensuite la prochaine frontière de cycle
   // et on encode un cycle entier à partir de cette frontière.
-  const signatures=[],maxFrames=900,minLag=2,windowSize=6,started=performance.now(),hardDeadline=started+30000;
+  const signatures=[],maxFrames=900,minLag=15,windowSize=12,started=performance.now(),hardDeadline=started+30000;
   let encodedFrames=0,cycleLag=0,cycleStartIndex=0,nextBoundary=0;
   const encodeFrame=async()=>{
    const timestamp=(encodedFrames*frameMs)/1000;
@@ -87,9 +87,9 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const makeSignature=()=>{
    const crop=getLiveCrop();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
-   signatureContext.drawImage(canvas,0,0,width,height,0,0,16,16);
-   const rgba=signatureContext.getImageData(0,0,16,16).data,signature=new Uint8Array(256);
-   for(let p=0;p<256;p++){const k=p*4;signature[p]=Math.round(rgba[k]*.299+rgba[k+1]*.587+rgba[k+2]*.114)}
+   signatureContext.drawImage(canvas,0,0,width,height,0,0,24,24);
+   const rgba=signatureContext.getImageData(0,0,24,24).data,signature=new Uint8Array(576);
+   for(let p=0;p<576;p++){const k=p*4;signature[p]=Math.round(rgba[k]*.299+rgba[k+1]*.587+rgba[k+2]*.114)}
    return signature;
   };
   const matchesAtLag=(history,lag)=>{
@@ -97,7 +97,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    if(base-2*lag<0)return false;
    for(let j=0;j<sample;j++){
     const a=history[base+j],b=history[base+j-lag],c=history[base+j-2*lag];
-    if(!a||!b||!c||frameDistance(a,b)>5||frameDistance(a,c)>5)return false;
+    if(!a||!b||!c||frameDistance(a,b)>3||frameDistance(a,c)>3)return false;
    }
    return true;
   };
