@@ -147,7 +147,11 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
   const quality = f => Number((String(f.label || "").match(/(\\d{3,4})p?/i) || [])[1] || 0);
   videos.sort((a,b) => quality(b)-quality(a));
   const format = videos[0];
-  return { url: new URL(format.url, "https://gendownload.com").href };
+  const filesize = Number(format.filesize);
+  return {
+    url: new URL(format.url, "https://gendownload.com").href,
+    filesize: Number.isFinite(filesize) && filesize > 0 ? filesize : null
+  };
 }
 
 
