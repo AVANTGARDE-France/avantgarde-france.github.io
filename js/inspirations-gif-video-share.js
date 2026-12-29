@@ -1,10 +1,4 @@
 /* GIF affiché -> MP4 H.264 : capture de l'onglet, aucun fetch du GIF, donc aucune dépendance CORS. */
-function frameSignature(ctx,width,height){
- const sample=document.createElement("canvas");sample.width=12;sample.height=12;
- const sampleContext=sample.getContext("2d",{willReadFrequently:true});
- sampleContext.drawImage(ctx.canvas,0,0,width,height,0,0,12,12);
- return sampleContext.getImageData(0,0,12,12).data.slice();
-}
 function sameFrame(a,b){
  let diff=0;for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-b[i]);
  return diff/a.length<=12;
@@ -40,7 +34,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   output.addVideoTrack(videoSource,{frameRate:30});
   await output.start();
   onProgress("Capture du cycle complet du GIF…");
-  const signatures=[],pendingFrames=[],windowSize=8,minCycleMs=900,maxDurationMs=60000,frameMs=1000/30;
+  const signatures=[],pendingFrames=[],windowSize=8,minCycleMs=900,frameMs=1000/30;
   const sampleCanvas=document.createElement("canvas");sampleCanvas.width=12;sampleCanvas.height=12;
   const sampleContext=sampleCanvas.getContext("2d",{willReadFrequently:true});
   const started=performance.now();let encodedFrames=0,cycle=false,lastEncodedTimestamp=-frameMs;
@@ -50,7 +44,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    await videoSource.add(timestamp,frameMs/1000);
    lastEncodedTimestamp=timestamp;encodedFrames++;
   };
-  while(performance.now()-started<maxDurationMs){
+  while(true){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    const now=performance.now();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
@@ -69,7 +63,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    if(encodedFrames%30===0)onProgress("Capture du GIF : "+Math.round((now-started)/1000)+" s…");
    await pause(Math.max(0,frameMs-(performance.now()-now)));
   }
-  if(!cycle)throw new Error("Impossible d'identifier une boucle complète du GIF après 60 secondes. Aucun MP4 incomplet n'a été généré.");
+  if(!cycle)throw new Error("La capture s'est terminée avant qu'une boucle complète du GIF soit détectée. Aucun MP4 incomplet n'a été généré.");
   // Les huit images en attente correspondent au début du cycle suivant : elles sont écartées.
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
