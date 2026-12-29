@@ -74,7 +74,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // certains hébergements refusent les paramètres ajoutés aux URL (URL signées,
   // CDN), ce qui cassait l'image et interrompait toute la génération.
   // La capture démarre sur le flux déjà autorisé et conserve le cadrage Region Capture.
-  const signatures=[],maxFrames=1800,minLag=30,windowSize=8,started=performance.now();
+  const signatures=[],maxFrames=1800,minLag=6,windowSize=12,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
   const encodeFrame=async()=>{
    const timestamp=(encodedFrames*frameMs)/1000;
