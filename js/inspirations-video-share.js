@@ -93,11 +93,28 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
   const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
   if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue. Ouvre la vidéo puis copie son lien depuis YouTube.");
   onProgress("Extraction de la vidéo YouTube…");
-  const response = await fetchStage(EXTRACT_API, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({ url: canonicalUrl })
-  }, "Extraction YouTube GenDownload");
+  // GenDownload peut ne jamais répondre : borner l'extraction pour éviter
+  // que le bouton reste indéfiniment bloqué sur « Extraction… ».
+  const controller = new AbortController();
+  const extractionTimeout = setTimeout(() => controller.abort(), 30000);
+  let response;
+  let data;
+  try {
+    response = await fetchStage(EXTRACT_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ url: canonicalUrl }),
+      signal: controller.signal
+    }, "Extraction YouTube GenDownload");
+    if (response.ok) data = await response.json();
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("GenDownload n'a fourni aucune réponse exploitable en 30 secondes. Réessaie ; le service d'extraction est peut-être indisponible.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(extractionTimeout);
+  }
   if (!response.ok) {
     let detail = "";
     let payload = null;
@@ -114,8 +131,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
     throw new Error(label + (detail ? " : " + detail : ".") +
       " Adresse YouTube normalisée envoyée au service : " + canonicalUrl);
   }
-  const data = await response.json();
-  if (!Array.isArray(data.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
+  if (!Array.isArray(data?.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
   const videos = data.formats.filter(f => f?.type === "video" && String(f.ext).toLowerCase() === "mp4" && f.url);
   if (!videos.length) throw new Error("Aucun fichier MP4 proposé par GenDownload.");
   const quality = f => Number((String(f.label || "").match(/(\\d{3,4})p?/i) || [])[1] || 0);
