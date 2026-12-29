@@ -37,7 +37,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
   signatureCanvas.width=8;signatureCanvas.height=8;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
-  const signatures=[],maxFrames=3600,minLag=30,windowSize=8,started=performance.now();
+  const signatures=[],pendingFrames=[],maxFrames=3600,minLag=30,windowSize=8,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
   const encodeFrame=async(time)=>{
    const timestamp=Math.max(lastEncodedTimestamp+frameMs,(time-started)/1000);
@@ -58,15 +58,20 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    signatureContext.drawImage(canvas,0,0,width,height,0,0,8,8);
    signatures.push(signatureContext.getImageData(0,0,8,8).data.slice());
    if(signatures.length>=windowSize*2+minLag){
-    const newest=signatures.length-windowSize;
-    // Recherche d'une période avec huit images consécutives similaires,
-    // sans exiger que le début de la capture soit aligné sur le début du GIF.
-    const maxLag=Math.min(signatures.length-windowSize,minLag+Math.floor((signatures.length-minLag)/3)*3);
-    for(let lag=minLag;lag<=maxLag;lag+=3){
-     if(matchesAtLag(lag)){cycleDetected=true;cycleLag=lag;break;}
+    // Recherche deux fois par seconde pour limiter le coût CPU.
+    if(signatures.length%15===0){
+     const maxLag=Math.min(signatures.length-windowSize,minLag+Math.floor((signatures.length-minLag)/3)*3);
+     for(let lag=minLag;lag<=maxLag;lag+=3){
+      if(matchesAtLag(lag)){cycleDetected=true;cycleLag=lag;break;}
+     }
     }
    }
-   if(!cycleDetected)await encodeFrame(now);
+   pendingFrames.push({time:now,image:ctx.getImageData(0,0,width,height)});
+   if(pendingFrames.length>windowSize){
+    const frame=pendingFrames.shift();
+    ctx.putImageData(frame.image,0,0);
+    await encodeFrame(frame.time);
+   }
    if(signatures.length%30===0)onProgress("Capture du GIF : "+Math.round((now-started)/1000)+" s…");
    await pause(Math.max(0,frameMs-(performance.now()-now)));
   }
