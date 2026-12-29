@@ -137,7 +137,9 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    }
    if(signatures.length>=windowSize*2+minLag){
     const foundLag=findCycle(signatures);
-    if(foundLag){cycleDetected=true;cycleLag=foundLag;break;}
+    // Accepter uniquement le retour correspondant à la durée du cycle
+    // mesurée pendant la phase d'observation, pas une ressemblance locale.
+    if(foundLag&&Math.abs(foundLag-cycleLag)<=3){cycleDetected=true;break;}
    }
    if(signatures.length%30===0)onProgress("Enregistrement du cycle GIF : "+(signatures.length/30).toFixed(1)+" s…");
    await pause(frameMs);
