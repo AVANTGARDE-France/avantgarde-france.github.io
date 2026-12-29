@@ -1568,6 +1568,15 @@ async function finishShare(blob,user,isMobile=false){
  }
  return copied;
 }
+async function finishImageShare(blob,user){
+ const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
+ const copied=await copyShareText(versoText(user.id));
+ download(blob,title,"png");
+ status(copied
+  ?"Votre carte est prête dans les téléchargements (PNG). Le texte du verso a été copié : Ctrl + V suffit dans le champ texte.\nÀ bientôt !"
+  :"Votre carte est prête dans les téléchargements (PNG). La copie du texte du verso a échoué : vous pouvez le copier depuis la carte.");
+ return copied;
+}
 async function finishGifShare(blob,user,isMobile=false){
  const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
  const shareText=versoText(user.id);
@@ -1602,7 +1611,8 @@ async function runShare(actionButton){
  let restoreVersoAfterCapture=false;
  const hasGif=[...source.querySelectorAll("img")].some(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
  const hasVideo=!!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
- if(!isMobileDownload&&hasGif&&!hasVideo){
+ const hasImage=!!source.querySelector(".project-card-image-wrap .project-card-image");
+ if(!isMobileDownload&&!hasVideo&&(hasGif||hasImage)){
   if(!navigator.mediaDevices?.getDisplayMedia){status("La capture d'onglet n'est pas prise en charge par ce navigateur.");return}
   // Le bouton est sur le verso : afficher le recto avant de lancer la capture écran.
   const flip=document.querySelector("#projectModalCard .project-modal-card-inner");
@@ -1677,6 +1687,30 @@ async function runShare(actionButton){
     await finishShare(blob,user,isMobileDownload);showSocialAfterRestore=true;
     pendingYoutubeDownload=null;
     if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
+   return;
+  }
+  if(!isMobileDownload&&hasGif){
+   if(label)label.textContent="Extraction du GIF en MP4…";
+   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20261229-mp4-1");
+   const blob=await gifVideoShare.generateGifVideoShare({
+    source,capturePromise,
+    onProgress:message=>{if(label)label.textContent=message}
+   });
+   await finishShare(blob,user,false);
+   showSocialAfterRestore=true;
+   if(label)label.innerHTML="Partager<br>via PC";
+   return;
+  }
+  if(!isMobileDownload&&hasImage){
+   if(label)label.textContent="Préparation de la carte image…";
+   const imageShare=await import("./js/inspirations-image-share.js?v=20261229-image-1");
+   const blob=await imageShare.generateImageShare({
+    source,capturePromise,
+    onProgress:message=>{if(label)label.textContent=message}
+   });
+   await finishImageShare(blob,user);
+   showSocialAfterRestore=true;
+   if(label)label.innerHTML="Partager<br>via PC";
    return;
   }
   if(label)label.textContent="Préparation du GIF…";
