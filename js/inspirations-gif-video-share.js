@@ -19,39 +19,6 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   if(track.getSettings?.().displaySurface&&track.getSettings().displaySurface!=="browser")throw new Error("Choisis « Cet onglet » dans la fenêtre de capture pour extraire correctement la carte.");
   const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
   if(!card)throw new Error("Impossible de trouver le recto de la carte.");
-  // Redémarrer une animation GIF sans modifier son URL (donc sans CORS ni
-  // paramètre ajouté). Une nouvelle instance HTMLImageElement crée un nouveau
-  // décodage de l'animation. On la remplace dans le DOM avant d'attendre son
-  // premier chargement, pour que le flux d'onglet voie exactement ce redémarrage.
-  const restartCardGifs=async()=>{
-   const images=[...card.querySelectorAll("img")].filter(img=>{
-    const url=img.currentSrc||img.src||img.getAttribute("src")||"";
-    try{return /\.gif$/i.test(new URL(url,document.baseURI).pathname)}catch{return false}
-   });
-   if(!images.length)throw new Error("Aucun GIF animé détecté dans la carte.");
-   for(const original of images){
-    const url=original.currentSrc||original.src;
-    if(!url)continue;
-    const fresh=original.cloneNode(false);
-    fresh.removeAttribute("src");
-    fresh.removeAttribute("srcset");
-    fresh.removeAttribute("sizes");
-    fresh.loading="eager";
-    const loaded=new Promise((resolve,reject)=>{
-     const timer=setTimeout(()=>reject(new Error("Le GIF ne s'est pas rechargé à temps.")),10000);
-     fresh.addEventListener("load",()=>{clearTimeout(timer);resolve()},{once:true});
-     fresh.addEventListener("error",()=>{clearTimeout(timer);reject(new Error("Impossible de redémarrer le GIF sans modifier son adresse."))},{once:true});
-    });
-    original.replaceWith(fresh);
-    fresh.src=url;
-    await loaded;
-    if(fresh.decode)await fresh.decode();
-   }
-   // Ne pas attendre deux rafraîchissements : le GIF avancerait déjà
-   // avant le premier échantillon de la vidéo.
-  };
-  onProgress("Redémarrage du GIF après validation du partage…");
-  await restartCardGifs();
   // Region Capture : le navigateur recadre le flux sur l'élément DOM lui-même.
   // Cela conserve le vrai rendu HTML/GIF, sans CORS ni reconstruction canvas,
   // et le recadrage suit l'élément au lieu de suivre le viewport.
@@ -172,7 +139,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const encodeStarted=performance.now();
   for(let frame=0;frame<cycleLag;frame++){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue avant la fin du cycle.");
-   makeSignature();
+   if(frame>0)makeSignature();
    await encodeFrame();
    if(frame%30===0)onProgress("Enregistrement du cycle GIF : "+(frame/30).toFixed(1)+" / "+(cycleLag/30).toFixed(1)+" s…");
    const nextTime=encodeStarted+(frame+1)*frameMs;
