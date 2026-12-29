@@ -92,9 +92,18 @@ function waitForMetadata(url) {
 export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) {
   const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
   if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue. Ouvre la vidéo puis copie son lien depuis YouTube.");
-  onProgress("Extraction de la vidéo YouTube…");
-  // GenDownload peut ne jamais répondre : borner l'extraction pour éviter
-  // que le bouton reste indéfiniment bloqué sur « Extraction… ».
+  // Indicateur de progression attendu : environ 15 secondes avant que
+  // GenDownload ne fournisse l'URL de téléchargement. Ce chrono informe
+  // l'utilisateur, mais ne coupe pas l'extraction si elle prend plus longtemps.
+  let secondsLeft = 15;
+  onProgress("Extraction YouTube : 15 s… Ne ferme pas cette page.");
+  const extractionTicker = setInterval(() => {
+    secondsLeft--;
+    onProgress(secondsLeft > 0
+      ? "Extraction YouTube : " + secondsLeft + " s… Ne ferme pas cette page."
+      : "Extraction YouTube toujours en cours… Ne ferme pas cette page.");
+  }, 1000);
+  // GenDownload peut ne jamais répondre : conserver le délai de sécurité.
   const controller = new AbortController();
   const extractionTimeout = setTimeout(() => controller.abort(), 45000);
   let response;
@@ -130,6 +139,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
     throw error;
   } finally {
     clearTimeout(extractionTimeout);
+    clearInterval(extractionTicker);
   }
   if (!Array.isArray(data?.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
   const videos = data.formats.filter(f => f?.type === "video" && String(f.ext).toLowerCase() === "mp4" && f.url);
