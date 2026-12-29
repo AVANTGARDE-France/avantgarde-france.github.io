@@ -141,16 +141,31 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const matchesAtLag=(history,lag)=>{
    const sample=windowSize,base=history.length-sample;
    if(base-2*lag<0)return false;
+   let score=0;
    for(let j=0;j<sample;j++){
-    const a=history[base+j],b=history[base+j-lag],c=history[base+j-2*lag];
-    if(!a||!b||!c||frameDistance(a,b)>3||frameDistance(a,c)>3)return false;
+    const a=history[base+j],b=history[base+j-lag],d=history[base+j-2*lag];
+    if(!a||!b||!d)return false;
+    const ab=frameDistance(a,b),ad=frameDistance(a,d);
+    if(ab>10||ad>10)return false;
+    score+=ab+ad;
    }
-   return true;
+   return score/(sample*2)<=5;
   };
+  // N'examiner que les retards candidats dont la signature de fin correspond
+  // à une signature déjà vue. Cela évite de rescanner tous les retards à chaque
+  // image et de faire croître le coût de calcul sans limite.
   const findCycle=history=>{
    if(history.length<windowSize*2+minLag*2)return 0;
-   const maxLag=Math.floor((history.length-windowSize)/2);
-   for(let lag=minLag;lag<=maxLag;lag++)if(matchesAtLag(history,lag))return lag;
+   const end=history.length-1,latest=history[end];
+   const candidates=[];
+   for(let i=0;i<end-windowSize;i++){
+    if(frameDistance(latest,history[i])<=10){
+     const lag=end-i;
+     if(lag>=minLag&&lag<=Math.floor((history.length-windowSize)/2))candidates.push(lag);
+    }
+   }
+   candidates.sort((a,b)=>a-b);
+   for(const lag of candidates)if(matchesAtLag(history,lag))return lag;
    return 0;
   };
   const waitNextFrame=async()=>{
