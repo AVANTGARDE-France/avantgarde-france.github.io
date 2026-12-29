@@ -1752,7 +1752,7 @@ async function runShare(actionButton){
   }
   if(!isMobileDownload&&hasGif){
    if(label)label.textContent="Extraction du GIF en MP4…";
-   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20261229-region-capture-2");
+   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20261229-region-capture-3");
    const blob=await gifVideoShare.generateGifVideoShare({
     source,capturePromise,
     onProgress:message=>{if(label)label.textContent=message}
