@@ -108,9 +108,11 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    return 0;
   };
   const waitNextFrame=async()=>{
-   if(video.requestVideoFrameCallback){
-    await new Promise(resolve=>video.requestVideoFrameCallback(()=>resolve()));
-   }else await pause(frameMs);
+   // requestVideoFrameCallback peut rester en attente pour toujours si
+   // l'utilisateur arrête le partage : aucun nouveau frame ne sera livré.
+   // Un pas temporisé garantit que l'état du MediaStream est revérifié.
+   await pause(frameMs);
+   if(track.readyState!=="live")throw new Error("Capture arrêtée : finalisation interrompue.");
   };
   onProgress("Synchronisation : analyse de la boucle du GIF…");
   let observed=0;
