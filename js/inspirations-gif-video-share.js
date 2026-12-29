@@ -74,7 +74,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // certains hébergements refusent les paramètres ajoutés aux URL (URL signées,
   // CDN), ce qui cassait l'image et interrompait toute la génération.
   // La capture démarre sur le flux déjà autorisé et conserve le cadrage Region Capture.
-  const signatures=[],maxFrames=150,minLag=30,windowSize=8,started=performance.now();
+  const signatures=[],maxFrames=1800,minLag=30,windowSize=8,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
   const encodeFrame=async()=>{
    const timestamp=(encodedFrames*frameMs)/1000;
@@ -118,31 +118,21 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    if(signatures.length%30===0)onProgress("Synchronisation du GIF : "+Math.round((performance.now()-started)/1000)+" s…");
    await pause(frameMs);
   }
-  // PHASE 2 — on commence exactement sur la frontière détectée et on encode
-  // une boucle complète. Les 8 images de fin qui répètent le début restent
-  // dans le tampon et sont écartées : le MP4 boucle sans doublon ni saut.
+  // PHASE 2 — la première phase a mesuré la durée du cycle.
+  // On encode exactement ce nombre d'images : aucune seconde détection
+  // de boucle pendant l'encodage, donc aucune attente sans fin.
   onProgress("Début du cycle complet : enregistrement…");
-  signatures.length=0;
-  const pendingFrames=[];
-  cycleDetected=false;
-  while(!cycleDetected){
-   if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
-   if(signatures.length>=Math.min(maxFrames,cycleLag+windowSize+30))throw new Error("La fin de boucle du GIF n’a pas été reconnue. La capture a été arrêtée.");
-   const signature=makeSignature();
-   signatures.push(signature);
-   pendingFrames.push(true);
-   if(pendingFrames.length>windowSize){
-    pendingFrames.shift();
-    await encodeFrame();
-   }
-   if(signatures.length>=windowSize*2+minLag){
-    const foundLag=findCycle(signatures);
-    // Accepter uniquement le retour correspondant à la durée du cycle
-    // mesurée pendant la phase d'observation, pas une ressemblance locale.
-    if(foundLag&&Math.abs(foundLag-cycleLag)<=3){cycleDetected=true;break;}
-   }
-   if(signatures.length%30===0)onProgress("Enregistrement du cycle GIF : "+(signatures.length/30).toFixed(1)+" s…");
-   await pause(frameMs);
+  const cycleFrames=cycleLag;
+  if(!Number.isFinite(cycleFrames)||cycleFrames<minLag||cycleFrames>maxFrames)
+   throw new Error("Durée du cycle GIF invalide ("+cycleFrames+" images).");
+  const encodeStarted=performance.now();
+  for(let frame=0;frame<cycleFrames;frame++){
+   if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue avant la fin du cycle.");
+   makeSignature();
+   await encodeFrame();
+   if(frame%30===0)onProgress("Enregistrement du cycle GIF : "+(frame/30).toFixed(1)+" / "+(cycleFrames/30).toFixed(1)+" s…");
+   const nextTime=encodeStarted+(frame+1)*frameMs;
+   await pause(Math.max(0,nextTime-performance.now()));
   }
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
