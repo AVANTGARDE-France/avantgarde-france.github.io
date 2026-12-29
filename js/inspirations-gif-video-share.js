@@ -11,6 +11,9 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
  if(!track)throw new Error("Le navigateur n'a fourni aucun flux de capture.");
  const video=document.createElement("video");video.muted=true;video.playsInline=true;video.srcObject=stream;
  const stop=()=>{for(const t of stream.getTracks()){try{t.stop()}catch{}}try{video.pause();video.srcObject=null}catch{}};
+ // Coupe-circuit global indépendant de la détection et de l’encodeur.
+ let safetyTimer=null;
+ const safetyStop=new Promise((_,reject)=>{safetyTimer=setTimeout(()=>{stop();reject(new Error("Arrêt de sécurité : la génération MP4 a dépassé 45 secondes. Relance le partage."));},45000)});
  let output=null,videoSource=null;
  try{
   onProgress("Préparation de la capture ciblée de la carte…");
@@ -150,7 +153,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
   onProgress("Cycle complet capturé ("+(cycleLag/30).toFixed(1)+" s). Finalisation du MP4 H.264…");
-  await output.finalize();
+  await Promise.race([output.finalize(),safetyStop]);
   const buffer=output.target.buffer;
   if(!(buffer instanceof ArrayBuffer)&&!(buffer instanceof Uint8Array))throw new Error("Le moteur MP4 n'a retourné aucun fichier.");
   const blob=new Blob([buffer],{type:"video/mp4"});
@@ -160,5 +163,5 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
  }catch(error){
   try{videoSource?.close()}catch{}
   throw error;
- }finally{stop()}
+ }finally{if(safetyTimer!==null)clearTimeout(safetyTimer);stop()}
 }
