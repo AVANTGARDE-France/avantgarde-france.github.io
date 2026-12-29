@@ -1493,20 +1493,6 @@ const button=document.getElementById("inspirationShareButton");
 const mobileDownloadButton=document.getElementById("inspirationMobileDownloadButton");
 let mobileCopyPromise=null;
 let pendingYoutubeDownload=null;
-let youtubeDownloadTimer=null;
-function formatDownloadElapsed(ms){const total=Math.floor(ms/1000);return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}
-function startYoutubeDownloadTimer(mediaUrl){
- if(youtubeDownloadTimer)clearInterval(youtubeDownloadTimer);
- const tick=()=>{
-  if(!pendingYoutubeDownload||pendingYoutubeDownload.mediaUrl!==mediaUrl)return;
-  const elapsed=formatDownloadElapsed(Date.now()-pendingYoutubeDownload.startedAt);
-  const label=button?.querySelector(".inspiration-share-label");
-  if(label)label.textContent="MP4 en cours · "+elapsed;
-  status("Téléchargement YouTube lancé depuis "+elapsed+". Le navigateur télécharge le fichier en arrière-plan. Attends la fin dans les téléchargements (Ctrl + J), puis clique ici pour choisir le MP4.");
- };
- tick();youtubeDownloadTimer=setInterval(tick,1000);
-}
-function stopYoutubeDownloadTimer(){if(youtubeDownloadTimer){clearInterval(youtubeDownloadTimer);youtubeDownloadTimer=null}}
 const statusNode=document.getElementById("inspirationShareStatus");
 const socialChooser=document.getElementById("inspirationSocialChooser");
 // Le panneau de diffusion est indépendant du verso : il remplace la carte dans la fenêtre.
@@ -1558,6 +1544,36 @@ function versoText(referralId){
 function download(blob,title,extension="mp4"){
  const name=(title||"inspiration").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9_-]+/gi,"-").replace(/^-|-$/g,"").slice(0,55)||"inspiration";
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="avantgarde-"+name+"."+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
+}
+
+function formatDownloadBytes(bytes){
+ const units=["o","Ko","Mo","Go"];let value=bytes,unit=0;
+ while(value>=1024&&unit<units.length-1){value/=1024;unit++}
+ return value.toFixed(unit===0?0:1)+" "+units[unit];
+}
+async function downloadYoutubeMp4(url,title,onProgress=()=>{}){
+ const response=await fetch(url,{method:"GET",mode:"cors",credentials:"omit"});
+ if(!response.ok)throw new Error("Téléchargement GenDownload impossible (HTTP "+response.status+").");
+ if(!response.body?.getReader)throw new Error("Le navigateur ne permet pas de suivre le téléchargement du MP4.");
+ const total=Number(response.headers.get("content-length"))||0;
+ const reader=response.body.getReader(),chunks=[];let received=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   chunks.push(value);received+=value.byteLength;
+   if(total>0){
+    const percent=Math.min(100,Math.floor(received/total*100));
+    onProgress("MP4 "+percent+" %","Téléchargement MP4 : "+formatDownloadBytes(received)+" / "+formatDownloadBytes(total)+" ("+percent+" %).");
+   }else{
+    onProgress("MP4 "+formatDownloadBytes(received),"Téléchargement MP4 : "+formatDownloadBytes(received)+" reçus.");
+   }
+  }
+ }catch(error){try{await reader.cancel()}catch(_){}throw error}
+ if(!received)throw new Error("GenDownload a renvoyé un fichier vide.");
+ const blob=new Blob(chunks,{type:response.headers.get("content-type")||"video/mp4"});
+ download(blob,title,"mp4");
+ return {bytes:received};
 }
 async function copyShareText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(_){}
@@ -1668,9 +1684,8 @@ async function runShare(actionButton){
    const isYoutube=/(?:youtube\.com|youtu\.be)/i.test(new URL(videoUrl,location.href).hostname);
    let sourceFile=null;
    if(isYoutube){
-    if(pendingYoutubeDownload?.mediaUrl===videoUrl){
-     stopYoutubeDownloadTimer();
-     status("Sélectionne le MP4 téléchargé. Si le téléchargement n'est pas terminé, annule et attends : le compteur continuera.");
+    if(pendingYoutubeDownload?.mediaUrl===videoUrl&&pendingYoutubeDownload.downloaded){
+     status("Téléchargement terminé. Sélectionne le MP4 dans tes téléchargements.");
      if(label)label.textContent="Choisir le MP4…";
      const picker=document.createElement("input");
      picker.type="file";picker.accept="video/mp4,.mp4,.m4v";picker.style.display="none";
@@ -1680,18 +1695,21 @@ async function runShare(actionButton){
       picker.click();
      });
      picker.remove();
-     if(!file){startYoutubeDownloadTimer(videoUrl);return}
+     if(!file){if(label)label.textContent="Choisir le MP4…";return}
      pendingYoutubeDownload=null;
      sourceFile=file;
     }else{
      if(label)label.textContent="Extraction de la vidéo YouTube…";
      const result=await videoShare.prepareYouTubeDownload(videoUrl,message=>{if(label)label.textContent=message});
-     pendingYoutubeDownload={mediaUrl:videoUrl,startedAt:Date.now()};
-     // Téléchargement natif : le navigateur gère le flux. Le compteur indique le temps écoulé,
-     // sans prétendre mesurer les octets reçus.
-     const a=document.createElement("a");a.href=result.url;a.target="_blank";a.rel="noopener";
-     document.body.appendChild(a);a.click();a.remove();
-     startYoutubeDownloadTimer(videoUrl);
+     pendingYoutubeDownload={mediaUrl:videoUrl,downloaded:false};
+     const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
+     await downloadYoutubeMp4(result.url,title,(progress,message)=>{
+      if(label)label.textContent=progress;
+      status(message);
+     });
+     pendingYoutubeDownload.downloaded=true;
+     if(label)label.textContent="Choisir le MP4…";
+     status("Téléchargement terminé. Clique sur « Choisir le MP4 ».");
      return;
     }
    }
