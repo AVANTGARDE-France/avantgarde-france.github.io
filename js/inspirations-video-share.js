@@ -96,7 +96,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
   // GenDownload peut ne jamais répondre : borner l'extraction pour éviter
   // que le bouton reste indéfiniment bloqué sur « Extraction… ».
   const controller = new AbortController();
-  const extractionTimeout = setTimeout(() => controller.abort(), 30000);
+  const extractionTimeout = setTimeout(() => controller.abort(), 45000);
   let response;
   let data;
   try {
@@ -106,30 +106,30 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
       body: JSON.stringify({ url: canonicalUrl }),
       signal: controller.signal
     }, "Extraction YouTube GenDownload");
-    if (response.ok) data = await response.json();
+    if (!response.ok) {
+      // La lecture du détail d'erreur est elle aussi couverte par le délai.
+      let detail = "";
+      try {
+        const payload = await response.clone().json();
+        detail = payload?.error || payload?.message || payload?.detail || payload?.reason || "";
+        if (typeof detail !== "string") detail = JSON.stringify(detail);
+      } catch (_) {
+        try { detail = (await response.text()).slice(0, 1200); } catch (_) {}
+      }
+      const label = response.status === 422
+        ? "GenDownload n'a pas réussi à extraire cette vidéo (HTTP 422)"
+        : "GenDownload a répondu HTTP " + response.status;
+      throw new Error(label + (detail ? " : " + detail : ".") +
+        " Adresse YouTube normalisée envoyée au service : " + canonicalUrl);
+    }
+    data = await response.json();
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error("GenDownload n'a fourni aucune réponse exploitable en 30 secondes. Réessaie ; le service d'extraction est peut-être indisponible.");
+      throw new Error("GenDownload n'a pas terminé l'extraction ni transmis son résultat en 45 secondes. Le service est probablement bloqué ou indisponible. Réessaie plus tard.");
     }
     throw error;
   } finally {
     clearTimeout(extractionTimeout);
-  }
-  if (!response.ok) {
-    let detail = "";
-    let payload = null;
-    try {
-      payload = await response.clone().json();
-      detail = payload?.error || payload?.message || payload?.detail || payload?.reason || "";
-      if (typeof detail !== "string") detail = JSON.stringify(detail);
-    } catch (_) {
-      try { detail = (await response.text()).slice(0, 1200); } catch (_) {}
-    }
-    const label = response.status === 422
-      ? "GenDownload n'a pas réussi à extraire cette vidéo (HTTP 422)"
-      : "GenDownload a répondu HTTP " + response.status;
-    throw new Error(label + (detail ? " : " + detail : ".") +
-      " Adresse YouTube normalisée envoyée au service : " + canonicalUrl);
   }
   if (!Array.isArray(data?.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
   const videos = data.formats.filter(f => f?.type === "video" && String(f.ext).toLowerCase() === "mp4" && f.url);
