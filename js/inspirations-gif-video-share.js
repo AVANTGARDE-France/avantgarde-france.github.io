@@ -70,32 +70,10 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // Forcer un vrai rechargement réseau du GIF après validation de l'onglet.
   // Un fragment (#...) ne change pas la requête HTTP et ne redémarre pas
   // systématiquement l'animation : utiliser un paramètre de cache unique.
-  const animatedImages=[...card.querySelectorAll("img")].filter(img=>{
-   const candidate=img.currentSrc||img.src||img.getAttribute("src")||"";
-   try{return /\.gif$/i.test(new URL(candidate,document.baseURI).pathname)}catch{return false}
-  });
-  const restartedImages=[];
-  for(const img of animatedImages){
-   const liveSrc=img.currentSrc||img.src;
-   if(!liveSrc)continue;
-   const freshUrl=new URL(liveSrc,document.baseURI);
-   freshUrl.searchParams.set("_ag_gif_start",Date.now()+"_"+restartedImages.length);
-   const previousSrcset=img.getAttribute("srcset");
-   const previousSizes=img.getAttribute("sizes");
-   img.removeAttribute("srcset");
-   img.removeAttribute("sizes");
-   const loaded=new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error("Le GIF n'a pas pu être rechargé pour synchroniser le début.")),10000);
-    img.addEventListener("load",()=>{clearTimeout(timer);resolve()}, {once:true});
-    img.addEventListener("error",()=>{clearTimeout(timer);reject(new Error("Impossible de redémarrer le GIF avant l'enregistrement."))},{once:true});
-   });
-   img.src=freshUrl.href;
-   await loaded;
-   await img.decode();
-   restartedImages.push({img,previousSrcset,previousSizes});
-  }
-  // Attendre que le navigateur ait peint la première image du GIF rechargé.
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  // Ne pas modifier la source du GIF après l'autorisation de capture :
+  // certains hébergements refusent les paramètres ajoutés aux URL (URL signées,
+  // CDN), ce qui cassait l'image et interrompait toute la génération.
+  // La capture démarre sur le flux déjà autorisé et conserve le cadrage Region Capture.
   const signatures=[],pendingFrames=[],maxFrames=150,minLag=30,windowSize=8,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
   const encodeFrame=async(time)=>{
