@@ -19,12 +19,20 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   if(track.getSettings?.().displaySurface&&track.getSettings().displaySurface!=="browser")throw new Error("Choisis « Cet onglet » dans la fenêtre de capture pour extraire correctement la carte.");
   const card=source.querySelector(":scope > .project-card")||source.querySelector(".project-card");
   if(!card)throw new Error("Impossible de trouver le recto de la carte.");
-  const rect=card.getBoundingClientRect(),sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
-  const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
-  const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,Math.round(rect.width*sx)),h:Math.min(video.videoHeight-top,Math.round(rect.height*sy))};
-  if(crop.w<2||crop.h<2)throw new Error("La carte est hors de la zone capturée. Choisis « Cet onglet ».");
-  const width=1080,height=Math.round(1080*crop.h/crop.w),canvas=document.createElement("canvas");
+  const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
+  const initialRect=card.getBoundingClientRect();
+  const width=1080,height=Math.round(1080*initialRect.height/initialRect.width),canvas=document.createElement("canvas");
   canvas.width=width;canvas.height=height;
+  const getLiveCrop=()=>{
+   const rect=card.getBoundingClientRect();
+   const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
+   const right=Math.round(rect.right*sx),bottom=Math.round(rect.bottom*sy);
+   const x=Math.max(0,left),y=Math.max(0,top);
+   const w=Math.min(video.videoWidth-x,right-x),h=Math.min(video.videoHeight-y,bottom-y);
+   if(w<2||h<2)throw new Error("La carte est hors de la zone capturée. Choisis « Cet onglet ».");
+   return {x,y,w,h};
+  };
+  getLiveCrop();
   const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
   if(!ctx)throw new Error("Canvas de capture indisponible.");
   const media=await import("https://cdn.jsdelivr.net/npm/mediabunny/+esm");
@@ -54,6 +62,10 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    const now=performance.now();
    if(signatures.length>=maxFrames)throw new Error("La boucle du GIF n’a pas été reconnue en 5 secondes. La capture a été arrêtée.");
+   // Recalculer le rectangle de la carte à chaque image : un bandeau de page
+   // qui apparaît/disparaît peut déplacer la carte pendant la capture.
+   // Le cadrage suit la carte, jamais les coordonnées initiales de l'écran.
+   const crop=getLiveCrop();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    signatureContext.drawImage(canvas,0,0,width,height,0,0,8,8);
    const rgba=signatureContext.getImageData(0,0,4,4).data,signature=new Uint8Array(16);
