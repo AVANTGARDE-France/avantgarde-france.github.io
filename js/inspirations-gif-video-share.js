@@ -1,11 +1,9 @@
 /* GIF affiché -> MP4 H.264 : capture de l'onglet, aucun fetch du GIF, donc aucune dépendance CORS. */
-function frameSignature(data,width,height){
- const out=new Uint8Array(12*12*3);let n=0;
- for(let y=0;y<12;y++)for(let x=0;x<12;x++){
-  const p=(Math.min(height-1,Math.floor((y+.5)*height/12))*width+Math.min(width-1,Math.floor((x+.5)*width/12)))*4;
-  out[n++]=data[p];out[n++]=data[p+1];out[n++]=data[p+2];
- }
- return out;
+function frameSignature(ctx,width,height){
+ const sample=document.createElement("canvas");sample.width=12;sample.height=12;
+ const sampleContext=sample.getContext("2d",{willReadFrequently:true});
+ sampleContext.drawImage(ctx.canvas,0,0,width,height,0,0,12,12);
+ return sampleContext.getImageData(0,0,12,12).data.slice();
 }
 function sameFrame(a,b){
  let diff=0;for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-b[i]);
@@ -42,30 +40,38 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   output.addVideoTrack(videoSource,{frameRate:30});
   await output.start();
   onProgress("Capture du cycle complet du GIF…");
-  const signatures=[],windowSize=8,minCycleMs=900,maxDurationMs=60000,frameMs=1000/30;
-  const started=performance.now();let count=0,cycle=false,lastCapture=started;
+  const signatures=[],pendingFrames=[],windowSize=8,minCycleMs=900,maxDurationMs=60000,frameMs=1000/30;
+  const sampleCanvas=document.createElement("canvas");sampleCanvas.width=12;sampleCanvas.height=12;
+  const sampleContext=sampleCanvas.getContext("2d",{willReadFrequently:true});
+  const started=performance.now();let encodedFrames=0,cycle=false,lastEncodedTimestamp=-frameMs;
+  const encodePendingFrame=async frame=>{
+   ctx.putImageData(frame.image,0,0);
+   const timestamp=Math.max(lastEncodedTimestamp+frameMs,(frame.time-started)/1000);
+   await videoSource.add(timestamp,frameMs/1000);
+   lastEncodedTimestamp=timestamp;encodedFrames++;
+  };
   while(performance.now()-started<maxDurationMs){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    const now=performance.now();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
-   const pixels=ctx.getImageData(0,0,Math.min(width,96),Math.min(height,96));
-   const signature=frameSignature(pixels.data,pixels.width,pixels.height);
+   sampleContext.drawImage(canvas,0,0,width,height,0,0,12,12);
+   const signature=sampleContext.getImageData(0,0,12,12).data.slice();
    signatures.push(signature);
+   pendingFrames.push({image:ctx.getImageData(0,0,width,height),time:now});
    if(signatures.length>=windowSize*2&&now-started>=minCycleMs){
     let matched=true;
     for(let i=0;i<windowSize;i++)if(!sameFrame(signatures[i],signatures[signatures.length-windowSize+i])){matched=false;break}
     if(matched){cycle=true;break}
    }
-   await videoSource.add(count*frameMs/1000,frameMs/1000);
-   count++;
-   lastCapture=now;
-   if(count%30===0)onProgress("Capture du GIF : "+Math.round((now-started)/1000)+" s…");
+   // Retarder l'encodage de huit images pour pouvoir retirer proprement le début
+   // du cycle suivant, sans accélérer l'animation ni garder les doublons.
+   if(pendingFrames.length>windowSize)await encodePendingFrame(pendingFrames.shift());
+   if(encodedFrames%30===0)onProgress("Capture du GIF : "+Math.round((now-started)/1000)+" s…");
    await pause(Math.max(0,frameMs-(performance.now()-now)));
   }
   if(!cycle)throw new Error("Impossible d'identifier une boucle complète du GIF après 60 secondes. Aucun MP4 incomplet n'a été généré.");
-  // Les huit dernières images marquent le début du cycle suivant ; elles sont retirées du rendu.
-  // La capture étant encodée au fil de l'eau, on ne peut pas les retirer de l'MP4 :
-  // le cycle est donc arrêté au premier retour visuel, sans ajouter les images de la seconde boucle.
+  // Les huit images en attente correspondent au début du cycle suivant : elles sont écartées.
+  if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
   onProgress("Finalisation du MP4 H.264…");
   await output.finalize();
