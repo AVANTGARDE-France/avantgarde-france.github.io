@@ -67,6 +67,21 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
   signatureCanvas.width=4;signatureCanvas.height=4;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
+  // Redémarrer chaque GIF visible après validation de la capture et juste avant
+  // le premier échantillon : la vidéo commence ainsi sur la première image.
+  const animatedImages=[...card.querySelectorAll("img")].filter(img=>/\\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
+  const restartedImages=[];
+  for(const img of animatedImages){
+   const originalSrc=img.getAttribute("src");
+   const liveSrc=img.currentSrc||img.src;
+   if(!originalSrc||!liveSrc)continue;
+   const separator=liveSrc.includes("#")?"&":"#";
+   img.src=liveSrc+separator+"ag-gif-start="+Date.now()+"-"+restartedImages.length;
+   restartedImages.push({img,originalSrc});
+  }
+  await Promise.all(restartedImages.map(({img})=>img.decode().catch(()=>{})));
+  // Laisser le navigateur afficher la première image avant l'échantillonnage.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const signatures=[],pendingFrames=[],maxFrames=150,minLag=30,windowSize=8,started=performance.now();
   let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
   const encodeFrame=async(time)=>{
