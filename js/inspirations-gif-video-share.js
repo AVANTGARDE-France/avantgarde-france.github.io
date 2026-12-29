@@ -100,14 +100,38 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // du navigateur, sans le redémarrer. Une séquence n'est retenue que si elle
   // réapparaît trois fois ; on attend ensuite la prochaine frontière de cycle
   // et on encode un cycle entier à partir de cette frontière.
-  const signatures=[],maxFrames=900,minLag=15,windowSize=12,started=performance.now(),hardDeadline=started+30000;
+  const signatures=[],minLag=15,windowSize=12,started=performance.now();
   let encodedFrames=0,cycleLag=0,cycleStartIndex=0,nextBoundary=0;
   const encodeFrame=async()=>{
    const timestamp=(encodedFrames*frameMs)/1000;
    await videoSource.add(timestamp,frameMs/1000);encodedFrames++;
   };
+  // Analyser uniquement la zone réellement animée du GIF, pas toute la carte :
+  // le texte, les bordures et le décor fixes empêchaient de distinguer les cycles.
+  const gifImage=gifImages[0];
+  if(!gifImage)throw new Error("Aucun GIF animé détecté sur le recto de la carte.");
+  const getGifCrop=()=>{
+   const imageRect=gifImage.getBoundingClientRect(),cardRect=card.getBoundingClientRect();
+   if(imageRect.width<2||imageRect.height<2)throw new Error("La zone du GIF est invisible pendant la capture.");
+   if(elementCrop){
+    const sx=video.videoWidth/cardRect.width,sy=video.videoHeight/cardRect.height;
+    return {
+     x:Math.max(0,(imageRect.left-cardRect.left)*sx),
+     y:Math.max(0,(imageRect.top-cardRect.top)*sy),
+     w:Math.min(video.videoWidth, imageRect.width*sx),
+     h:Math.min(video.videoHeight, imageRect.height*sy)
+    };
+   }
+   const sx=video.videoWidth/innerWidth,sy=video.videoHeight/innerHeight;
+   return {
+    x:Math.max(0,imageRect.left*sx),
+    y:Math.max(0,imageRect.top*sy),
+    w:Math.min(video.videoWidth, imageRect.width*sx),
+    h:Math.min(video.videoHeight, imageRect.height*sy)
+   };
+  };
   const makeSignature=()=>{
-   const crop=getLiveCrop();
+   const crop=getGifCrop();
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
    signatureContext.drawImage(canvas,0,0,width,height,0,0,24,24);
    const rgba=signatureContext.getImageData(0,0,24,24).data,signature=new Uint8Array(576);
@@ -130,16 +154,12 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
    return 0;
   };
   const waitNextFrame=async()=>{
-   // Attente bornée : aucune étape ne peut laisser l’export tourner indéfiniment.
    await pause(frameMs);
    if(track.readyState!=="live")throw new Error("Capture arrêtée : export interrompu.");
-   if(performance.now()>hardDeadline)throw new Error("Boucle GIF non détectée en 30 secondes. Arrêt de sécurité : relance le partage en laissant le GIF visible.");
   };
   onProgress("Synchronisation : analyse de la boucle du GIF…");
-  let observed=0;
   while(!cycleLag){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
-   if(signatures.length>=maxFrames)throw new Error("Boucle GIF non détectée en 30 secondes. Arrêt de sécurité : relance le partage en laissant le GIF visible.");
    signatures.push(makeSignature());
    cycleLag=findCycle(signatures);
    if(cycleLag){
