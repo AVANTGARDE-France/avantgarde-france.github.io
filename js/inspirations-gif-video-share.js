@@ -1,9 +1,9 @@
 /* GIF affiché -> MP4 H.264 : capture de l'onglet, aucun fetch du GIF, donc aucune dépendance CORS. */
-function sameFrame(a,b){
- let diff=0;for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-b[i]);
- return diff/a.length<=12;
-}
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function frameDistance(a,b){
+ let total=0;for(let i=0;i<a.length;i++)total+=Math.abs(a[i]-b[i]);
+ return total/a.length;
+}
 export async function generateGifVideoShare({source,capturePromise,onProgress=()=>{}}){
  if(!source||!capturePromise)throw new Error("Carte ou capture du navigateur introuvable.");
  if(!("VideoEncoder" in window))throw new Error("L'export MP4 nécessite Chrome ou Edge récent avec WebCodecs.");
@@ -23,8 +23,8 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const left=Math.round(rect.left*sx),top=Math.round(rect.top*sy);
   const crop={x:Math.max(0,left),y:Math.max(0,top),w:Math.min(video.videoWidth-left,Math.round(rect.width*sx)),h:Math.min(video.videoHeight-top,Math.round(rect.height*sy))};
   if(crop.w<2||crop.h<2)throw new Error("La carte est hors de la zone capturée. Choisis « Cet onglet ».");
-  const width=1080,height=Math.round(1080*crop.h/crop.w);
-  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+  const width=1080,height=Math.round(1080*crop.h/crop.w),canvas=document.createElement("canvas");
+  canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});
   if(!ctx)throw new Error("Canvas de capture indisponible.");
   const media=await import("https://cdn.jsdelivr.net/npm/mediabunny/+esm");
@@ -34,41 +34,45 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   output.addVideoTrack(videoSource,{frameRate:30});
   await output.start();
   onProgress("Capture du cycle complet du GIF…");
-  const signatures=[],pendingFrames=[],windowSize=8,minCycleMs=900,frameMs=1000/30;
-  const sampleCanvas=document.createElement("canvas");sampleCanvas.width=12;sampleCanvas.height=12;
-  const sampleContext=sampleCanvas.getContext("2d",{willReadFrequently:true});
-  const started=performance.now(),maxCaptureMs=10*60*1000;let encodedFrames=0,cycle=false,lastEncodedTimestamp=-frameMs;
-  const encodePendingFrame=async frame=>{
-   ctx.putImageData(frame.image,0,0);
-   const timestamp=Math.max(lastEncodedTimestamp+frameMs,(frame.time-started)/1000);
-   await videoSource.add(timestamp,frameMs/1000);
-   lastEncodedTimestamp=timestamp;encodedFrames++;
+  const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
+  signatureCanvas.width=8;signatureCanvas.height=8;
+  const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
+  const signatures=[],maxFrames=3600,minLag=30,windowSize=8,started=performance.now();
+  let encodedFrames=0,lastEncodedTimestamp=-frameMs,cycleDetected=false,cycleLag=0;
+  const encodeFrame=async(time)=>{
+   const timestamp=Math.max(lastEncodedTimestamp+frameMs,(time-started)/1000);
+   await videoSource.add(timestamp,frameMs/1000);lastEncodedTimestamp=timestamp;encodedFrames++;
   };
-  while(true){
+  const matchesAtLag=lag=>{
+   for(let j=0;j<windowSize;j++){
+    const a=signatures[signatures.length-windowSize+j],b=signatures[signatures.length-windowSize+j-lag];
+    if(!a||!b||frameDistance(a,b)>17)return false;
+   }
+   return true;
+  };
+  while(!cycleDetected){
    if(track.readyState!=="live")throw new Error("La capture de l'onglet a été interrompue.");
    const now=performance.now();
-   if(now-started>maxCaptureMs)throw new Error("La boucle complète du GIF n’a pas été détectée après 10 minutes. Pour éviter une capture infinie, l’export a été arrêté.");
+   if(signatures.length>=maxFrames)throw new Error("La boucle du GIF n’a pas été reconnue en 120 secondes. La capture a été arrêtée pour éviter une durée infinie.");
    ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
-   sampleContext.drawImage(canvas,0,0,width,height,0,0,12,12);
-   const signature=sampleContext.getImageData(0,0,12,12).data.slice();
-   signatures.push(signature);
-   pendingFrames.push({image:ctx.getImageData(0,0,width,height),time:now});
-   if(signatures.length>=windowSize*2&&now-started>=minCycleMs){
-    let matched=true;
-    for(let i=0;i<windowSize;i++)if(!sameFrame(signatures[i],signatures[signatures.length-windowSize+i])){matched=false;break}
-    if(matched){cycle=true;break}
+   signatureContext.drawImage(canvas,0,0,width,height,0,0,8,8);
+   signatures.push(signatureContext.getImageData(0,0,8,8).data.slice());
+   if(signatures.length>=windowSize*2+minLag){
+    const newest=signatures.length-windowSize;
+    // Recherche d'une période avec huit images consécutives similaires,
+    // sans exiger que le début de la capture soit aligné sur le début du GIF.
+    const maxLag=Math.min(signatures.length-windowSize,minLag+Math.floor((signatures.length-minLag)/3)*3);
+    for(let lag=minLag;lag<=maxLag;lag+=3){
+     if(matchesAtLag(lag)){cycleDetected=true;cycleLag=lag;break;}
+    }
    }
-   // Retarder l'encodage de huit images pour pouvoir retirer proprement le début
-   // du cycle suivant, sans accélérer l'animation ni garder les doublons.
-   if(pendingFrames.length>windowSize)await encodePendingFrame(pendingFrames.shift());
-   if(encodedFrames%30===0)onProgress("Capture du GIF : "+Math.round((now-started)/1000)+" s…");
+   if(!cycleDetected)await encodeFrame(now);
+   if(signatures.length%30===0)onProgress("Capture du GIF : "+Math.round((now-started)/1000)+" s…");
    await pause(Math.max(0,frameMs-(performance.now()-now)));
   }
-  if(!cycle)throw new Error("La capture s'est terminée avant qu'une boucle complète du GIF soit détectée. Aucun MP4 incomplet n'a été généré.");
-  // Les huit images en attente correspondent au début du cycle suivant : elles sont écartées.
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
-  onProgress("Finalisation du MP4 H.264…");
+  onProgress("Cycle détecté ("+(cycleLag/30).toFixed(1)+" s). Finalisation du MP4 H.264…");
   await output.finalize();
   const buffer=output.target.buffer;
   if(!(buffer instanceof ArrayBuffer)&&!(buffer instanceof Uint8Array))throw new Error("Le moteur MP4 n'a retourné aucun fichier.");
