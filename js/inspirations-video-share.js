@@ -17,7 +17,7 @@ const FPS = 30;
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const WEBMOTION = "https://esm.sh/@superhq/webmotion@0.18.2";
-const PIPED_API = "https://pipedapi.kavin.rocks";
+const PIPED_APIS = ["https://api.piped.private.coffee", "https://pipedapi.ducks.party"];
 
 async function fetchStage(url, options, stage) {
   try {
@@ -93,11 +93,27 @@ export async function preparePipedDownload(youtubeUrl) {
   const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
   if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue.");
   const videoId = new URL(canonicalUrl).searchParams.get("v");
-  const response = await fetch(PIPED_API + "/streams/" + encodeURIComponent(videoId), {
-    headers: { "Accept": "application/json" }
-  });
-  if (!response.ok) throw new Error("Piped n'a pas pu fournir cette vidéo (HTTP " + response.status + ").");
-  const data = await response.json();
+  let data = null;
+  let lastError = null;
+  for (const api of PIPED_APIS) {
+    try {
+      const response = await fetch(api + "/streams/" + encodeURIComponent(videoId), {
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) {
+        lastError = new Error("HTTP " + response.status);
+        continue;
+      }
+      data = await response.json();
+      break;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (!data) {
+    const reason = lastError?.message || "instances Piped indisponibles";
+    throw new Error("Impossible de récupérer la vidéo depuis les instances Piped disponibles (" + reason + ").");
+  }
   const stream = (Array.isArray(data?.videoStreams) ? data.videoStreams : [])
     .filter(item => item && item.videoOnly === false &&
       item.mimeType === "video/mp4" && item.format === "MPEG_4" &&
