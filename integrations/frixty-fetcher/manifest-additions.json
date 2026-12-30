@@ -1,0 +1,10 @@
+{
+  "host_permissions": ["https://avantgarde-france.github.io/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://avantgarde-france.github.io/*"],
+      "js": ["avantgarde-bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
