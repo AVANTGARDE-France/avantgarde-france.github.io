@@ -145,7 +145,7 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
   const videos = data.formats.filter(f => f?.type === "video" && String(f.ext).toLowerCase() === "mp4" && f.url);
   if (!videos.length) throw new Error("Aucun fichier MP4 proposé par GenDownload.");
   const quality = f => {
-    const labelMatch = String(f.label || "").match(/(\\d{3,4})\\s*p?/i);
+    const labelMatch = String(f.label || "").match(/(\d{3,4})\s*p?/i);
     const value = Number(labelMatch?.[1] || f.height || 0);
     return Number.isFinite(value) ? value : 0;
   };
