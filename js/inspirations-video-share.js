@@ -22,16 +22,24 @@ const YOUTUBEI_PLAYER_URL = "https://release-youtubei.sandbox.googleapis.com/you
 function normalizeYouTubeUrl(value) {
   try {
     const url = new URL(String(value || "").trim());
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "").replace(/^m\\./, "");
+    const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
     let videoId = "";
     if (host === "youtu.be") {
       videoId = url.pathname.split("/").filter(Boolean)[0] || "";
     } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
-      if (url.pathname === "/watch") videoId = url.searchParams.get("v") || "";
-      else videoId = url.pathname.match(/^\\/(?:shorts|embed|live|v)\\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/)?.[1] || "";
-    } else return null;
+      if (url.pathname === "/watch") {
+        videoId = url.searchParams.get("v") || "";
+      } else {
+        const match = url.pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/);
+        videoId = match ? match[1] : "";
+      }
+    } else {
+      return null;
+    }
     return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : null;
-  } catch (_) { return null; }
+  } catch (error) {
+    return null;
+  }
 }
 
 export async function preparePipedDownload(youtubeUrl) {
@@ -42,7 +50,7 @@ export async function preparePipedDownload(youtubeUrl) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      videoId,
+      videoId: videoId,
       context: {
         client: {
           hl: "fr",
@@ -55,21 +63,29 @@ export async function preparePipedDownload(youtubeUrl) {
 
   if (!response.ok) throw new Error("YouTubei a répondu HTTP " + response.status + ".");
   const data = await response.json();
-  if (data?.playabilityStatus?.status && data.playabilityStatus.status !== "OK") {
+  const playability = data && data.playabilityStatus ? data.playabilityStatus : null;
+  if (playability && playability.status && playability.status !== "OK") {
     throw new Error("YouTube ne fournit pas de flux exploitable : " +
-      (data.playabilityStatus.reason || data.playabilityStatus.status) + ".");
+      (playability.reason || playability.status) + ".");
   }
 
-  const formats = Array.isArray(data?.streamingData?.formats) ? data.streamingData.formats : [];
+  const streamingData = data && data.streamingData ? data.streamingData : null;
+  const formats = streamingData && Array.isArray(streamingData.formats) ? streamingData.formats : [];
   const candidates = formats
-    .filter(item => item?.url && item?.mimeType?.includes("video/mp4") &&
-      /codecs="[^"]*avc1[^"]*mp4a/i.test(item.mimeType))
-    .map(item => ({
-      url: item.url,
-      height: Number(item.height || String(item.qualityLabel || "").match(/\\d{3,4}/)?.[0] || 0)
-    }))
-    .filter(item => item.height > 0 && item.height <= 1080)
-    .sort((left, right) => right.height - left.height);
+    .filter(function (item) {
+      return item && item.url && item.mimeType &&
+        item.mimeType.indexOf("video/mp4") !== -1 &&
+        /codecs="[^"]*avc1[^"]*mp4a/i.test(item.mimeType);
+    })
+    .map(function (item) {
+      const qualityMatch = String(item.qualityLabel || "").match(/\d{3,4}/);
+      return {
+        url: item.url,
+        height: Number(item.height || (qualityMatch ? qualityMatch[0] : 0))
+      };
+    })
+    .filter(function (item) { return item.height > 0 && item.height <= 1080; })
+    .sort(function (left, right) { return right.height - left.height; });
 
   if (!candidates.length) {
     throw new Error("YouTubei n'a renvoyé aucun MP4 progressif avec audio intégré en 1080p ou moins. Les flux séparés ne sont volontairement pas assemblés.");
