@@ -43,10 +43,10 @@ export async function preparePipedDownload(youtubeUrl) {
       const streams = Array.isArray(data?.formatStreams) ? data.formatStreams : [];
       const stream = streams
         .filter(item => item?.url && String(item.container || "").toLowerCase() === "mp4" &&
-          Number(String(item.qualityLabel || item.quality || "").match(/\\d{3,4}/)?.[0] || 0) <= 1080 &&
-          Number(String(item.qualityLabel || item.quality || "").match(/\\d{3,4}/)?.[0] || 0) > 0)
-        .sort((x,y) => Number(String(y.qualityLabel || y.quality || "").match(/\\d{3,4}/)?.[0] || 0) -
-                       Number(String(x.qualityLabel || x.quality || "").match(/\\d{3,4}/)?.[0] || 0))[0];
+          Number(String(item.qualityLabel || item.quality || "").match(/\d{3,4}/)?.[0] || 0) <= 1080 &&
+          Number(String(item.qualityLabel || item.quality || "").match(/\d{3,4}/)?.[0] || 0) > 0)
+        .sort((x,y) => Number(String(y.qualityLabel || y.quality || "").match(/\d{3,4}/)?.[0] || 0) -
+                       Number(String(x.qualityLabel || x.quality || "").match(/\d{3,4}/)?.[0] || 0))[0];
       if (stream) return { url: stream.url };
       lastError = new Error("Aucun MP4 progressif avec audio en 1080p ou moins");
       data = null;
