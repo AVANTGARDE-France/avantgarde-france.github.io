@@ -232,3 +232,44 @@
 @media(prefers-reduced-motion:reduce){
  .pack-tear-piece,.pack-tear-shadow{animation:none!important}
 }
+
+
+/* Déchirure réaliste au bord supérieur scellé du sachet (≈ 13 % de hauteur) */
+.pack-tear-top{
+  clip-path:polygon(0 0,100% 0,100% 12%,91% 13.5%,82% 11.5%,72% 13.5%,62% 11.5%,52% 13.5%,42% 11.5%,32% 13.5%,22% 11.5%,12% 13.5%,0 12%);
+}
+.pack-tear-bottom{
+  clip-path:polygon(0 12%,12% 13.5%,22% 11.5%,32% 13.5%,42% 11.5%,52% 13.5%,62% 11.5%,72% 13.5%,82% 11.5%,91% 13.5%,100% 12%,100% 100%,0 100%);
+}
+.pack-tear-shadow{
+  top:10.5%;
+  height:5%;
+  clip-path:polygon(0 45%,8% 15%,17% 55%,27% 10%,38% 55%,49% 18%,60% 58%,72% 8%,84% 52%,93% 16%,100% 45%,100% 70%,0 70%);
+}
+.booster-pack.is-tearing .booster-pack-art{
+  animation:pack-base-split .9s ease-out forwards!important;
+}
+.booster-pack.is-tearing .pack-tear-top{
+  animation:pack-top-rip 1.15s cubic-bezier(.16,.78,.18,1) forwards;
+}
+.booster-pack.is-tearing .pack-tear-bottom{
+  animation:pack-bottom-rip 1.15s cubic-bezier(.16,.78,.18,1) forwards;
+}
+@keyframes pack-base-split{
+  0%,35%{opacity:1;filter:brightness(1)}
+  65%,100%{opacity:.08;filter:brightness(1.7)}
+}
+@keyframes pack-top-rip{
+  0%{opacity:0;transform:translateY(0) rotate(0) scale(1)}
+  10%{opacity:1}
+  28%{transform:translateY(-3px) rotate(-1deg) scale(1.01)}
+  58%{transform:translateY(-28px) rotate(-5deg) skewX(-2deg) scale(1.02)}
+  100%{opacity:0;transform:translateY(-115px) rotate(-13deg) skewX(-5deg) scale(.96)}
+}
+@keyframes pack-bottom-rip{
+  0%{opacity:0;transform:translateY(0) rotate(0) scale(1)}
+  10%{opacity:1}
+  28%{transform:translateY(2px) rotate(.3deg) scale(1.005)}
+  58%{transform:translateY(10px) rotate(1deg) skewX(.5deg) scale(1.01)}
+  100%{opacity:0;transform:translateY(95px) rotate(4deg) skewX(2deg) scale(.98)}
+}
