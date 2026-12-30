@@ -1684,8 +1684,8 @@ async function runShare(actionButton){
   const videoWrap=source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
   const videoUrl=videoWrap?.dataset.inspirationMediaUrl||"";
   if(videoUrl){
-   const videoShare=await import("./js/inspirations-video-share.js?v=20261230-youtubei-parserfix");
-   const isYoutube=/(?:youtube\.com|youtu\.be)/i.test(new URL(videoUrl,location.href).hostname);
+   const videoShare=await import("./js/inspirations-video-share.js?v=20261230-frixty-1");
+   const isYoutube=/(?:youtube\\.com|youtu\\.be)/i.test(new URL(videoUrl,location.href).hostname);
    let sourceFile=null;
    if(isYoutube){
     if(pendingYoutubeDownload?.mediaUrl===videoUrl&&pendingYoutubeDownload.downloaded){
@@ -1703,14 +1703,14 @@ async function runShare(actionButton){
      pendingYoutubeDownload=null;
      sourceFile=file;
     }else{
-     if(label)label.textContent="Extraction de la vidéo YouTube…";
-     const result=await videoShare.preparePipedDownload(videoUrl);
-     pendingYoutubeDownload={mediaUrl:videoUrl,downloaded:false};
+     if(label)label.textContent="Téléchargement local YouTube…";
+     const frixtyBridge=await import("./js/frixty-bridge.js?v=20261230-1");
      const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
-     await downloadYoutubeMp4(result.url);
+     pendingYoutubeDownload={mediaUrl:videoUrl,downloaded:false};
+     await frixtyBridge.downloadYoutubeWithFrixty(videoUrl,title);
      pendingYoutubeDownload.downloaded=true;
      if(label)label.textContent="Choisir le MP4…";
-     status("Téléchargement lancé. Une fois le MP4 téléchargé, clique sur « Choisir le MP4 ».");
+     status("Frixty Fetcher a lancé le téléchargement. Une fois le MP4 enregistré, clique sur « Choisir le MP4 ».");
      return;
     }
    }
