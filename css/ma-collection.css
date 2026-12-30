@@ -449,3 +449,55 @@
   animation:none!important;
   opacity:0!important;
 }
+
+
+/* OUVERTURE : deux couches seulement, avec une vraie fenêtre de transparence.
+   Le wrapper masque physiquement la partie supérieure du visuel de base.
+   La languette est une image séparée et mobile. */
+.booster-pack.is-tearing{
+  animation:none!important;
+  transform:none!important;
+  opacity:1!important;
+  filter:none!important;
+  overflow:visible!important;
+}
+.booster-pack-body-window{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  overflow:hidden!important;
+  z-index:1!important;
+  clip-path:inset(13.5% 0 0 0)!important;
+  -webkit-clip-path:inset(13.5% 0 0 0)!important;
+  pointer-events:none!important;
+}
+.booster-pack-body-window .booster-pack-art{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:fill!important;
+  opacity:1!important;
+  transform:none!important;
+  animation:none!important;
+  filter:drop-shadow(0 24px 34px #000b)!important;
+  clip-path:none!important;
+  -webkit-clip-path:none!important;
+}
+.booster-pack.is-tearing .pack-tear-top{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:fill!important;
+  display:block!important;
+  z-index:6!important;
+  opacity:1!important;
+  clip-path:inset(0 0 86.5% 0)!important;
+  -webkit-clip-path:inset(0 0 86.5% 0)!important;
+  transform-origin:8% 100%!important;
+  animation:pack-top-rip-smooth 3.5s cubic-bezier(.36,.02,.22,1) forwards!important;
+}
+.booster-pack.is-tearing .pack-tear-bottom,
+.booster-pack.is-tearing .pack-tear-shadow{display:none!important;animation:none!important;opacity:0!important}
