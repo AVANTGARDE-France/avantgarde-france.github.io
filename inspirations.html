@@ -1685,7 +1685,7 @@ async function runShare(actionButton){
   const videoUrl=videoWrap?.dataset.inspirationMediaUrl||"";
   if(videoUrl){
    const videoShare=await import("./js/inspirations-video-share.js?v=20261230-frixty-1");
-   const isYoutube=/(?:youtube\\.com|youtu\\.be)/i.test(new URL(videoUrl,location.href).hostname);
+   const isYoutube=/(?:youtube\.com|youtu\.be)/i.test(new URL(videoUrl,location.href).hostname);
    let sourceFile=null;
    if(isYoutube){
     if(pendingYoutubeDownload?.mediaUrl===videoUrl&&pendingYoutubeDownload.downloaded){
