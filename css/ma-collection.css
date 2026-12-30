@@ -170,3 +170,65 @@
 @media(prefers-reduced-motion:reduce){
   .booster-pack-art{animation:none!important}
 }
+
+
+/* Déchirure du sachet : deux morceaux du véritable visuel se séparent */
+.booster-pack{overflow:visible!important;touch-action:pan-y}
+.booster-pack-art{position:relative;z-index:1;transition:filter .25s ease}
+.pack-tear-piece{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  z-index:5;pointer-events:none;opacity:0;filter:drop-shadow(0 10px 12px #0009);
+  transform-origin:50% 50%;
+}
+.pack-tear-top{
+  clip-path:polygon(0 0,100% 0,100% 47%,91% 45%,83% 49%,74% 44%,64% 48%,54% 44%,44% 49%,34% 45%,24% 49%,14% 45%,7% 48%,0 45%);
+}
+.pack-tear-bottom{
+  clip-path:polygon(0 45%,7% 48%,14% 45%,24% 49%,34% 45%,44% 49%,54% 44%,64% 48%,74% 44%,83% 49%,91% 45%,100% 47%,100% 100%,0 100%);
+}
+.pack-tear-shadow{
+  position:absolute;left:2%;right:2%;top:43%;height:7%;z-index:4;
+  opacity:0;pointer-events:none;
+  background:linear-gradient(180deg,#02071200,#020712e8 45%,#02071200);
+  clip-path:polygon(0 45%,8% 15%,17% 55%,27% 10%,38% 55%,49% 18%,60% 58%,72% 8%,84% 52%,93% 16%,100% 45%,100% 70%,0 70%);
+}
+.booster-pack.is-tearing .booster-pack-art{
+  animation:pack-base-split .72s ease-out forwards!important;
+}
+.booster-pack.is-tearing .pack-tear-piece{opacity:1}
+.booster-pack.is-tearing .pack-tear-top{
+  animation:pack-top-rip 1.15s cubic-bezier(.16,.78,.18,1) forwards;
+}
+.booster-pack.is-tearing .pack-tear-bottom{
+  animation:pack-bottom-rip 1.15s cubic-bezier(.16,.78,.18,1) forwards;
+}
+.booster-pack.is-tearing .pack-tear-shadow{
+  animation:pack-rip-shadow 1.15s ease-out forwards;
+}
+@keyframes pack-base-split{
+  0%,24%{opacity:1;filter:brightness(1)}
+  60%,100%{opacity:.08;filter:brightness(1.7)}
+}
+@keyframes pack-top-rip{
+  0%{opacity:0;transform:translateY(0) rotate(0) scale(1)}
+  12%{opacity:1}
+  35%{transform:translateY(-8px) rotate(-1deg) scale(1.015)}
+  68%{transform:translateY(-58px) rotate(-7deg) skewX(-3deg) scale(1.025)}
+  100%{opacity:0;transform:translateY(-220px) rotate(-16deg) skewX(-7deg) scale(.96)}
+}
+@keyframes pack-bottom-rip{
+  0%{opacity:0;transform:translateY(0) rotate(0) scale(1)}
+  12%{opacity:1}
+  35%{transform:translateY(8px) rotate(1deg) scale(1.015)}
+  68%{transform:translateY(48px) rotate(6deg) skewX(3deg) scale(1.025)}
+  100%{opacity:0;transform:translateY(190px) rotate(13deg) skewX(6deg) scale(.96)}
+}
+@keyframes pack-rip-shadow{
+  0%{opacity:0;transform:scaleX(.05)}
+  25%{opacity:.9;transform:scaleX(.55)}
+  65%{opacity:1;transform:scaleX(1)}
+  100%{opacity:0;transform:scaleX(1.12)}
+}
+@media(prefers-reduced-motion:reduce){
+ .pack-tear-piece,.pack-tear-shadow{animation:none!important}
+}
