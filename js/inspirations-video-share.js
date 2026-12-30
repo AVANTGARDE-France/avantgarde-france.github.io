@@ -99,9 +99,11 @@ export async function preparePipedDownload(youtubeUrl) {
   if (!response.ok) throw new Error("Piped n'a pas pu fournir cette vidéo (HTTP " + response.status + ").");
   const data = await response.json();
   const stream = (Array.isArray(data?.videoStreams) ? data.videoStreams : [])
-    .find(item => item && item.videoOnly === false &&
-      item.mimeType === "video/mp4" && item.format === "MPEG_4" && item.url);
-  if (!stream) throw new Error("Piped ne fournit pas de MP4 avec audio pour cette vidéo.");
+    .filter(item => item && item.videoOnly === false &&
+      item.mimeType === "video/mp4" && item.format === "MPEG_4" &&
+      item.url && Number(item.height) > 0 && Number(item.height) <= 1080)
+    .sort((a, b) => Number(b.height) - Number(a.height))[0];
+  if (!stream) throw new Error("Piped ne fournit pas de MP4 avec audio en 1080p ou moins.");
   return { url: stream.url };
 }
 
