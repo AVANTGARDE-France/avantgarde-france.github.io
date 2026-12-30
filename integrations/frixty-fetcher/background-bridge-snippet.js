@@ -29,7 +29,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     jobs.set(jobId, {
       url: videoUrl.href,
-      selection: { kind: "combined", height: 1080 },
+      selection: { kind: "combined", height: 0 },
       status: "running",
       progress: null,
       path: null,
@@ -40,7 +40,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       action: "download",
       jobId,
       url: videoUrl.href,
-      selection: { kind: "combined", height: 1080 },
+      selection: { kind: "combined", height: 0 },
       destDir: "",
       askPath: true,
       defaultFileName: "avantgarde-" + title,
