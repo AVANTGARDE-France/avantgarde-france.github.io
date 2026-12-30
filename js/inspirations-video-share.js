@@ -24,6 +24,31 @@ const INVIDIOUS_APIS = [
   "https://invidious.tiekoetter.com"
 ];
 
+function normalizeYouTubeUrl(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    const host = url.hostname.toLowerCase().replace(/^www\\./, "").replace(/^m\\./, "");
+    let videoId = "";
+    if (host === "youtu.be") {
+      videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      if (url.pathname === "/watch") {
+        videoId = url.searchParams.get("v") || "";
+      } else {
+        const match = url.pathname.match(/^\\/(?:shorts|embed|live|v)\\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/);
+        videoId = match?.[1] || "";
+      }
+    } else {
+      return null;
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(videoId)
+      ? "https://www.youtube.com/watch?v=" + videoId
+      : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 export async function preparePipedDownload(youtubeUrl) {
   const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
   if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue.");
