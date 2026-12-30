@@ -1704,7 +1704,7 @@ async function runShare(actionButton){
      sourceFile=file;
     }else{
      if(label)label.textContent="Téléchargement local YouTube…";
-     const frixtyBridge=await import("./js/frixty-bridge.js?v=20261230-1");
+     const frixtyBridge=await import("./js/frixty-bridge.js?v=20261230-setup-2");
      const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
      pendingYoutubeDownload={mediaUrl:videoUrl,downloaded:false};
      await frixtyBridge.downloadYoutubeWithFrixty(videoUrl,title);
