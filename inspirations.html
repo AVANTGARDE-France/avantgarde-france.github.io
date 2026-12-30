@@ -1552,18 +1552,7 @@ function download(blob,title,extension="mp4"){
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="avantgarde-"+name+"."+extension;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
 }
 
-function formatDownloadBytes(bytes){
- const units=["o","Ko","Mo","Go"];let value=bytes,unit=0;
- while(value>=1024&&unit<units.length-1){value/=1024;unit++}
- return value.toFixed(unit===0?0:1)+" "+units[unit];
-}
-async function downloadYoutubeMp4(url,title,onProgress=()=>{}){
- if(!/^https:\/\/dl\.gendownload\.com\/api\/stream(?:[?#]|$)/i.test(url)){
-  throw new Error("Adresse de téléchargement GenDownload inattendue.");
- }
- // Le flux GenDownload ne fournit pas d'en-tête CORS : le navigateur doit
- // effectuer une navigation directe plutôt qu'un fetch JavaScript.
- onProgress("Lancement du MP4…","Le navigateur lance le téléchargement du MP4.");
+async function downloadYoutubeMp4(url){
  const link=document.createElement("a");
  link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.style.display="none";
  document.body.appendChild(link);link.click();link.remove();
@@ -1695,7 +1684,7 @@ async function runShare(actionButton){
   const videoWrap=source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
   const videoUrl=videoWrap?.dataset.inspirationMediaUrl||"";
   if(videoUrl){
-   const videoShare=await import("./js/inspirations-video-share.js?v=20261230-abort-diagnostic");
+   const videoShare=await import("./js/inspirations-video-share.js?v=20261230-piped");
    const isYoutube=/(?:youtube\.com|youtu\.be)/i.test(new URL(videoUrl,location.href).hostname);
    let sourceFile=null;
    if(isYoutube){
@@ -1715,16 +1704,13 @@ async function runShare(actionButton){
      sourceFile=file;
     }else{
      if(label)label.textContent="Extraction de la vidéo YouTube…";
-     const result=await videoShare.prepareYouTubeDownload(videoUrl,message=>{if(label)label.textContent=message});
+     const result=await videoShare.preparePipedDownload(videoUrl);
      pendingYoutubeDownload={mediaUrl:videoUrl,downloaded:false};
      const title=document.getElementById("projectModalTitle")?.textContent?.trim()||"inspiration";
-     await downloadYoutubeMp4(result.url,title,(progress,message)=>{
-      if(label)label.textContent=progress;
-      status(message);
-     });
+     await downloadYoutubeMp4(result.url);
      pendingYoutubeDownload.downloaded=true;
      if(label)label.textContent="Choisir le MP4…";
-     status("Téléchargement lancé. " + (result.filesize ? formatDownloadBytes(result.filesize) : "Taille du fichier inconnue") + ". Une fois le MP4 téléchargé, clique sur « Choisir le MP4 ».");
+     status("Téléchargement lancé. Une fois le MP4 téléchargé, clique sur « Choisir le MP4 ».");
      return;
     }
    }
