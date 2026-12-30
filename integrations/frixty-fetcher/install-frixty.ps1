@@ -88,8 +88,16 @@ try {
     if ($process.ExitCode -ne 0) { throw "L'installation Frixty s'est terminée avec le code $($process.ExitCode)." }
 
     Write-Host "4/4 - Ouverture de la page des extensions Edge..." -ForegroundColor Cyan
-    Start-Process "msedge.exe" -ArgumentList "edge://extensions"
     Start-Process explorer.exe -ArgumentList ('"' + $extensionTarget + '"')
+    $pf86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+    $edgeCandidates = @(
+        (Join-Path $pf86 "Microsoft\Edge\Application\msedge.exe"),
+        (Join-Path $env:ProgramFiles "Microsoft\Edge\Application\msedge.exe"),
+        (Join-Path $env:LOCALAPPDATA "Microsoft\Edge\Application\msedge.exe")
+    )
+    $edgeExe = $edgeCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if ($edgeExe) { Start-Process -FilePath $edgeExe -ArgumentList "edge://extensions" }
+    else { Write-Host "Ouvre Edge puis saisis edge://extensions dans la barre d'adresse." }
 
     Write-Host ""
     Write-Host "Dernière étape dans Edge :" -ForegroundColor Green
