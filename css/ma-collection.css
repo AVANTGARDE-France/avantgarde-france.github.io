@@ -311,17 +311,17 @@
 /* Déchirure lente et progressive, puis languette supérieure arrachée */
 .booster-pack.is-tearing .pack-tear-top{
   opacity:1;
-  animation:pack-top-rip-real 4.8s cubic-bezier(.22,.72,.18,1) forwards!important;
+  animation:pack-top-rip-real 7s cubic-bezier(.22,.72,.18,1) forwards!important;
 }
 .booster-pack.is-tearing .pack-tear-bottom{
   opacity:1;
-  animation:pack-bottom-rip-real 4.8s ease-in-out forwards!important;
+  animation:pack-bottom-rip-real 7s ease-in-out forwards!important;
 }
 .booster-pack.is-tearing .pack-tear-shadow{
-  animation:pack-rip-progress 4.1s cubic-bezier(.35,.05,.2,1) forwards!important;
+  animation:pack-rip-progress 5.8s cubic-bezier(.35,.05,.2,1) forwards!important;
 }
 .booster-pack.is-tearing .booster-pack-art{
-  animation:pack-base-reveal-real 4.8s ease-in forwards!important;
+  animation:pack-base-reveal-real 7s ease-in forwards!important;
 }
 @keyframes pack-rip-progress{
   0%{opacity:0;transform:scaleX(.015);transform-origin:left center}
@@ -349,8 +349,8 @@
   100%{opacity:0;transform:translateY(28px)}
 }
 @keyframes pack-base-reveal-real{
-  0%,70%{opacity:1;filter:brightness(1)}
-  84%{opacity:.82;filter:brightness(1.18)}
-  94%{opacity:.42;filter:brightness(1.4)}
+  0%,84%{opacity:1;filter:brightness(1)}
+  91%{opacity:.9;filter:brightness(1.12)}
+  96%{opacity:.55;filter:brightness(1.35)}
   100%{opacity:0;filter:brightness(1.65)}
 }
