@@ -1812,9 +1812,9 @@ mobileDownloadButton?.addEventListener("click",event=>{
  <div class="frixty-panel">
   <h2 id="frixtyInstallTitle">Activer le partage vidéo sur PC</h2>
   <p>Le moteur de téléchargement local n’est pas encore relié à Avant-gardE.</p>
-  <p>Un seul fichier de préparation suffit : il télécharge directement depuis le dépôt officiel Frixty le moteur Windows et son extension, vérifie l’intégrité du programme, puis prépare automatiquement le pont Avant-gardE.</p>
-  <a class="frixty-download" href="/integrations/frixty-fetcher/install-frixty.cmd" download="installer-avantgarde-frixty.cmd">Télécharger le programme d’installation</a>
-  <p><strong>Après le téléchargement :</strong> double-clique sur le fichier. Il lance le préparateur, qui télécharge et installe automatiquement le moteur local Frixty.</p>
+  <p>Un seul script PowerShell prépare l’installation : il télécharge le moteur officiel Frixty et son extension, vérifie le programme, puis ajoute la liaison Avant-gardE.</p>
+  <a class="frixty-download" href="/integrations/frixty-fetcher/install-frixty.ps1" download="install-frixty-avantgarde.ps1">Télécharger le programme d’installation</a>
+  <p><strong>Après le téléchargement :</strong> fais un clic droit sur le fichier puis « Exécuter avec PowerShell ». Le script installe le moteur local et prépare l’extension. Si Windows affiche un avertissement, ne force pas l’exécution : vérifie d’abord que le fichier provient bien du site Avant-gardE.</p>
   <p class="frixty-small">Dernière validation obligatoire dans Edge : activer le Mode développeur puis cliquer sur « Charger l’extension non empaquetée » et choisir le dossier ouvert automatiquement. Edge ne permet pas à un site web d’installer une extension sans cette validation.</p>
   <p class="frixty-small">Le moteur officiel fait environ 232 Mo. Il est hébergé par GitHub/Frixty, pas par Avant-gardE. L’installateur est actuellement non signé : Windows SmartScreen peut afficher un avertissement.</p>
   <button class="frixty-close" type="button">Fermer</button>
