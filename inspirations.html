@@ -1077,12 +1077,12 @@ html.inspiration-gif-capturing #projectModalFront>.project-card.is-enlarged:hove
 html.inspiration-gif-capturing #projectModalFront{overflow:hidden!important}
 /* Pendant l’export GIF, le centre de la carte reste fixe même si le navigateur redimensionne le viewport pour son bandeau de capture. */
 html.inspiration-gif-capturing #projectModalCard{top:var(--gif-capture-center-y,50%)!important;left:var(--gif-capture-center-x,50%)!important}
-/* L’image se cale à l’opposé de l’accroche, avec une marge de respiration de 20 %. */
+/* L’image se cale à l’opposé de l’accroche, avec une marge de respiration de 30 %. */
 :is(#projectGrid, #projectModalFront) .project-card[data-accroche-position="top"] .project-card-image{
-  object-position:center 80%!important;
+  object-position:center 70%!important;
 }
 :is(#projectGrid, #projectModalFront) .project-card[data-accroche-position="bottom"] .project-card-image{
-  object-position:center 20%!important;
+  object-position:center 30%!important;
 }
 :is(#projectGrid, #projectModalFront) .project-card[data-accroche-position="center"] .project-card-image{
   object-position:center 50%!important;
