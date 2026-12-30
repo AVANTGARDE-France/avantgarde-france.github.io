@@ -16,3 +16,19 @@
 @media(max-width:600px){.collection-page{padding:34px 14px 45px}.collection-heading{margin-bottom:20px}.booster-stage{min-height:530px}.booster-pack{width:215px;height:320px}.reveal-stage{min-height:520px}.card-display{width:min(270px,76vw);height:min(390px,110vw)}.reveal-heading strong{font-size:23px}.card-navigation{gap:15px}.card-navigation span{font-size:7px}.collection-test-note{font-size:7px;line-height:1.6}}
 @media(prefers-reduced-motion:reduce){.booster-pack,.collection-card,.collection-card-holo{animation:none!important;transition:none!important}}
 \n.collection-card-front{background:radial-gradient(ellipse at 50% 30%,#23466a,#07152d 78%)}.collection-card-image[hidden],.collection-card-media-mark[hidden]{display:none}.collection-card-media-mark{position:absolute;inset:0;display:grid;place-items:center;color:#f0d58a;font:52px Arial,sans-serif;text-shadow:0 0 25px #d6ad55}\n
+
+/* Mouvement vivant du booster : flottement continu et petites vibrations périodiques */
+.booster-intro{animation:booster-float 4.8s ease-in-out infinite;transform-origin:50% 55%;will-change:transform}
+.booster-pack{rotate:-2deg;animation:booster-vibrate 6.4s ease-in-out infinite;will-change:rotate,translate}
+@keyframes booster-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-13px,0)}}
+@keyframes booster-vibrate{
+  0%,82%,100%{rotate:-2deg;translate:0 0}
+  83%{rotate:-1.1deg;translate:-1px 0}
+  84%{rotate:-2.8deg;translate:1.5px 0}
+  85%{rotate:-1.4deg;translate:-1px 0}
+  86%{rotate:-2.4deg;translate:.7px 0}
+  87%{rotate:-2deg;translate:0 0}
+}
+.booster-pack:hover{animation-play-state:paused}
+.booster-pack.is-tearing{animation:pack-tear .8s cubic-bezier(.2,.8,.2,1) forwards;rotate:0deg;translate:0 0}
+@media(prefers-reduced-motion:reduce){.booster-intro,.booster-pack{animation:none!important;will-change:auto}}
