@@ -8,7 +8,7 @@ Depuis le dialogue affiché par le bouton « Partager via PC », télécharge le
 
 1. Clic droit sur le fichier téléchargé → **Exécuter avec PowerShell**.
 2. Le script télécharge le programme officiel Frixty (environ 232 Mo) et les sources de son extension directement depuis le dépôt GitHub de son développeur.
-3. Il vérifie l'empreinte SHA-256 du programme, ajoute le petit pont Avant-gardE à l'extension officielle, puis lance l'installation du moteur local.
+3. Il vérifie l'empreinte SHA-256 du programme, ajoute le petit pont Avant-gardE à l'extension officielle, puis installe le moteur local dans ton profil Windows.
 4. Dans Edge, active **Mode développeur**, clique sur **Charger l'extension non empaquetée** et sélectionne le dossier ouvert automatiquement par le script.
 5. Recharge Avant-gardE.
 
