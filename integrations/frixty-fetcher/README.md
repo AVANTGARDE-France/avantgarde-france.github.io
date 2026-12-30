@@ -4,10 +4,10 @@ Le partage vidéo YouTube depuis un ordinateur utilise Frixty Fetcher et yt-dlp 
 
 ## Installation Windows simplifiée
 
-Depuis le dialogue affiché par le bouton « Partager via PC », télécharge le seul fichier `install-frixty-avantgarde.ps1`, puis :
+Depuis le dialogue affiché par le bouton « Partager via PC », télécharge le seul fichier `install-frixty.cmd`, puis double-clique dessus.
 
-1. Clic droit sur le fichier téléchargé → **Exécuter avec PowerShell**.
-2. Le script télécharge le programme officiel Frixty (environ 232 Mo) et les sources de son extension directement depuis le dépôt GitHub de son développeur.
+1. Le lanceur récupère le préparateur PowerShell depuis Avant-gardE et l'exécute sans demander de modifier la stratégie PowerShell de Windows.
+2. Le préparateur télécharge le programme officiel Frixty (environ 232 Mo) et les sources de son extension directement depuis le dépôt GitHub de son développeur.
 3. Il vérifie l'empreinte SHA-256 du programme, ajoute le petit pont Avant-gardE à l'extension officielle, puis installe le moteur local dans ton profil Windows.
 4. Dans Edge, active **Mode développeur**, clique sur **Charger l'extension non empaquetée** et sélectionne le dossier ouvert automatiquement par le script.
 5. Recharge Avant-gardE.
@@ -26,7 +26,7 @@ Les branches GIF, image et mobile ne sont pas modifiées.
 
 ## Distribution et bande passante
 
-Avant-gardE héberge uniquement le petit script PowerShell et le code du pont. Le moteur (environ 232 Mo) et l'archive de l'extension sont téléchargés depuis GitHub, chez l'éditeur de Frixty. Ces téléchargements ne consomment donc pas la bande passante de GitHub Pages Avant-gardE.
+Avant-gardE héberge uniquement le petit lanceur, le préparateur PowerShell et le code du pont. Le moteur (environ 232 Mo) et l'archive de l'extension sont téléchargés depuis GitHub, chez l'éditeur de Frixty. Ces téléchargements ne consomment donc pas la bande passante de GitHub Pages Avant-gardE.
 
 ## Références officielles
 
