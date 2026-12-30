@@ -11,7 +11,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     const videoUrl = new URL(String(message.url || ""));
-    const host = videoUrl.hostname.toLowerCase().replace(/^www\\./, "").replace(/^m\\./, "");
+    const host = videoUrl.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
     if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") {
       sendResponse({ ok: false, error: "Adresse YouTube non autorisée." });
       return false;
