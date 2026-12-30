@@ -3,8 +3,10 @@ import { supabase } from "./supabase.js";
 const $ = id => document.getElementById(id);
 const intro = $("boosterIntro");
 const pack = $("boosterPack");
+const hint = $("boosterHint");
 const openButton = $("openBooster");
 const reveal = $("revealStage");
+const hand = $("cardHand");
 const card = $("collectionCard");
 const image = $("collectionCardImage");
 const mediaMark = $("collectionCardMediaMark");
@@ -14,46 +16,30 @@ const counter = $("cardCounter");
 const previous = $("previousCard");
 const next = $("nextCard");
 const newBooster = $("newBooster");
+const showRecap = $("showRecap");
 
-const VIDEO_URL = /(?:youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly)|\.(?:mp4|m4v|webm|ogv|ogg|mov|m3u8)(?:[?#]|$)/i;
 const BOOSTER_SIZE = 6;
-
-// Chaque source définit sa rareté par défaut. Les futures sources Projet et Équipe
-// pourront être ajoutées ici sans modifier le moteur d’ouverture.
 const CARD_SOURCES = { inspirations: { rarity: "common" } };
+const AUDIO_BASE = "https://politi-cards.com/audio/boosters/";
+const AUDIO = Object.fromEntries(["tear","foil","release","slide","flip","turn","rare","beam","crown","mist","gather"].map(name => [name, new Audio(AUDIO_BASE + name + ".mp3")]));
 let inspirationCards = [];
 let drawnCards = [];
 let currentIndex = 0;
-let audioContext = null;
-let pointerDownX = null;
-let pointerDownY = null;
 let isOpening = false;
+let pointerStart = null;
+let zoomed = false;
+let recapVisible = false;
 
-function sound(type = "open") {
+function sound(name, volume = 0.7) {
+  const audio = AUDIO[name];
+  if (!audio) return;
   try {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    audioContext ||= new Audio();
-    if (audioContext.state === "suspended") audioContext.resume();
-    const now = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    const notes = type === "flip" ? [540, 760] : [180, 420, 680];
-    oscillator.type = type === "flip" ? "sine" : "triangle";
-    oscillator.frequency.setValueAtTime(notes[0], now);
-    if (notes.length > 1) oscillator.frequency.exponentialRampToValueAtTime(notes[1], now + .16);
-    gain.gain.setValueAtTime(.0001, now);
-    gain.gain.exponentialRampToValueAtTime(type === "flip" ? .045 : .075, now + .025);
-    gain.gain.exponentialRampToValueAtTime(.0001, now + (type === "flip" ? .2 : .55));
-    oscillator.start(now);
-    oscillator.stop(now + .58);
-  } catch (error) {
-    console.debug("Audio booster indisponible", error);
-  }
+    const copy = audio.cloneNode();
+    copy.volume = volume;
+    copy.play().catch(() => {});
+  } catch (_) {}
 }
-
+function wait(ms) { return new Promise(resolve => window.setTimeout(resolve, ms)); }
 function shuffle(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -62,70 +48,104 @@ function shuffle(items) {
   }
   return copy;
 }
-
-function safeText(value) {
-  return String(value || "").replace(/\s+/g, " ").trim();
-}
-
-function setCard(index, animate = true) {
-  if (!drawnCards.length) return;
-  currentIndex = (index + drawnCards.length) % drawnCards.length;
-  const item = drawnCards[currentIndex];
-  card.classList.remove("is-inspecting");
-  card.classList.add("is-flipped");
-  sound("flip");
-  window.setTimeout(() => {
-    const isVideo = VIDEO_URL.test(item.photo_url || "");
-    if (item.photo_url && !isVideo) { image.src = item.photo_url; image.hidden = false; }
-    else { image.removeAttribute("src"); image.hidden = true; }
-    mediaMark.textContent = isVideo ? "▶" : "";
-    mediaMark.hidden = !isVideo;
-    card.dataset.mediaType = isVideo ? "video" : "image";
-    image.alt = safeText(item.titre);
-    title.textContent = safeText(item.titre);
-    tagline.textContent = safeText(item.accroche);
-    card.classList.remove("is-flipped");
-    counter.textContent = String(currentIndex + 1).padStart(2, "0") + " / " + String(drawnCards.length).padStart(2, "0");
-    previous.disabled = drawnCards.length < 2;
-    next.disabled = drawnCards.length < 2;
-  }, animate ? 230 : 0);
-}
+function safeText(value) { return String(value || "").replace(/\\s+/g, " ").trim(); }
+function isVideo(url) { return /(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com|dai\\.ly)|\\.(?:mp4|m4v|webm|ogv|ogg|mov|m3u8)(?:[?#]|$)/i.test(url || ""); }
 
 function drawBooster() {
   const pool = shuffle(inspirationCards);
   if (!pool.length) return [];
-  const selected = pool.slice(0, Math.min(BOOSTER_SIZE, pool.length));
+  const selected = pool.slice(0, BOOSTER_SIZE);
   while (selected.length < BOOSTER_SIZE) selected.push(pool[selected.length % pool.length]);
-  const sourceConfig = CARD_SOURCES.inspirations;
-  return selected.map(item => ({ ...item, rarity: sourceConfig.rarity, source: "inspirations" }));
+  return selected.map(item => ({ ...item, rarity: CARD_SOURCES.inspirations.rarity, source: "inspirations" }));
+}
+
+function renderHand() {
+  hand.innerHTML = "";
+  drawnCards.forEach((item, index) => {
+    const mini = document.createElement("button");
+    mini.type = "button";
+    mini.className = "hand-card";
+    mini.setAttribute("aria-label", "Afficher la carte " + (index + 1));
+    mini.innerHTML = '<span class="hand-card-back"><b>AG</b><i>AVANT-GARDE</i></span>';
+    mini.addEventListener("click", () => setCard(index));
+    hand.appendChild(mini);
+    window.setTimeout(() => mini.classList.add("is-dealt"), 120 + index * 115);
+  });
+}
+
+function syncHand() {
+  [...hand.children].forEach((el, index) => {
+    el.classList.toggle("is-active", index === currentIndex);
+    el.setAttribute("aria-current", index === currentIndex ? "true" : "false");
+  });
+}
+
+async function setCard(index, animate = true) {
+  if (!drawnCards.length) return;
+  currentIndex = (index + drawnCards.length) % drawnCards.length;
+  const item = drawnCards[currentIndex];
+  card.classList.remove("is-inspecting");
+  card.style.transform = "";
+  if (animate) {
+    card.classList.add("is-turning");
+    sound("turn", .55);
+    await wait(210);
+    card.classList.remove("is-turning");
+    card.classList.add("is-flipped");
+    sound("flip", .75);
+    await wait(260);
+  }
+  const video = isVideo(item.photo_url);
+  if (item.photo_url && !video) { image.src = item.photo_url; image.hidden = false; }
+  else { image.removeAttribute("src"); image.hidden = true; }
+  mediaMark.textContent = video ? "▶" : "";
+  mediaMark.hidden = !video;
+  card.dataset.mediaType = video ? "video" : "image";
+  image.alt = safeText(item.titre);
+  title.textContent = safeText(item.titre);
+  tagline.textContent = safeText(item.accroche);
+  card.classList.remove("is-flipped");
+  counter.textContent = String(currentIndex + 1).padStart(2, "0") + " / 06";
+  syncHand();
+}
+
+async function enterZoom() {
+  if (zoomed || isOpening) return;
+  zoomed = true;
+  intro.classList.add("is-zoomed");
+  hint.textContent = "FAIS GLISSER VERS LE HAUT POUR DÉCHIRER LE SACHET";
+  openButton.hidden = false;
+  sound("slide", .45);
 }
 
 async function openBooster() {
   if (isOpening) return;
   if (!inspirationCards.length) {
-    alert("Aucune carte Inspiration avec un visuel recto n’est disponible pour le moment.");
+    alert("Aucune carte Inspiration publiée n’est disponible pour le moment.");
     return;
   }
   isOpening = true;
-  sound("open");
   pack.classList.add("is-tearing");
-  await new Promise(resolve => window.setTimeout(resolve, 720));
+  sound("tear", .9);
+  await wait(720);
+  sound("release", .85);
   drawnCards = drawBooster();
   currentIndex = 0;
   intro.hidden = true;
   reveal.hidden = false;
   reveal.classList.add("is-revealing");
-  setCard(0, false);
-  window.setTimeout(() => reveal.classList.remove("is-revealing"), 950);
+  renderHand();
+  await wait(820);
+  sound("gather", .55);
+  await setCard(0, false);
+  window.setTimeout(() => reveal.classList.remove("is-revealing"), 1200);
   isOpening = false;
 }
 
 async function loadInspirations() {
-  const { data, error } = await supabase
-    .from("inspiration_contenus")
+  const { data, error } = await supabase.from("inspiration_contenus")
     .select("id,titre,accroche,photo_url,valide,position")
-    .eq("valide", true)
-    .order("position", { ascending: true });
+    .eq("valide", true).order("position", { ascending: true });
   if (error) throw error;
   inspirationCards = (data || []).filter(item => safeText(item.titre));
   if (!inspirationCards.length) {
@@ -134,45 +154,57 @@ async function loadInspirations() {
   }
 }
 
+pack.addEventListener("click", () => {
+  if (!zoomed) enterZoom();
+  else openBooster();
+});
 openButton.addEventListener("click", openBooster);
-pack.addEventListener("click", openBooster);
 pack.addEventListener("pointerdown", event => {
-  pointerDownX = event.clientX;
-  pointerDownY = event.clientY;
-  pack.setPointerCapture?.(event.pointerId);
+  pointerStart = { x: event.clientX, y: event.clientY };
 });
 pack.addEventListener("pointerup", event => {
-  if (pointerDownX === null) return;
-  const dx = Math.abs(event.clientX - pointerDownX);
-  const dy = Math.abs(event.clientY - pointerDownY);
-  pointerDownX = pointerDownY = null;
-  if (dx > 28 || dy > 28) openBooster();
+  if (!pointerStart || !zoomed || isOpening) { pointerStart = null; return; }
+  const dy = event.clientY - pointerStart.y;
+  pointerStart = null;
+  if (dy < -28) openBooster();
 });
 previous.addEventListener("click", () => setCard(currentIndex - 1));
 next.addEventListener("click", () => setCard(currentIndex + 1));
 newBooster.addEventListener("click", () => {
   reveal.hidden = true;
   intro.hidden = false;
+  intro.classList.remove("is-zoomed");
   pack.classList.remove("is-tearing");
+  openButton.hidden = true;
+  hint.textContent = "TOUCHE LE BOOSTER POUR LE VOIR DE PLUS PRÈS";
+  hand.innerHTML = "";
   drawnCards = [];
   currentIndex = 0;
+  zoomed = false;
+  recapVisible = false;
+  reveal.classList.remove("is-recap");
+  showRecap.textContent = "VOIR LES 6 CARTES ▦";
+});
+showRecap.addEventListener("click", () => {
+  recapVisible = !recapVisible;
+  reveal.classList.toggle("is-recap", recapVisible);
+  showRecap.textContent = recapVisible ? "REVENIR À LA CARTE ↗" : "VOIR LES 6 CARTES ▦";
+  sound("gather", .5);
 });
 
 card.addEventListener("click", () => {
   card.classList.toggle("is-flipped");
-  sound("flip");
+  sound("flip", .8);
 });
 card.addEventListener("pointermove", event => {
-  if (card.classList.contains("is-flipped")) return;
+  if (card.classList.contains("is-flipped") || event.pointerType === "touch") return;
   const rect = card.getBoundingClientRect();
   const x = (event.clientX - rect.left) / rect.width;
   const y = (event.clientY - rect.top) / rect.height;
-  const rotateY = (x - .5) * 22;
-  const rotateX = (.5 - y) * 22;
   card.classList.add("is-inspecting");
-  card.style.transform = "rotateX(" + rotateX + "deg) rotateY(" + rotateY + "deg)";
-  card.style.setProperty("--pointer-x", (x * 100) + "%");
-  card.style.setProperty("--pointer-y", (y * 100) + "%");
+  card.style.transform = "rotateX(" + ((.5-y)*19) + "deg) rotateY(" + ((x-.5)*23) + "deg) translateZ(8px)";
+  card.style.setProperty("--pointer-x", (x*100) + "%");
+  card.style.setProperty("--pointer-y", (y*100) + "%");
 });
 card.addEventListener("pointerleave", () => {
   card.classList.remove("is-inspecting");
