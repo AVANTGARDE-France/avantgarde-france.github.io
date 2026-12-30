@@ -407,8 +407,10 @@
   84%{opacity:1;transform:translate3d(-31px,-42px,0) rotate(-53deg) scale(1.04)}
   100%{opacity:1;transform:translate3d(-43px,-54px,0) rotate(-66deg) scale(1.045)}
 }
-/* Le corps du sachet reste entier : aucun bord dentelé artificiel au centre. */
+/* Sous la languette arrachée, l'ouverture doit être réellement transparente.
+   Le corps du sachet commence au bord de déchirure, sans seconde face intacte
+   ni découpe en dents de scie. */
 .booster-pack.is-tearing .booster-pack-art{
-  clip-path:none!important;
-  -webkit-clip-path:none!important;
+  clip-path:polygon(0 45%,100% 45%,100% 100%,0 100%)!important;
+  -webkit-clip-path:polygon(0 45%,100% 45%,100% 100%,0 100%)!important;
 }
