@@ -48,7 +48,7 @@ function shuffle(items) {
   }
   return copy;
 }
-function safeText(value) { return String(value || "").replace(/\\s+/g, " ").trim(); }
+function safeText(value) { return String(value || "").replace(/\s+/g, " ").trim(); }
 function isVideo(url) { return /(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com|dai\\.ly)|\\.(?:mp4|m4v|webm|ogv|ogg|mov|m3u8)(?:[?#]|$)/i.test(url || ""); }
 
 function drawBooster() {
@@ -66,7 +66,22 @@ function renderHand() {
     mini.type = "button";
     mini.className = "hand-card";
     mini.setAttribute("aria-label", "Afficher la carte " + (index + 1));
-    mini.innerHTML = '<span class="hand-card-back"><b>AG</b><i>AVANT-GARDE</i></span>';
+    const back = document.createElement("span");
+    back.className = "hand-card-back";
+    const mark = document.createElement("b");
+    mark.textContent = "AG";
+    const brand = document.createElement("i");
+    brand.textContent = "AVANT-GARDE";
+    back.append(mark, brand);
+    const front = document.createElement("span");
+    front.className = "hand-card-thumb";
+    const thumb = document.createElement("img");
+    if (item.photo_url && !isVideo(item.photo_url)) thumb.src = item.photo_url;
+    thumb.alt = "";
+    const thumbTitle = document.createElement("small");
+    thumbTitle.textContent = safeText(item.titre);
+    front.append(thumb, thumbTitle);
+    mini.append(back, front);
     mini.addEventListener("click", () => setCard(index));
     hand.appendChild(mini);
     window.setTimeout(() => mini.classList.add("is-dealt"), 120 + index * 115);
