@@ -16,7 +16,9 @@
     <p class="vip-score-note">La mise à jour de l’audience de vos réseaux peut prendre plusieurs jours.</p>`;
   const style = document.createElement("style");
   style.textContent = `
-    .vip-score-help-modal .modal-box{max-width:560px;max-height:min(82vh,760px);overflow-y:auto}
+    .vip-score-help-modal{display:none;position:fixed;inset:0;z-index:10030;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:rgba(0,0,0,.78)}
+    .vip-score-help-modal.is-open{display:flex}
+    .vip-score-help-modal .modal-box{position:relative;width:100%;max-width:560px;max-height:min(82vh,760px);overflow-y:auto;padding:28px;background:#07152d;border:1px solid rgba(214,173,85,.55);border-radius:12px;box-shadow:0 18px 54px #000b}
     .vip-score-help-modal h2{margin:0 34px 18px 0;color:var(--gold-light,#f0d58a);font-size:20px}
     .vip-score-help-modal p{color:var(--white,#f5f3ed);font-size:13px;line-height:1.65}
     .vip-score-formula{display:grid;grid-template-columns:1fr;gap:7px;margin:18px 0}
@@ -45,6 +47,21 @@
     modal.setAttribute("aria-labelledby","vipScoreHelpTitle");
     modal.innerHTML = '<div class="modal-box"><button type="button" class="modal-close" id="vipScoreHelpClose" aria-label="Fermer">×</button>' + contenu + '</div>';
     document.body.appendChild(modal);
+    const ouvrir = () => {
+      modal.classList.add("is-open");
+      bouton.setAttribute("aria-expanded","true");
+      document.getElementById("vipScoreHelpClose")?.focus();
+    };
+    const fermer = () => {
+      modal.classList.remove("is-open");
+      bouton.setAttribute("aria-expanded","false");
+      bouton.focus();
+    };
+    bouton.setAttribute("aria-expanded","false");
+    bouton.addEventListener("click",ouvrir);
+    document.getElementById("vipScoreHelpClose")?.addEventListener("click",fermer);
+    modal.addEventListener("click",event=>{if(event.target===modal)fermer()});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&modal.classList.contains("is-open"))fermer()});
   }
 
   const points = document.getElementById("profileModalPoints");
