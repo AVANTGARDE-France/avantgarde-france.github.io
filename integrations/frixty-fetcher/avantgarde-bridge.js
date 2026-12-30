@@ -11,27 +11,40 @@
 
     let parsed;
     try { parsed = new URL(message.url); } catch (_) {
-      window.postMessage({channel: CHANNEL, requestId: message.requestId, ok: false, error: "Adresse YouTube invalide."}, SITE_ORIGIN);
+      window.postMessage({
+        channel: CHANNEL, requestId: message.requestId,
+        ok: false, error: "Adresse YouTube invalide."
+      }, SITE_ORIGIN);
       return;
     }
     const host = parsed.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
-    if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") return;
+    if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") {
+      window.postMessage({
+        channel: CHANNEL, requestId: message.requestId,
+        ok: false, error: "Adresse YouTube non autorisée."
+      }, SITE_ORIGIN);
+      return;
+    }
     if (typeof message.requestId !== "string" || !/^ag-[a-f0-9-]{36}$/i.test(message.requestId)) return;
 
     chrome.runtime.sendMessage({
-      type: "avantgarde:download-youtube",
-      requestId: message.requestId,
+      type: "yt:trigger-fetch",
       url: parsed.href,
-      title: String(message.title || "avantgarde-inspiration").slice(0, 100),
+      currentTime: 0
     }, response => {
-      const lastError = chrome.runtime.lastError;
+      const runtimeError = chrome.runtime.lastError;
+      const error = runtimeError
+        ? "Frixty ne répond pas : " + runtimeError.message
+        : (!response || !response.ok
+          ? (response && response.error ? "Frixty : " + response.error :
+             "Frixty n'a pas répondu à la commande YouTube. Vérifie que le content script est chargé dans l'extension.")
+          : "");
       window.postMessage({
         channel: CHANNEL,
         requestId: message.requestId,
-        ok: !lastError && !!(response && response.ok),
-        error: lastError ? "Pont Frixty indisponible : " + lastError.message :
-          (response && response.error || ""),
-        jobId: response && response.jobId || ""
+        ok: !error,
+        error: error,
+        jobId: ""
       }, SITE_ORIGIN);
     });
   });
