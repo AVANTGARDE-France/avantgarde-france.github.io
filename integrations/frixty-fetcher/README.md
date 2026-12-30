@@ -1,6 +1,6 @@
 # Pont Avant-gardE pour Frixty Fetcher
 
-Ce raccordement fait télécharger les vidéos YouTube localement par Frixty Fetcher (yt-dlp + FFmpeg), sans serveur Avant-gardE, sans transfert vidéo par Supabase et sans quota d'API. Il demande un MP4 combiné image + audio, limité à 1080p.
+Ce raccordement fait télécharger les vidéos YouTube localement par Frixty Fetcher (yt-dlp + FFmpeg), sans serveur Avant-gardE, sans transfert vidéo par Supabase et sans quota d'API. Il demande le meilleur MP4 combiné image + audio disponible, sans plafond de résolution.
 
 ## Installation sur le PC de test
 
@@ -13,7 +13,7 @@ Ce raccordement fait télécharger les vidéos YouTube localement par Frixty Fet
 
 ## Test
 
-Sur Avant-gardE, ouvrir une carte vidéo YouTube validée, passer au verso et cliquer « Partager via PC ». Frixty ouvre son dialogue d'enregistrement et télécharge un MP4 combiné, au maximum en 1080p. Après enregistrement, cliquer de nouveau pour sélectionner le MP4 : le montage HTML existant reprend, puis le partage social habituel.
+Sur Avant-gardE, ouvrir une carte vidéo YouTube validée, passer au verso et cliquer « Partager via PC ». Frixty ouvre son dialogue d'enregistrement et télécharge le meilleur MP4 combiné disponible, sans plafond de résolution. Après enregistrement, cliquer de nouveau pour sélectionner le MP4 : le montage HTML existant reprend, puis le partage social habituel.
 
 ## Limites
 
