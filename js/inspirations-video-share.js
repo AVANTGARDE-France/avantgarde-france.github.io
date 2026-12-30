@@ -7,7 +7,7 @@
 */
 /* ==========================================================================
    AVANT-GARDE — INSPIRATIONS VIDEO SHARE
-   Module de partage vidéo : MP4 direct OU téléchargement YouTube via Piped.
+   Module de partage vidéo : MP4 direct ou MP4 YouTube fourni par Frixty Fetcher.
    Les fichiers sont traités en mémoire dans le navigateur, sans Supabase.
    Utiliser uniquement des vidéos que l'utilisateur possède ou est autorisé
    à télécharger.
