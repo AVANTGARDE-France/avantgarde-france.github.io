@@ -36,7 +36,7 @@ export function downloadYoutubeWithFrixty(youtubeUrl, title) {
       else finish(new Error(data.error || "Frixty Fetcher n'a pas accepté le téléchargement."));
     };
     const timer = setTimeout(() => {
-      finish(new Error("Frixty Fetcher n'est pas détecté. Installe ou recharge l'extension modifiée, puis réessaie."));
+      finish(new Error("Frixty Fetcher n'est pas installé ou son extension n'est pas reliée à Avant-gardE. Le bouton Partager ne peut pas installer de logiciel. Installe d'abord Frixty (extension + application native), puis ajoute le pont Avant-gardE et recharge l'extension. Guide d'installation : https://github.com/avantgarde-france/avantgarde-france.github.io/blob/main/integrations/frixty-fetcher/README.md"));
     }, 5000);
     window.addEventListener("message", onMessage);
     window.postMessage({
