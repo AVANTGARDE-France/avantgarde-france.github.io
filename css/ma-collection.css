@@ -105,3 +105,8 @@
 .booster-intro.is-zoomed{animation:none;transform:scale(1.13)}
 .hand-card{left:calc(50% - 33px)}
 @media(max-width:600px){.hand-card{left:calc(50% - 24.5px)}}
+
+
+/* Emblème officiel intégré depuis le dépôt Avant-gardE */
+.pack-emblem{overflow:hidden;padding:8px;background:radial-gradient(circle,#f0d58a22,transparent 72%)}
+.pack-emblem img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 10px #d6ad5580)}
