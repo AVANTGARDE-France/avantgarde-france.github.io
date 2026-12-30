@@ -6,7 +6,8 @@ const pack = $("boosterPack");
 const openButton = $("openBooster");
 const reveal = $("revealStage");
 const card = $("collectionCard");
-const image = $("collectionCardImage");\nconst mediaMark = $("collectionCardMediaMark");
+const image = $("collectionCardImage");
+const mediaMark = $("collectionCardMediaMark");
 const title = $("collectionCardTitle");
 const tagline = $("collectionCardTagline");
 const counter = $("cardCounter");
@@ -15,7 +16,11 @@ const next = $("nextCard");
 const newBooster = $("newBooster");
 
 const VIDEO_URL = /(?:youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly)|\.(?:mp4|m4v|webm|ogv|ogg|mov|m3u8)(?:[?#]|$)/i;
-const BOOSTER_SIZE = 6;\n\n// Chaque source définit sa rareté par défaut. Les futures sources Projet et Équipe\n// pourront être ajoutées ici sans modifier le moteur d’ouverture.\nconst CARD_SOURCES = { inspirations: { rarity: "common" } };
+const BOOSTER_SIZE = 6;
+
+// Chaque source définit sa rareté par défaut. Les futures sources Projet et Équipe
+// pourront être ajoutées ici sans modifier le moteur d’ouverture.
+const CARD_SOURCES = { inspirations: { rarity: "common" } };
 let inspirationCards = [];
 let drawnCards = [];
 let currentIndex = 0;
@@ -70,7 +75,12 @@ function setCard(index, animate = true) {
   card.classList.add("is-flipped");
   sound("flip");
   window.setTimeout(() => {
-    image.src = item.photo_url;
+    const isVideo = VIDEO_URL.test(item.photo_url || "");
+    if (item.photo_url && !isVideo) { image.src = item.photo_url; image.hidden = false; }
+    else { image.removeAttribute("src"); image.hidden = true; }
+    mediaMark.textContent = isVideo ? "▶" : "";
+    mediaMark.hidden = !isVideo;
+    card.dataset.mediaType = isVideo ? "video" : "image";
     image.alt = safeText(item.titre);
     title.textContent = safeText(item.titre);
     tagline.textContent = safeText(item.accroche);
@@ -115,14 +125,9 @@ async function loadInspirations() {
     .from("inspiration_contenus")
     .select("id,titre,accroche,photo_url,valide,position")
     .eq("valide", true)
-    .not("photo_url", "is", null)
     .order("position", { ascending: true });
   if (error) throw error;
-  inspirationCards = (data || []).filter(item =>
-    item.photo_url &&
-    !VIDEO_URL.test(item.photo_url) &&
-    safeText(item.titre)
-  );
+  inspirationCards = (data || []).filter(item => safeText(item.titre));
   if (!inspirationCards.length) {
     openButton.disabled = true;
     openButton.textContent = "AUCUNE CARTE DISPONIBLE";
