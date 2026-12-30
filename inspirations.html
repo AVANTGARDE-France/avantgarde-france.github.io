@@ -1713,7 +1713,7 @@ async function runShare(actionButton){
      });
      pendingYoutubeDownload.downloaded=true;
      if(label)label.textContent="Choisir le MP4…";
-     status("Téléchargement lancé. " + (result.filesize ? formatDownloadBytes(result.filesize) : "Taille du fichier inconnue") + ". Une fois le MP4 téléchargé, clique sur « Choisir le MP4 ».");
+     status("Téléchargement lancé. " + (Number.isFinite(Number(result.filesize)) && Number(result.filesize) > 0 ? (Number(result.filesize) / 1048576).toFixed(1) + " Mo" : "Taille du fichier inconnue") + ". Une fois le MP4 téléchargé, clique sur « Choisir le MP4 ».");
      return;
     }
    }
