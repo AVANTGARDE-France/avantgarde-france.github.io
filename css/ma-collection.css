@@ -153,3 +153,20 @@
  .booster-pack{width:230px;height:auto;aspect-ratio:2 / 3}
  .booster-intro.is-zoomed .booster-pack{width:min(285px,76vw);height:auto;aspect-ratio:2 / 3}
 }
+
+
+/* Flottement permanent du visuel PNG du booster */
+.booster-pack-art{
+  animation:booster-pack-art-float 3.6s ease-in-out infinite;
+  transform-origin:50% 50%;
+}
+@keyframes booster-pack-art-float{
+  0%,100%{transform:translate3d(0,0,0)}
+  50%{transform:translate3d(0,-11px,0)}
+}
+.booster-pack.is-tearing .booster-pack-art{
+  animation:booster-art-tear .95s cubic-bezier(.18,.75,.22,1) forwards;
+}
+@media(prefers-reduced-motion:reduce){
+  .booster-pack-art{animation:none!important}
+}
