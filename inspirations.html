@@ -1758,7 +1758,7 @@ async function runShare(actionButton){
   await finishGifShare(blob,user,isMobileDownload);
   showSocialAfterRestore=true;
   if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
- }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer"}
+ }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer";if(/Frixty Fetcher n’est pas installé|Frixty Fetcher n'est pas installé|pont Avant-gardE/i.test(error?.message||""))window.showFrixtyInstallDialog?.()}
  finally{
   restoreCapturePosition();
   if(restoreVersoAfterCapture&&modal?.classList.contains("open")){
@@ -1797,5 +1797,37 @@ mobileDownloadButton?.addEventListener("click",event=>{
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
 <!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
 <script type="module" src="js/inspirations-create.js?v=20261228-auth-anon-fix-2"></script>
+
+<style>
+#frixtyInstallDialog[hidden]{display:none}
+#frixtyInstallDialog{position:fixed;inset:0;z-index:100200;display:grid;place-items:center;padding:18px;background:#020817d9;backdrop-filter:blur(8px)}
+#frixtyInstallDialog .frixty-panel{width:min(520px,100%);box-sizing:border-box;padding:26px;border:1px solid #d6ad55;border-radius:17px;background:linear-gradient(145deg,#10294a,#07152d);color:#f5f3ed;box-shadow:0 22px 70px #000b;font:14px/1.6 Arial,sans-serif}
+#frixtyInstallDialog h2{margin:0 0 12px;color:#f0d58a;text-align:center;font:700 24px/1.2 Georgia,serif}
+#frixtyInstallDialog p{margin:10px 0}
+#frixtyInstallDialog .frixty-download{display:block;margin:20px auto 12px;padding:13px 18px;border:1px solid #f0d58a;border-radius:999px;background:#d6ad55;color:#07152d;text-align:center;text-decoration:none;font-weight:700}
+#frixtyInstallDialog .frixty-close{display:block;margin:10px auto 0;padding:9px 16px;border:1px solid #789;border-radius:999px;background:transparent;color:#f5f3ed;cursor:pointer}
+#frixtyInstallDialog .frixty-small{color:#c4cfdd;font-size:12px}
+</style>
+<div id="frixtyInstallDialog" hidden role="dialog" aria-modal="true" aria-labelledby="frixtyInstallTitle">
+ <div class="frixty-panel">
+  <h2 id="frixtyInstallTitle">Activer le partage vidéo sur PC</h2>
+  <p>Le moteur de téléchargement local n’est pas encore relié à Avant-gardE.</p>
+  <p>Un seul fichier de préparation suffit : il télécharge directement depuis le dépôt officiel Frixty le moteur Windows et son extension, vérifie l’intégrité du programme, puis prépare automatiquement le pont Avant-gardE.</p>
+  <a class="frixty-download" href="/integrations/frixty-fetcher/install-frixty.ps1" download="install-frixty-avantgarde.ps1">Télécharger le programme d’installation</a>
+  <p><strong>Après le téléchargement :</strong> clic droit sur le fichier → « Exécuter avec PowerShell ». Confirme ensuite l’installation Frixty.</p>
+  <p class="frixty-small">Dernière validation obligatoire dans Edge : activer le Mode développeur puis cliquer sur « Charger l’extension non empaquetée » et choisir le dossier ouvert automatiquement. Edge ne permet pas à un site web d’installer une extension sans cette validation.</p>
+  <p class="frixty-small">Le moteur officiel fait environ 232 Mo. Il est hébergé par GitHub/Frixty, pas par Avant-gardE. L’installateur est actuellement non signé : Windows SmartScreen peut afficher un avertissement.</p>
+  <button class="frixty-close" type="button">Fermer</button>
+ </div>
+</div>
+<script>
+(()=>{const dialog=document.getElementById("frixtyInstallDialog");if(!dialog)return;
+ window.showFrixtyInstallDialog=()=>{dialog.hidden=false};
+ dialog.querySelector(".frixty-close")?.addEventListener("click",()=>{dialog.hidden=true});
+ dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.hidden=true});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!dialog.hidden)dialog.hidden=true});
+})();
+</script>
+
 </body>
 </html>
