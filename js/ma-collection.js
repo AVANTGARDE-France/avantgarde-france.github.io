@@ -7,6 +7,8 @@ const hint = $("boosterHint");
 const openButton = $("openBooster");
 const reveal = $("revealStage");
 const hand = $("cardHand");
+const collected = $("collectedCards");
+const collectedIndexes = new Set();
 const card = $("collectionCard");
 const image = $("collectionCardImage");
 const mediaMark = $("collectionCardMediaMark");
@@ -82,7 +84,32 @@ function renderHand() {
     thumbTitle.textContent = safeText(item.titre);
     front.append(thumb, thumbTitle);
     mini.append(back, front);
-    mini.addEventListener("click", () => setCard(index));
+    mini.addEventListener("click", () => {
+      if (mini.classList.contains("is-collected")) return;
+      if (!mini.classList.contains("is-revealed")) {
+        mini.classList.add("is-revealed");
+        mini.setAttribute("aria-label", "Carte " + (index + 1) + " révélée. Clique encore pour la ranger.");
+        setCard(index, false);
+        sound("flip", .8);
+        return;
+      }
+      if (collectedIndexes.has(index)) return;
+      collectedIndexes.add(index);
+      mini.classList.add("is-collected");
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "collected-card";
+      tile.setAttribute("aria-label", "Carte rangée : " + safeText(item.titre));
+      const art = document.createElement("img");
+      if (item.photo_url && !isVideo(item.photo_url)) art.src = item.photo_url;
+      art.alt = "";
+      const label = document.createElement("small");
+      label.textContent = safeText(item.titre);
+      tile.append(art, label);
+      tile.addEventListener("click", () => setCard(index, false));
+      collected.appendChild(tile);
+      sound("gather", .65);
+    });
     hand.appendChild(mini);
     window.setTimeout(() => mini.classList.add("is-dealt"), 120 + index * 115);
   });
@@ -146,6 +173,8 @@ async function openBooster() {
   sound("release", .85);
   drawnCards = drawBooster();
   currentIndex = 0;
+  collectedIndexes.clear();
+  collected.innerHTML = "";
   intro.hidden = true;
   reveal.hidden = false;
   reveal.classList.add("is-revealing");
@@ -169,16 +198,13 @@ async function loadInspirations() {
   }
 }
 
-pack.addEventListener("click", () => {
-  if (!zoomed) enterZoom();
-  else openBooster();
-});
+pack.addEventListener("click", openBooster);
 openButton.addEventListener("click", openBooster);
 pack.addEventListener("pointerdown", event => {
   pointerStart = { x: event.clientX, y: event.clientY };
 });
 pack.addEventListener("pointerup", event => {
-  if (!pointerStart || !zoomed || isOpening) { pointerStart = null; return; }
+  if (!pointerStart || isOpening) { pointerStart = null; return; }
   const dy = event.clientY - pointerStart.y;
   pointerStart = null;
   if (dy < -28) openBooster();
@@ -190,8 +216,8 @@ newBooster.addEventListener("click", () => {
   intro.hidden = false;
   intro.classList.remove("is-zoomed");
   pack.classList.remove("is-tearing");
-  openButton.hidden = true;
-  hint.textContent = "TOUCHE LE BOOSTER POUR LE VOIR DE PLUS PRÈS";
+  openButton.hidden = false;
+  hint.textContent = "TON BOOSTER EST PRÊT";
   hand.innerHTML = "";
   drawnCards = [];
   currentIndex = 0;
