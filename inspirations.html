@@ -1758,7 +1758,7 @@ async function runShare(actionButton){
   await finishGifShare(blob,user,isMobileDownload);
   showSocialAfterRestore=true;
   if(label)label.innerHTML=isMobileDownload?"Partager<br>via mobile":"Partager<br>via PC";
- }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer";if(/Frixty Fetcher n’est pas installé|Frixty Fetcher n'est pas installé|pont Avant-gardE/i.test(error?.message||""))window.showFrixtyInstallDialog?.()}
+ }catch(error){console.error("Export du recto agrandi WebMotion",error);status(error?.message||"Impossible de créer la vidéo.");if(label)label.textContent="Réessayer";if(/Frixty|pont Avant-gardE/i.test(error?.message||""))window.showFrixtyInstallDialog?.()}
  finally{
   restoreCapturePosition();
   if(restoreVersoAfterCapture&&modal?.classList.contains("open")){
