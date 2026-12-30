@@ -144,9 +144,19 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
   if (!Array.isArray(data?.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
   const videos = data.formats.filter(f => f?.type === "video" && String(f.ext).toLowerCase() === "mp4" && f.url);
   if (!videos.length) throw new Error("Aucun fichier MP4 proposé par GenDownload.");
-  const quality = f => Number((String(f.label || "").match(/(\\d{3,4})p?/i) || [])[1] || 0);
-  videos.sort((a,b) => quality(b)-quality(a));
-  const format = videos[0];
+  const quality = f => {
+    const labelMatch = String(f.label || "").match(/(\\d{3,4})\\s*p?/i);
+    const value = Number(labelMatch?.[1] || f.height || 0);
+    return Number.isFinite(value) ? value : 0;
+  };
+  // Limiter volontairement le téléchargement à 720p maximum :
+  // on choisit le meilleur MP4 disponible sans jamais reprendre le full size.
+  const cappedVideos = videos.filter(f => quality(f) > 0 && quality(f) <= 720);
+  if (!cappedVideos.length) {
+    throw new Error("GenDownload ne propose aucun MP4 en 720p ou moins pour cette vidéo.");
+  }
+  cappedVideos.sort((a,b) => quality(b)-quality(a));
+  const format = cappedVideos[0];
   const filesize = Number(format.filesize);
   return {
     url: new URL(format.url, "https://gendownload.com").href,
