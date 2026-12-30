@@ -14,7 +14,7 @@
       window.postMessage({channel: CHANNEL, requestId: message.requestId, ok: false, error: "Adresse YouTube invalide."}, SITE_ORIGIN);
       return;
     }
-    const host = parsed.hostname.toLowerCase().replace(/^www\\./, "").replace(/^m\\./, "");
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
     if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") return;
     if (typeof message.requestId !== "string" || !/^ag-[a-f0-9-]{36}$/i.test(message.requestId)) return;
 
