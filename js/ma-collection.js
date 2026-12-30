@@ -169,7 +169,7 @@ async function openBooster() {
   isOpening = true;
   pack.classList.add("is-tearing");
   sound("tear", .9);
-  await wait(1250); // laisser la déchirure du sachet se terminer avant de masquer le booster
+  await wait(2900); // laisser la déchirure progressive et le détachement de la languette se terminer
   sound("release", .85);
   drawnCards = drawBooster();
   currentIndex = 0;
