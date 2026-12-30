@@ -6,7 +6,7 @@ const pack = $("boosterPack");
 const openButton = $("openBooster");
 const reveal = $("revealStage");
 const card = $("collectionCard");
-const image = $("collectionCardImage");
+const image = $("collectionCardImage");\nconst mediaMark = $("collectionCardMediaMark");
 const title = $("collectionCardTitle");
 const tagline = $("collectionCardTagline");
 const counter = $("cardCounter");
