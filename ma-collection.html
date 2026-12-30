@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://avantgarde-france.github.io/ma-collection.html">
 <title>Ma Collection — Avant-gardE</title>
 <link rel="stylesheet" href="css/style.css?v=github-activity-20261209-1">
-<link rel="stylesheet" href="css/ma-collection.css?v=real-tear-top-edge-20261230-2">
+<link rel="stylesheet" href="css/ma-collection.css?v=fan-reveal-line-20261230-1">
 <meta name="theme-color" content="#07152d">
 <link rel="icon" href="/favicon.ico?v=4" sizes="any">
 </head>
@@ -25,8 +25,8 @@
       <div class="booster-aura"></div>
       <button class="booster-pack" id="boosterPack" type="button" aria-label="Ouvrir le booster Avant-gardE">
         <img class="booster-pack-art" src="image/booster%20model.png" alt="Booster Avant-gardE métallisé bleu nuit et or, six cartes" draggable="false"><img class="pack-tear-piece pack-tear-top" src="image/booster%20model.png" alt="" aria-hidden="true" draggable="false"><img class="pack-tear-piece pack-tear-bottom" src="image/booster%20model.png" alt="" aria-hidden="true" draggable="false"><span class="pack-tear-shadow" aria-hidden="true"></span></button>
-      <p class="booster-hint" id="boosterHint">TOUCHE LE BOOSTER POUR LE VOIR DE PLUS PRÈS</p>
-      <button class="open-booster-button" id="openBooster" type="button" hidden>OUVRIR LE PAQUET <span>↗</span></button>
+      <p class="booster-hint" id="boosterHint">TON BOOSTER EST PRÊT</p>
+      <button class="open-booster-button" id="openBooster" type="button">OUVRIR LE PAQUET <span>↗</span></button>
     </div>
     <section class="reveal-stage" id="revealStage" hidden aria-live="polite">
       <div class="reveal-flash" id="revealFlash"></div>
@@ -34,7 +34,9 @@
         <span>BOOSTER OUVERT</span>
         <strong>TES 6 CARTES</strong>
       </div>
-      <div class="card-hand" id="cardHand" aria-label="Les six cartes du booster"></div>\n      <div class="card-display" id="cardDisplay">
+      <div class="card-hand" id="cardHand" aria-label="Les six cartes du booster"></div>
+      <div class="collected-cards" id="collectedCards" aria-label="Cartes révélées et rangées"></div>
+      <div class="card-display" id="cardDisplay">
         <button class="collection-card" id="collectionCard" type="button" aria-label="Examiner la carte">
           <span class="collection-card-back"><span class="card-back-mark">A</span><span>AVANT-GARDE</span><i>PATRIE · SOUVERAINETÉ · JUSTICE</i></span>
           <span class="collection-card-front">
@@ -47,13 +49,15 @@
           </span>
         </button>
       </div>
-      <div class="card-counter" id="cardCounter">01 / 06</div>\n      <p class="card-instruction">Survole pour examiner · Clique pour retourner</p>
+      <div class="card-counter" id="cardCounter">01 / 06</div>
+      <p class="card-instruction">Survole pour examiner · Clique pour retourner</p>
       <div class="card-navigation">
         <button type="button" id="previousCard" aria-label="Carte précédente">←</button>
         <span>FAIS DÉFILER LES CARTES</span>
         <button type="button" id="nextCard" aria-label="Carte suivante">→</button>
       </div>
-      <button class="new-booster-button" id="showRecap" type="button">VOIR LES 6 CARTES <span>▦</span></button>\n      <button class="new-booster-button" id="newBooster" type="button">OUVRIR UN AUTRE BOOSTER <span>↻</span></button>
+      <button class="new-booster-button" id="showRecap" type="button">VOIR LES 6 CARTES <span>▦</span></button>
+      <button class="new-booster-button" id="newBooster" type="button">OUVRIR UN AUTRE BOOSTER <span>↻</span></button>
     </section>
   </section>
   <p class="collection-test-note">VERSION DE TEST · OUVERTURES ILLIMITÉES · AUCUNE CARTE N’EST ENREGISTRÉE</p>
@@ -62,6 +66,6 @@
 <div id="site-rdv-modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module" src="js/components.js?v=github-activity-20261209-1"></script>
-<script type="module" src="js/ma-collection.js?v=real-tear-20261230-1"></script>
+<script type="module" src="js/ma-collection.js?v=fan-reveal-line-20261230-1"></script>
 </body>
 </html>
