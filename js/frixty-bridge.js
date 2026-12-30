@@ -45,7 +45,6 @@ export function downloadYoutubeWithFrixty(youtubeUrl, title) {
       requestId,
       url,
       title: String(title || "avantgarde-inspiration").slice(0, 100),
-      maxHeight: 1080
     }, SITE_ORIGIN);
   });
 }
