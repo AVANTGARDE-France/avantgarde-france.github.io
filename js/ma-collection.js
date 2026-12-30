@@ -15,7 +15,7 @@ const next = $("nextCard");
 const newBooster = $("newBooster");
 
 const VIDEO_URL = /(?:youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly)|\.(?:mp4|m4v|webm|ogv|ogg|mov|m3u8)(?:[?#]|$)/i;
-const BOOSTER_SIZE = 6;
+const BOOSTER_SIZE = 6;\n\n// Chaque source définit sa rareté par défaut. Les futures sources Projet et Équipe\n// pourront être ajoutées ici sans modifier le moteur d’ouverture.\nconst CARD_SOURCES = { inspirations: { rarity: "common" } };
 let inspirationCards = [];
 let drawnCards = [];
 let currentIndex = 0;
@@ -86,7 +86,7 @@ function drawBooster() {
   if (!pool.length) return [];
   const selected = pool.slice(0, Math.min(BOOSTER_SIZE, pool.length));
   while (selected.length < BOOSTER_SIZE) selected.push(pool[selected.length % pool.length]);
-  return selected.map(item => ({ ...item, rarity: "common", source: "inspirations" }));
+  const sourceConfig = CARD_SOURCES.inspirations;\n  return selected.map(item => ({ ...item, rarity: sourceConfig.rarity, source: "inspirations" }));
 }
 
 async function openBooster() {
