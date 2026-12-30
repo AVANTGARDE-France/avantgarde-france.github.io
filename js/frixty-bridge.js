@@ -6,7 +6,7 @@ function validateYoutubeUrl(value) {
   try { url = new URL(String(value || "")); } catch (_) {
     throw new Error("Adresse YouTube invalide.");
   }
-  const host = url.hostname.toLowerCase().replace(/^www\\./, "").replace(/^m\\./, "");
+  const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
   if (host !== "youtube.com" && host !== "youtu.be" && host !== "youtube-nocookie.com") {
     throw new Error("Seules les adresses YouTube sont acceptées.");
   }
