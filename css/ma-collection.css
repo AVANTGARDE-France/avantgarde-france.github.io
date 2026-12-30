@@ -306,3 +306,48 @@
  .collected-cards{gap:6px;margin:3px auto 8px}
  .collected-card{width:48px;height:69px;flex-basis:48px}
 }
+
+
+/* Déchirure lente et progressive, puis languette supérieure arrachée */
+.booster-pack.is-tearing .pack-tear-top{
+  opacity:1;
+  animation:pack-top-rip-real 2.85s cubic-bezier(.22,.72,.18,1) forwards!important;
+}
+.booster-pack.is-tearing .pack-tear-bottom{
+  opacity:1;
+  animation:pack-bottom-rip-real 2.85s ease-in-out forwards!important;
+}
+.booster-pack.is-tearing .pack-tear-shadow{
+  animation:pack-rip-progress 2.35s cubic-bezier(.35,.05,.2,1) forwards!important;
+}
+.booster-pack.is-tearing .booster-pack-art{
+  animation:pack-base-reveal-real 2.85s ease-in forwards!important;
+}
+@keyframes pack-rip-progress{
+  0%{opacity:0;transform:scaleX(.015);transform-origin:left center}
+  18%{opacity:.55;transform:scaleX(.12);transform-origin:left center}
+  38%{opacity:.9;transform:scaleX(.42);transform-origin:left center}
+  62%{opacity:1;transform:scaleX(.78);transform-origin:left center}
+  82%{opacity:.95;transform:scaleX(1);transform-origin:left center}
+  100%{opacity:0;transform:scaleX(1);transform-origin:left center}
+}
+@keyframes pack-top-rip-real{
+  0%{opacity:0;transform:translate(0,0) rotate(0) scale(1)}
+  10%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}
+  24%{transform:translate(1px,-1px) rotate(-1deg) scale(1.005)}
+  42%{transform:translate(-2px,-3px) rotate(1deg) scale(1.01)}
+  58%{transform:translate(-3px,-7px) rotate(-2deg) scale(1.015)}
+  70%{transform:translate(-8px,-15px) rotate(-9deg) skewX(-2deg) scale(1.02)}
+  84%{transform:translate(-20px,-30px) rotate(-29deg) skewX(-4deg) scale(1.04)}
+  100%{opacity:1;transform:translate(-31px,-39px) rotate(-43deg) skewX(-5deg) scale(1.04)}
+}
+@keyframes pack-bottom-rip-real{
+  0%,48%{opacity:1;transform:translateY(0)}
+  68%{opacity:1;transform:translateY(3px)}
+  100%{opacity:0;transform:translateY(22px)}
+}
+@keyframes pack-base-reveal-real{
+  0%,65%{opacity:1;filter:brightness(1)}
+  82%{opacity:.65;filter:brightness(1.25)}
+  100%{opacity:0;filter:brightness(1.6)}
+}
