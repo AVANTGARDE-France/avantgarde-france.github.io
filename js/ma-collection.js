@@ -86,7 +86,8 @@ function drawBooster() {
   if (!pool.length) return [];
   const selected = pool.slice(0, Math.min(BOOSTER_SIZE, pool.length));
   while (selected.length < BOOSTER_SIZE) selected.push(pool[selected.length % pool.length]);
-  const sourceConfig = CARD_SOURCES.inspirations;\n  return selected.map(item => ({ ...item, rarity: sourceConfig.rarity, source: "inspirations" }));
+  const sourceConfig = CARD_SOURCES.inspirations;
+  return selected.map(item => ({ ...item, rarity: sourceConfig.rarity, source: "inspirations" }));
 }
 
 async function openBooster() {
