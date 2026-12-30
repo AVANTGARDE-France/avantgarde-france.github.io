@@ -17,52 +17,64 @@ const FPS = 30;
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const WEBMOTION = "https://esm.sh/@superhq/webmotion@0.18.2";
-const SUPABASE_FUNCTION_URL = "https://wlhtegrciehmtxqecopv.supabase.co/functions/v1/youtube-invidious-resolve";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_eBPx2UZFdHbLzxSgoBor-Q_FJobVvjs";
+const YOUTUBEI_PLAYER_URL = "https://release-youtubei.sandbox.googleapis.com/youtubei/v1/player";
 
 function normalizeYouTubeUrl(value) {
   try {
     const url = new URL(String(value || "").trim());
-    const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
+    const host = url.hostname.toLowerCase().replace(/^www\\./, "").replace(/^m\\./, "");
     let videoId = "";
     if (host === "youtu.be") {
       videoId = url.pathname.split("/").filter(Boolean)[0] || "";
     } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
-      if (url.pathname === "/watch") {
-        videoId = url.searchParams.get("v") || "";
-      } else {
-        const match = url.pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/);
-        videoId = match?.[1] || "";
-      }
-    } else {
-      return null;
-    }
-    return /^[A-Za-z0-9_-]{11}$/.test(videoId)
-      ? "https://www.youtube.com/watch?v=" + videoId
-      : null;
-  } catch (_) {
-    return null;
-  }
+      if (url.pathname === "/watch") videoId = url.searchParams.get("v") || "";
+      else videoId = url.pathname.match(/^\\/(?:shorts|embed|live|v)\\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/)?.[1] || "";
+    } else return null;
+    return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : null;
+  } catch (_) { return null; }
 }
 
 export async function preparePipedDownload(youtubeUrl) {
-  const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
-  if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue.");
-  const videoId = new URL(canonicalUrl).searchParams.get("v");
-  const response = await fetch(SUPABASE_FUNCTION_URL, {
+  const videoId = normalizeYouTubeUrl(youtubeUrl);
+  if (!videoId) throw new Error("Adresse YouTube non reconnue.");
+
+  const response = await fetch(YOUTUBEI_PLAYER_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "apikey": SUPABASE_PUBLISHABLE_KEY
-    },
-    body: JSON.stringify({ videoId })
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      videoId,
+      context: {
+        client: {
+          hl: "fr",
+          clientName: "IOS",
+          clientVersion: "19.45.4"
+        }
+      }
+    })
   });
-  let result = null;
-  try { result = await response.json(); } catch (_) {}
-  if (!response.ok || !result?.url) {
-    throw new Error(result?.error || "Le serveur n'a pas pu récupérer le MP4 YouTube.");
+
+  if (!response.ok) throw new Error("YouTubei a répondu HTTP " + response.status + ".");
+  const data = await response.json();
+  if (data?.playabilityStatus?.status && data.playabilityStatus.status !== "OK") {
+    throw new Error("YouTube ne fournit pas de flux exploitable : " +
+      (data.playabilityStatus.reason || data.playabilityStatus.status) + ".");
   }
-  return { url: result.url };
+
+  const formats = Array.isArray(data?.streamingData?.formats) ? data.streamingData.formats : [];
+  const candidates = formats
+    .filter(item => item?.url && item?.mimeType?.includes("video/mp4") &&
+      /codecs="[^"]*avc1[^"]*mp4a/i.test(item.mimeType))
+    .map(item => ({
+      url: item.url,
+      height: Number(item.height || String(item.qualityLabel || "").match(/\\d{3,4}/)?.[0] || 0)
+    }))
+    .filter(item => item.height > 0 && item.height <= 1080)
+    .sort((left, right) => right.height - left.height);
+
+  if (!candidates.length) {
+    throw new Error("YouTubei n'a renvoyé aucun MP4 progressif avec audio intégré en 1080p ou moins. Les flux séparés ne sont volontairement pas assemblés.");
+  }
+  return { url: candidates[0].url, height: candidates[0].height };
 }
 
 async function probeNativePlayback(url) {
