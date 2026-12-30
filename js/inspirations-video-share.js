@@ -7,7 +7,7 @@
 */
 /* ==========================================================================
    AVANT-GARDE — INSPIRATIONS VIDEO SHARE
-   Module de partage vidéo : MP4 direct ou MP4 YouTube fourni par Frixty Fetcher.
+   Module autonome de test : MP4 direct OU YouTube via GenDownload.
    Les fichiers sont traités en mémoire dans le navigateur, sans Supabase.
    Utiliser uniquement des vidéos que l'utilisateur possède ou est autorisé
    à télécharger.
@@ -17,6 +17,155 @@ const FPS = 30;
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const WEBMOTION = "https://esm.sh/@superhq/webmotion@0.18.2";
+const EXTRACT_API = "https://gendownload.com/api/extract";
+
+async function fetchStage(url, options, stage) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    const reason = error?.message || String(error);
+    throw new Error(stage + " : échec réseau/CORS (« " + reason + " »). Le navigateur n'a pas reçu de réponse exploitable.");
+  }
+}
+
+function normalizeYouTubeUrl(value) {
+  try {
+    const parsed = new URL(String(value || "").trim());
+    const host = parsed.hostname.replace(/^www\./i, "").replace(/^m\./i, "").toLowerCase();
+    if (host === "youtu.be") {
+      const id = parsed.pathname.split("/").filter(Boolean)[0];
+      return id ? "https://www.youtube.com/watch?v=" + encodeURIComponent(id) : null;
+    }
+    if (host !== "youtube.com") return null;
+    let id = "";
+    if (parsed.pathname === "/watch") id = parsed.searchParams.get("v") || "";
+    else {
+      const match = parsed.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/i);
+      if (match) id = match[1];
+    }
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+    return "https://www.youtube.com/watch?v=" + id;
+  } catch (_) {
+    return null;
+  }
+}
+function isYouTubeUrl(value) { return !!normalizeYouTubeUrl(value); }
+
+function isDirectVideo(value) {
+  try {
+    return /\.(mp4|m4v)(?:$|[?#])/i.test(new URL(value, document.baseURI).href);
+  } catch (_) {
+    return false;
+  }
+}
+
+function waitForMetadata(url) {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.crossOrigin = "anonymous";
+    const cleanup = () => {
+      video.removeEventListener("loadedmetadata", loaded);
+      video.removeEventListener("error", failed);
+      video.removeAttribute("src");
+      video.load();
+    };
+    const loaded = () => {
+      const result = { duration: video.duration, width: video.videoWidth, height: video.videoHeight };
+      cleanup();
+      if (!Number.isFinite(result.duration) || result.duration <= 0 || !result.width || !result.height) {
+        reject(new Error("Durée ou dimensions de la vidéo source indisponibles."));
+      } else resolve(result);
+    };
+    const failed = () => {
+      const code = video.error?.code;
+      cleanup();
+      reject(new Error("Le fichier vidéo récupéré ne peut pas être décodé (erreur média " + (code || "inconnue") + ")."));
+    };
+    video.addEventListener("loadedmetadata", loaded, { once: true });
+    video.addEventListener("error", failed, { once: true });
+    video.src = url;
+    video.load();
+  });
+}
+
+export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) {
+  const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
+  if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue. Ouvre la vidéo puis copie son lien depuis YouTube.");
+  // Indicateur de progression attendu : environ 15 secondes avant que
+  // GenDownload ne fournisse l'URL de téléchargement. Ce chrono informe
+  // l'utilisateur, mais ne coupe pas l'extraction si elle prend plus longtemps.
+  let secondsLeft = 15;
+  onProgress("Extraction YouTube : 15 s… Ne ferme pas cette page.");
+  const extractionTicker = setInterval(() => {
+    secondsLeft--;
+    onProgress(secondsLeft > 0
+      ? "Extraction YouTube : " + secondsLeft + " s… Ne ferme pas cette page."
+      : "Extraction YouTube toujours en cours… Ne ferme pas cette page.");
+  }, 1000);
+  // GenDownload peut ne jamais répondre : conserver le délai de sécurité.
+  const controller = new AbortController();
+  const extractionTimeout = setTimeout(() => controller.abort(), 45000);
+  let response;
+  let data;
+  try {
+    response = await fetchStage(EXTRACT_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ url: canonicalUrl }),
+      signal: controller.signal
+    }, "Extraction YouTube GenDownload");
+    if (!response.ok) {
+      // La lecture du détail d'erreur est elle aussi couverte par le délai.
+      let detail = "";
+      try {
+        const payload = await response.clone().json();
+        detail = payload?.error || payload?.message || payload?.detail || payload?.reason || "";
+        if (typeof detail !== "string") detail = JSON.stringify(detail);
+      } catch (_) {
+        try { detail = (await response.text()).slice(0, 1200); } catch (_) {}
+      }
+      const label = response.status === 422
+        ? "GenDownload n'a pas réussi à extraire cette vidéo (HTTP 422)"
+        : "GenDownload a répondu HTTP " + response.status;
+      throw new Error(label + (detail ? " : " + detail : ".") +
+        " Adresse YouTube normalisée envoyée au service : " + canonicalUrl);
+    }
+    data = await response.json();
+  } catch (error) {
+    // fetchStage encapsule les erreurs réseau ; après un abort déclenché
+    // par notre propre délai, le signal reste la source fiable du diagnostic.
+    if (controller.signal.aborted || error?.name === "AbortError") {
+      throw new Error("GenDownload n'a pas terminé l'extraction ni transmis son résultat en 45 secondes. Le service est probablement bloqué ou indisponible. Réessaie plus tard.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(extractionTimeout);
+    clearInterval(extractionTicker);
+  }
+  if (!Array.isArray(data?.formats)) throw new Error(data.error || data.message || "Aucun format vidéo retourné.");
+  const videos = data.formats.filter(f => f?.type === "video" && String(f.ext).toLowerCase() === "mp4" && f.url);
+  if (!videos.length) throw new Error("Aucun fichier MP4 proposé par GenDownload.");
+  const quality = f => {
+    const labelMatch = String(f.label || "").match(/(\d{3,4})\s*p?/i);
+    const value = Number(labelMatch?.[1] || f.height || 0);
+    return Number.isFinite(value) ? value : 0;
+  };
+  // Limiter volontairement le téléchargement à 1080p maximum :
+  // on choisit le meilleur MP4 disponible sans jamais reprendre le full size.
+  const cappedVideos = videos.filter(f => quality(f) > 0 && quality(f) <= 1080);
+  if (!cappedVideos.length) {
+    throw new Error("GenDownload ne propose aucun MP4 en 1080p ou moins pour cette vidéo.");
+  }
+  cappedVideos.sort((a,b) => quality(b)-quality(a));
+  const format = cappedVideos[0];
+  const filesize = Number(format.filesize);
+  return {
+    url: new URL(format.url, "https://gendownload.com").href,
+    filesize: Number.isFinite(filesize) && filesize > 0 ? filesize : null
+  };
+}
+
 
 async function probeNativePlayback(url) {
   const video = document.createElement("video");
