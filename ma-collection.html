@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Ouvrez les boosters et découvrez les cartes Inspirations d’Avant-gardE.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://avantgarde-france.github.io/ma-collection.html">
+<title>Ma Collection — Avant-gardE</title>
+<link rel="stylesheet" href="css/style.css?v=github-activity-20261209-1">
+<link rel="stylesheet" href="css/ma-collection.css?v=booster-test-20261230-1">
+<meta name="theme-color" content="#07152d">
+<link rel="icon" href="/favicon.ico?v=4" sizes="any">
+</head>
+<body>
+<div id="site-header"></div>
+<main class="collection-page">
+  <header class="collection-heading">
+    <div class="collection-kicker">AVANT-GARDE · CARTES À DÉCOUVRIR</div>
+    <h1>MA <span>COLLECTION</span></h1>
+    <p>Ouvre un booster. Découvre six cartes. L’aventure ne fait que commencer.</p>
+  </header>
+  <section class="booster-stage" aria-label="Ouverture d’un booster">
+    <div class="booster-intro" id="boosterIntro">
+      <div class="booster-aura"></div>
+      <button class="booster-pack" id="boosterPack" type="button" aria-label="Ouvrir le booster Avant-gardE">
+        <span class="pack-seal pack-seal-top"></span>
+        <span class="pack-brand"><span class="pack-brand-a">A</span>VANT-GARD<span class="pack-brand-e">E</span></span>
+        <span class="pack-emblem" aria-hidden="true">✦</span>
+        <span class="pack-title">ÉDITION<br>INSPIRATIONS</span>
+        <span class="pack-subtitle">SIX CARTES À DÉCOUVRIR</span>
+        <span class="pack-tear" aria-hidden="true"></span>
+        <span class="pack-seal pack-seal-bottom"></span>
+      </button>
+      <p class="booster-hint">CLIQUE OU FAIS GLISSER POUR DÉCHIRER LE PAQUET</p>
+      <button class="open-booster-button" id="openBooster" type="button">OUVRIR LE PAQUET <span>↗</span></button>
+    </div>
+    <section class="reveal-stage" id="revealStage" hidden aria-live="polite">
+      <div class="reveal-flash" id="revealFlash"></div>
+      <div class="reveal-heading">
+        <span>BOOSTER OUVERT</span>
+        <strong>TES 6 CARTES</strong>
+      </div>
+      <div class="card-display" id="cardDisplay">
+        <button class="collection-card" id="collectionCard" type="button" aria-label="Examiner la carte">
+          <span class="collection-card-back"><span class="card-back-mark">A</span><span>AVANT-GARDE</span><i>PATRIE · SOUVERAINETÉ · JUSTICE</i></span>
+          <span class="collection-card-front">
+            <img class="collection-card-image" id="collectionCardImage" alt="">
+            <span class="collection-card-shade"></span>
+            <span class="collection-card-topline">AVANT-GARDE <b>COMMUNE</b></span>
+            <span class="collection-card-copy"><strong id="collectionCardTitle"></strong><small id="collectionCardTagline"></small></span>
+            <span class="collection-card-footer">PATRIE · SOUVERAINETÉ · JUSTICE · LIBERTÉ</span>
+            <span class="collection-card-holo"></span>
+          </span>
+        </button>
+      </div>
+      <div class="card-counter" id="cardCounter">01 / 06</div>
+      <div class="card-navigation">
+        <button type="button" id="previousCard" aria-label="Carte précédente">←</button>
+        <span>FAIS DÉFILER LES CARTES</span>
+        <button type="button" id="nextCard" aria-label="Carte suivante">→</button>
+      </div>
+      <button class="new-booster-button" id="newBooster" type="button">OUVRIR UN AUTRE BOOSTER <span>↻</span></button>
+    </section>
+  </section>
+  <p class="collection-test-note">VERSION DE TEST · OUVERTURES ILLIMITÉES · AUCUNE CARTE N’EST ENREGISTRÉE</p>
+</main>
+<div id="site-footer"></div>
+<div id="site-rdv-modal"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script type="module" src="js/components.js?v=github-activity-20261209-1"></script>
+<script type="module" src="js/ma-collection.js?v=booster-test-20261230-1"></script>
+</body>
+</html>
