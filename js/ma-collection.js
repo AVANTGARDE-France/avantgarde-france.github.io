@@ -198,6 +198,8 @@ newBooster.addEventListener("click", () => {
   zoomed = false;
   recapVisible = false;
   reveal.classList.remove("is-recap");
+  card.classList.remove("is-flipped", "is-inspecting", "is-turning");
+  card.style.transform = "";
   showRecap.textContent = "VOIR LES 6 CARTES ▦";
 });
 showRecap.addEventListener("click", () => {
@@ -211,6 +213,7 @@ card.addEventListener("click", () => {
   card.classList.toggle("is-flipped");
   sound("flip", .8);
 });
+card.addEventListener("pointerenter", () => sound("foil", .3));
 card.addEventListener("pointermove", event => {
   if (card.classList.contains("is-flipped") || event.pointerType === "touch") return;
   const rect = card.getBoundingClientRect();
