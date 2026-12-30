@@ -149,11 +149,11 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
     const value = Number(labelMatch?.[1] || f.height || 0);
     return Number.isFinite(value) ? value : 0;
   };
-  // Limiter volontairement le téléchargement à 720p maximum :
+  // Limiter volontairement le téléchargement à 1080p maximum :
   // on choisit le meilleur MP4 disponible sans jamais reprendre le full size.
-  const cappedVideos = videos.filter(f => quality(f) > 0 && quality(f) <= 720);
+  const cappedVideos = videos.filter(f => quality(f) > 0 && quality(f) <= 1080);
   if (!cappedVideos.length) {
-    throw new Error("GenDownload ne propose aucun MP4 en 720p ou moins pour cette vidéo.");
+    throw new Error("GenDownload ne propose aucun MP4 en 1080p ou moins pour cette vidéo.");
   }
   cappedVideos.sort((a,b) => quality(b)-quality(a));
   const format = cappedVideos[0];
