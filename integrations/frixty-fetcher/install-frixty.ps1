@@ -28,7 +28,8 @@ try {
     Write-Host "2/4 - Récupération de l'extension officielle..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $sourceUrl -OutFile $archive
     Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
-    $extensionSource = Join-Path $extract "frixty-fetcher-$release\extension"
+    $extensionSource = Get-ChildItem -LiteralPath $extract -Directory | ForEach-Object { Join-Path $_.FullName "extension" } | Where-Object { Test-Path (Join-Path $_ "manifest.json") } | Select-Object -First 1
+    if (-not $extensionSource) { throw "L'archive officielle ne contient pas le dossier extension attendu." }
     $manifestPath = Join-Path $extensionSource "manifest.json"
     if (-not (Test-Path $manifestPath)) { throw "Le dossier de l'extension officielle est introuvable." }
 
