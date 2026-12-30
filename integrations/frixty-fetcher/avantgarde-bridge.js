@@ -23,7 +23,6 @@
       requestId: message.requestId,
       url: parsed.href,
       title: String(message.title || "avantgarde-inspiration").slice(0, 100),
-      maxHeight: 1080
     }, response => {
       const lastError = chrome.runtime.lastError;
       window.postMessage({
