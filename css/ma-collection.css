@@ -311,17 +311,17 @@
 /* Déchirure lente et progressive, puis languette supérieure arrachée */
 .booster-pack.is-tearing .pack-tear-top{
   opacity:1;
-  animation:pack-top-rip-real 2.85s cubic-bezier(.22,.72,.18,1) forwards!important;
+  animation:pack-top-rip-real 4.8s cubic-bezier(.22,.72,.18,1) forwards!important;
 }
 .booster-pack.is-tearing .pack-tear-bottom{
   opacity:1;
-  animation:pack-bottom-rip-real 2.85s ease-in-out forwards!important;
+  animation:pack-bottom-rip-real 4.8s ease-in-out forwards!important;
 }
 .booster-pack.is-tearing .pack-tear-shadow{
-  animation:pack-rip-progress 2.35s cubic-bezier(.35,.05,.2,1) forwards!important;
+  animation:pack-rip-progress 4.1s cubic-bezier(.35,.05,.2,1) forwards!important;
 }
 .booster-pack.is-tearing .booster-pack-art{
-  animation:pack-base-reveal-real 2.85s ease-in forwards!important;
+  animation:pack-base-reveal-real 4.8s ease-in forwards!important;
 }
 @keyframes pack-rip-progress{
   0%{opacity:0;transform:scaleX(.015);transform-origin:left center}
@@ -333,21 +333,24 @@
 }
 @keyframes pack-top-rip-real{
   0%{opacity:0;transform:translate(0,0) rotate(0) scale(1)}
-  10%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}
-  24%{transform:translate(1px,-1px) rotate(-1deg) scale(1.005)}
-  42%{transform:translate(-2px,-3px) rotate(1deg) scale(1.01)}
-  58%{transform:translate(-3px,-7px) rotate(-2deg) scale(1.015)}
-  70%{transform:translate(-8px,-15px) rotate(-9deg) skewX(-2deg) scale(1.02)}
-  84%{transform:translate(-20px,-30px) rotate(-29deg) skewX(-4deg) scale(1.04)}
-  100%{opacity:1;transform:translate(-31px,-39px) rotate(-43deg) skewX(-5deg) scale(1.04)}
+  8%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}
+  20%{transform:translate(1px,-1px) rotate(-1deg) scale(1.005)}
+  36%{transform:translate(-1px,-2px) rotate(1deg) scale(1.008)}
+  50%{transform:translate(-2px,-4px) rotate(-2deg) scale(1.012)}
+  62%{transform:translate(-4px,-8px) rotate(-4deg) skewX(-1deg) scale(1.015)}
+  73%{transform:translate(-9px,-16px) rotate(-12deg) skewX(-2deg) scale(1.02)}
+  84%{transform:translate(-20px,-31px) rotate(-35deg) skewX(-4deg) scale(1.035)}
+  92%{opacity:1;transform:translate(-35px,-47px) rotate(-58deg) skewX(-6deg) scale(1.045)}
+  100%{opacity:1;transform:translate(-47px,-58px) rotate(-68deg) skewX(-7deg) scale(1.05)}
 }
 @keyframes pack-bottom-rip-real{
-  0%,48%{opacity:1;transform:translateY(0)}
-  68%{opacity:1;transform:translateY(3px)}
-  100%{opacity:0;transform:translateY(22px)}
+  0%,68%{opacity:1;transform:translateY(0)}
+  84%{opacity:1;transform:translateY(5px)}
+  100%{opacity:0;transform:translateY(28px)}
 }
 @keyframes pack-base-reveal-real{
-  0%,65%{opacity:1;filter:brightness(1)}
-  82%{opacity:.65;filter:brightness(1.25)}
-  100%{opacity:0;filter:brightness(1.6)}
+  0%,70%{opacity:1;filter:brightness(1)}
+  84%{opacity:.82;filter:brightness(1.18)}
+  94%{opacity:.42;filter:brightness(1.4)}
+  100%{opacity:0;filter:brightness(1.65)}
 }
