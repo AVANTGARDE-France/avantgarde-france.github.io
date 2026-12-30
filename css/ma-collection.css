@@ -414,3 +414,38 @@
   clip-path:polygon(0 45%,100% 45%,100% 100%,0 100%)!important;
   -webkit-clip-path:polygon(0 45%,100% 45%,100% 100%,0 100%)!important;
 }
+
+
+/* Architecture de déchirure corrigée :
+   - une seule image du corps, découpée sous la soudure ;
+   - une seule copie mobile pour la languette supérieure ;
+   - aucune troisième copie (bas) ni ombre simulant une autre couche. */
+.booster-pack.is-tearing{
+  animation:none!important;
+  transform:none!important;
+  opacity:1!important;
+  filter:none!important;
+}
+.booster-pack.is-tearing .booster-pack-art{
+  animation:none!important;
+  transform:none!important;
+  opacity:1!important;
+  filter:drop-shadow(0 24px 34px #000b)!important;
+  clip-path:polygon(0 13.5%,100% 13.5%,100% 100%,0 100%)!important;
+  -webkit-clip-path:polygon(0 13.5%,100% 13.5%,100% 100%,0 100%)!important;
+}
+.booster-pack.is-tearing .pack-tear-top{
+  display:block!important;
+  z-index:6!important;
+  opacity:1!important;
+  clip-path:polygon(0 0,100% 0,100% 12%,91% 13.5%,82% 11.5%,72% 13.5%,62% 11.5%,52% 13.5%,42% 11.5%,32% 13.5%,22% 11.5%,12% 13.5%,0 12%)!important;
+  -webkit-clip-path:polygon(0 0,100% 0,100% 12%,91% 13.5%,82% 11.5%,72% 13.5%,62% 11.5%,52% 13.5%,42% 11.5%,32% 13.5%,22% 11.5%,12% 13.5%,0 12%)!important;
+  transform-origin:8% 100%!important;
+  animation:pack-top-rip-smooth 3.5s cubic-bezier(.36,.02,.22,1) forwards!important;
+}
+.booster-pack.is-tearing .pack-tear-bottom,
+.booster-pack.is-tearing .pack-tear-shadow{
+  display:none!important;
+  animation:none!important;
+  opacity:0!important;
+}
