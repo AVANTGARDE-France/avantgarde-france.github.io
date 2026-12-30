@@ -17,12 +17,8 @@ const FPS = 30;
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const WEBMOTION = "https://esm.sh/@superhq/webmotion@0.18.2";
-const INVIDIOUS_APIS = [
-  "https://inv.nadeko.net",
-  "https://invidious.nerdvpn.de",
-  "https://yt.chocolatemoo53.com",
-  "https://invidious.tiekoetter.com"
-];
+const SUPABASE_FUNCTION_URL = "https://wlhtegrciehmtxqecopv.supabase.co/functions/v1/youtube-invidious-resolve";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_eBPx2UZFdHbLzxSgoBor-Q_FJobVvjs";
 
 function normalizeYouTubeUrl(value) {
   try {
@@ -53,35 +49,20 @@ export async function preparePipedDownload(youtubeUrl) {
   const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
   if (!canonicalUrl) throw new Error("Adresse YouTube non reconnue.");
   const videoId = new URL(canonicalUrl).searchParams.get("v");
-  let data = null;
-  let lastError = null;
-  for (const api of INVIDIOUS_APIS) {
-    try {
-      const response = await fetch(api + "/api/v1/videos/" + encodeURIComponent(videoId), {
-        headers: { "Accept": "application/json" }
-      });
-      if (!response.ok) {
-        lastError = new Error("HTTP " + response.status);
-        continue;
-      }
-      data = await response.json();
-      const streams = Array.isArray(data?.formatStreams) ? data.formatStreams : [];
-      const stream = streams
-        .filter(item => item?.url && String(item.container || "").toLowerCase() === "mp4" &&
-          Number(String(item.qualityLabel || item.quality || "").match(/\d{3,4}/)?.[0] || 0) <= 1080 &&
-          Number(String(item.qualityLabel || item.quality || "").match(/\d{3,4}/)?.[0] || 0) > 0)
-        .sort((x,y) => Number(String(y.qualityLabel || y.quality || "").match(/\d{3,4}/)?.[0] || 0) -
-                       Number(String(x.qualityLabel || x.quality || "").match(/\d{3,4}/)?.[0] || 0))[0];
-      if (stream) return { url: stream.url };
-      lastError = new Error("Aucun MP4 progressif avec audio en 1080p ou moins");
-      data = null;
-    } catch (error) {
-      lastError = error;
-      data = null;
-    }
+  const response = await fetch(SUPABASE_FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_PUBLISHABLE_KEY
+    },
+    body: JSON.stringify({ videoId })
+  });
+  let result = null;
+  try { result = await response.json(); } catch (_) {}
+  if (!response.ok || !result?.url) {
+    throw new Error(result?.error || "Le serveur n'a pas pu récupérer le MP4 YouTube.");
   }
-  throw new Error("Impossible de récupérer un MP4 depuis les instances Invidious disponibles (" +
-    (lastError?.message || "instances indisponibles") + ").");
+  return { url: result.url };
 }
 
 async function probeNativePlayback(url) {
