@@ -391,3 +391,24 @@
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
 }
+
+
+/* Finition : mouvement continu de la languette, sans à-coups */
+.booster-pack.is-tearing .pack-tear-top{
+  transform-origin:8% 100%!important;
+  animation:pack-top-rip-smooth 3.5s cubic-bezier(.36,.02,.22,1) forwards!important;
+}
+@keyframes pack-top-rip-smooth{
+  0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+  7%{opacity:1;transform:translate3d(0,-1px,0) rotate(-1deg) scale(1.002)}
+  22%{opacity:1;transform:translate3d(-2px,-4px,0) rotate(-5deg) scale(1.008)}
+  42%{opacity:1;transform:translate3d(-7px,-12px,0) rotate(-16deg) scale(1.018)}
+  65%{opacity:1;transform:translate3d(-17px,-25px,0) rotate(-34deg) scale(1.03)}
+  84%{opacity:1;transform:translate3d(-31px,-42px,0) rotate(-53deg) scale(1.04)}
+  100%{opacity:1;transform:translate3d(-43px,-54px,0) rotate(-66deg) scale(1.045)}
+}
+/* Le corps du sachet reste entier : aucun bord dentelé artificiel au centre. */
+.booster-pack.is-tearing .booster-pack-art{
+  clip-path:none!important;
+  -webkit-clip-path:none!important;
+}
