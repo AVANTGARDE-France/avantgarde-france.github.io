@@ -92,3 +92,12 @@
 .hand-card.is-dealt .hand-card-thumb{opacity:1}
 .hand-card.is-active .hand-card-thumb{opacity:1}
 .hand-card.is-active .hand-card-back{opacity:0}
+
+.pack-flap{position:absolute;left:0;right:0;height:24%;z-index:6;pointer-events:none;opacity:0;background:linear-gradient(110deg,#203d58,#0b1c31 40%,#54718a 52%,#10253d 76%);border:1px solid #d6ad5588;box-shadow:0 12px 24px #0008}
+.pack-flap-top{top:0;transform-origin:50% 100%;clip-path:polygon(0 0,100% 0,100% 100%,85% 91%,70% 100%,52% 90%,35% 100%,18% 91%,0 100%)}
+.pack-flap-bottom{bottom:0;transform-origin:50% 0;clip-path:polygon(0 0,17% 9%,34% 0,51% 10%,69% 0,84% 9%,100% 0,100% 100%,0 100%)}
+.booster-pack.is-tearing .pack-flap{opacity:1}
+.booster-pack.is-tearing .pack-flap-top{animation:tear-top .85s cubic-bezier(.15,.8,.2,1) forwards}
+.booster-pack.is-tearing .pack-flap-bottom{animation:tear-bottom .85s cubic-bezier(.15,.8,.2,1) forwards}
+@keyframes tear-top{0%{transform:translateY(0) rotateX(0);opacity:0}15%{opacity:1}55%{transform:translateY(-42px) rotateX(48deg) rotateZ(-7deg);opacity:1}100%{transform:translateY(-150px) rotateX(80deg) rotateZ(-16deg);opacity:0}}
+@keyframes tear-bottom{0%{transform:translateY(0) rotateX(0);opacity:0}15%{opacity:1}55%{transform:translateY(38px) rotateX(-42deg) rotateZ(5deg);opacity:1}100%{transform:translateY(125px) rotateX(-78deg) rotateZ(13deg);opacity:0}}
