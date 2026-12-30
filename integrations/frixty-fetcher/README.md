@@ -1,20 +1,34 @@
-# Pont Avant-gardE pour Frixty Fetcher
+# Installation Frixty Fetcher pour le partage vidéo Avant-gardE
 
-Le site envoie une demande au content script Frixty. Celui-ci réutilise la commande YouTube native déjà prise en charge par Frixty (`yt:trigger-fetch`) : le téléchargement est géré localement par Frixty et son programme natif, sans serveur Avant-gardE, sans transfert vidéo par Supabase et sans quota d'API.
+Le partage vidéo YouTube depuis un ordinateur utilise Frixty Fetcher et yt-dlp en local. La vidéo ne transite pas par les serveurs Avant-gardE et aucun quota d'API n'est consommé.
 
-## Installation sur le PC de test
+## Installation Windows simplifiée
 
-1. Installer et lancer le programme natif Frixty Fetcher (frixtyhost, yt-dlp et FFmpeg) selon la procédure officielle.
-2. Ouvrir la copie locale du dossier de l'extension Frixty Fetcher.
-3. Ajouter le fichier `avantgarde-bridge.js` à la racine.
-4. Fusionner les entrées de `manifest-additions.json` dans le manifeste existant, sans retirer les permissions ni scripts déjà présents.
-5. Il n'est PAS nécessaire de modifier `background.js` : le pont utilise le message YouTube natif `yt:trigger-fetch` de Frixty.
-6. Dans Edge, ouvrir `edge://extensions`, activer le mode développeur, puis recharger l'extension modifiée. Si Frixty est déjà chargé depuis un dossier, utiliser le bouton Recharger.
+Depuis le dialogue affiché par le bouton « Partager via PC », télécharge le seul fichier `install-frixty-avantgarde.ps1`, puis :
 
-## Test
+1. Clic droit sur le fichier téléchargé → **Exécuter avec PowerShell**.
+2. Le script télécharge le programme officiel Frixty (environ 232 Mo) et les sources de son extension directement depuis le dépôt GitHub de son développeur.
+3. Il vérifie l'empreinte SHA-256 du programme, ajoute le petit pont Avant-gardE à l'extension officielle, puis lance l'installation du moteur local.
+4. Dans Edge, active **Mode développeur**, clique sur **Charger l'extension non empaquetée** et sélectionne le dossier ouvert automatiquement par le script.
+5. Recharge Avant-gardE.
 
-Sur Avant-gardE, ouvrir une carte vidéo YouTube validée, passer au verso et cliquer « Partager via PC ». Frixty déclenche son parcours YouTube natif et télécharge la meilleure version combinée disponible selon ses réglages. Une fois le fichier enregistré, revenir dans Avant-gardE et sélectionner le MP4 : le montage HTML existant reprend, puis le partage social habituel.
+L'installateur Frixty peut afficher l'avertissement Windows SmartScreen : le binaire amont est actuellement non signé. Le script vérifie son SHA-256 avant de le lancer. L'installation du moteur est par utilisateur et ne nécessite normalement pas de droits administrateur.
 
-## Important
+## Limite imposée par le navigateur
 
-Le réglage « Téléchargement intégré » de Frixty pour YouTube doit être activé. Si le comportement YouTube est réglé sur « Fetch », Frixty ouvrira sa fenêtre de récupération des formats au lieu de télécharger directement. L'extension et son programme natif doivent être installés sur chaque ordinateur qui utilise ce parcours. Les branches GIF, image et mobile ne sont pas modifiées.
+Frixty Fetcher ne possède pas de fiche Microsoft Edge Add-ons. Edge ne permet donc pas à un site web d'installer silencieusement cette extension. L'activation du Mode développeur et le chargement du dossier doivent être confirmés manuellement dans Edge. Le script prépare tout le reste et ouvre directement la bonne page ainsi que le dossier.
+
+## Utilisation
+
+Sur une carte vidéo YouTube validée, clique sur « Partager via PC ». Frixty reçoit l'adresse YouTube et lance son parcours natif. Pour télécharger directement sans sélectionner les formats dans la fenêtre Frixty, son réglage YouTube doit être sur **Téléchargement intégré**. Une fois le MP4 enregistré, reclique sur « Partager via PC » et sélectionne le fichier : le montage HTML Avant-gardE et le partage social habituel reprennent.
+
+Les branches GIF, image et mobile ne sont pas modifiées.
+
+## Distribution et bande passante
+
+Avant-gardE héberge uniquement le petit script PowerShell et le code du pont. Le moteur (environ 232 Mo) et l'archive de l'extension sont téléchargés depuis GitHub, chez l'éditeur de Frixty. Ces téléchargements ne consomment donc pas la bande passante de GitHub Pages Avant-gardE.
+
+## Références officielles
+
+- [Frixty Fetcher — dépôt et instructions](https://github.com/ilobaak/frixty-fetcher)
+- [Dernière version Frixty](https://github.com/ilobaak/frixty-fetcher/releases/latest)
