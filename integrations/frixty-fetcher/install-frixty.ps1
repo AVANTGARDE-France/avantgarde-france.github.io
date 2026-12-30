@@ -58,8 +58,7 @@ try {
     Copy-Item -LiteralPath $extensionSource -Destination $extensionTarget -Recurse
 
     Write-Host "3/4 - Installation du moteur local Frixty..." -ForegroundColor Cyan
-    Write-Host "Confirme l'installation dans la fenêtre Frixty avec Y puis Entrée."
-    $process = Start-Process -FilePath $installer -Wait -PassThru
+    $process = Start-Process -FilePath $installer -ArgumentList "--silent" -Wait -PassThru
     if ($process.ExitCode -ne 0) { throw "L'installation Frixty s'est terminée avec le code $($process.ExitCode)." }
 
     Write-Host "4/4 - Ouverture de la page des extensions Edge..." -ForegroundColor Cyan
