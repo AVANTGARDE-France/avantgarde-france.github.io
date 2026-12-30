@@ -32,3 +32,56 @@
 .booster-pack:hover{animation-play-state:paused}
 .booster-pack.is-tearing{animation:pack-tear .8s cubic-bezier(.2,.8,.2,1) forwards;rotate:0deg;translate:0 0}
 @media(prefers-reduced-motion:reduce){.booster-intro,.booster-pack{animation:none!important;will-change:auto}}
+
+/* EXPERIENCE BOOSTER IMMERSIVE */
+.booster-stage{min-height:650px;perspective:1600px}
+.booster-intro{z-index:2;transition:transform .75s cubic-bezier(.16,1,.3,1),filter .5s}
+.booster-intro.is-zoomed{position:relative;z-index:5;transform:scale(1.13);filter:drop-shadow(0 28px 55px #0009)}
+.booster-intro.is-zoomed .booster-pack{width:clamp(270px,32vw,390px);height:clamp(390px,48vw,560px);cursor:grab;transform:rotate(-1deg);box-shadow:0 40px 100px #000b,inset 0 0 0 5px #07152d,inset 0 0 0 6px #d6ad55,inset 0 0 55px #000b}
+.booster-intro.is-zoomed .booster-hint{color:#f0d58a;text-shadow:0 2px 15px #000;letter-spacing:2px}
+.booster-intro.is-zoomed .booster-aura{width:620px;height:620px;background:radial-gradient(circle,#d6ad5544,transparent 68%)}
+.booster-pack{transform-style:preserve-3d;isolation:isolate}
+.booster-pack:before{z-index:2;box-shadow:inset 0 0 20px #ffffff12}
+.booster-pack:after{z-index:3;pointer-events:none}
+.booster-pack.is-tearing{animation:cinematic-tear .95s cubic-bezier(.18,.75,.22,1) forwards!important}
+@keyframes cinematic-tear{0%{transform:rotate(-1deg) scale(1);filter:brightness(1)}18%{transform:rotate(2deg) scale(1.04) translateY(-5px)}38%{transform:rotate(-3deg) scale(1.08) translateY(-10px);filter:brightness(1.5)}58%{transform:rotate(5deg) scale(1.13) translateY(-22px);filter:brightness(1.8)}100%{transform:rotateX(58deg) rotateZ(-9deg) scale(.18) translateY(-230px);opacity:0;filter:brightness(2.6)}}
+.open-booster-button{position:relative;z-index:4;animation:open-cta-pulse 2.4s ease-in-out infinite}
+@keyframes open-cta-pulse{0%,100%{box-shadow:0 7px 25px #0005,0 0 0 0 #d6ad5500}50%{box-shadow:0 10px 32px #0008,0 0 0 8px #d6ad5519}}
+.reveal-stage{min-height:650px;gap:12px;overflow:visible}
+.reveal-stage:before{content:"";position:absolute;inset:-10% -30%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,#d6ad5522,transparent 55%);animation:reveal-breath 5s ease-in-out infinite}
+@keyframes reveal-breath{50%{opacity:.45;transform:scale(1.08)}}
+.reveal-heading{position:relative;z-index:2}
+.card-hand{position:relative;width:min(660px,92vw);height:105px;display:flex;align-items:flex-end;justify-content:center;perspective:900px;margin:2px auto -2px}
+.hand-card{position:absolute;bottom:0;width:66px;height:92px;padding:0;border:1px solid #d6ad55;border-radius:7px;background:linear-gradient(145deg,#173b60,#07152d 68%);box-shadow:0 9px 22px #0008;transform:translateY(70px) scale(.6) rotate(0);opacity:0;transition:transform .75s cubic-bezier(.16,1,.3,1),opacity .5s;cursor:pointer;transform-origin:50% 100%}
+.hand-card.is-dealt{opacity:1;transform:translateY(0) scale(1) rotate(var(--fan-rot,0deg)) translateX(var(--fan-x,0px))}
+.hand-card:nth-child(1){--fan-rot:-24deg;--fan-x:-185px}.hand-card:nth-child(2){--fan-rot:-15deg;--fan-x:-120px}.hand-card:nth-child(3){--fan-rot:-7deg;--fan-x:-58px}.hand-card:nth-child(4){--fan-rot:7deg;--fan-x:58px}.hand-card:nth-child(5){--fan-rot:15deg;--fan-x:120px}.hand-card:nth-child(6){--fan-rot:24deg;--fan-x:185px}
+.hand-card.is-active{z-index:8;transform:translateY(-13px) scale(1.08) rotate(0deg)!important;box-shadow:0 0 0 1px #f0d58a,0 12px 30px #d6ad5544}
+.hand-card-back{position:absolute;inset:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #d6ad5588;border-radius:4px;color:#f0d58a;background:repeating-linear-gradient(45deg,#ffffff08 0 2px,transparent 2px 7px),radial-gradient(circle,#23466a,#07152d 75%)}
+.hand-card-back b{font:700 26px Georgia,serif;text-shadow:0 0 12px #d6ad55}.hand-card-back i{font:5px Arial,sans-serif;letter-spacing:1px;font-style:normal}
+.card-display{z-index:3;width:min(285px,68vw);height:min(395px,94vw);margin-top:-2px;transition:transform .5s}
+.collection-card{transform-style:preserve-3d;will-change:transform;transition:transform .72s cubic-bezier(.2,.8,.2,1),filter .3s}
+.collection-card.is-turning{transform:rotateY(82deg) scale(.94);filter:brightness(1.5)}
+.collection-card.is-inspecting{filter:drop-shadow(0 28px 38px #000b)}
+.collection-card-holo{inset:-30%;opacity:0;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,50%),#ffffff66 0, #9bdcff33 12%,transparent 34%),linear-gradient(125deg,transparent 35%,#9bdcff66 43%,#f0d58a77 48%,#e6a8ff66 53%,#fff5d855 59%,transparent 66%);background-size:auto,220% 220%;mix-blend-mode:screen;filter:saturate(1.45);transform:translate3d(0,0,2px) rotate(12deg)}
+.collection-card.is-inspecting .collection-card-holo{opacity:1;animation:holo-shift 2.8s linear infinite}
+@keyframes holo-shift{to{background-position:center,100% 100%}}
+.collection-card-front{box-shadow:inset 0 0 0 5px #07152d,inset 0 0 0 6px #d6ad55,0 0 30px #d6ad5522}
+.card-instruction{margin:-5px 0 0;color:#9eacbd;font:9px Arial,sans-serif;letter-spacing:1px;text-align:center}
+.card-navigation{position:relative;z-index:5}
+.reveal-stage.is-recap .card-display{transform:scale(.72) translateY(28px);opacity:.28;filter:blur(1px);pointer-events:none}
+.reveal-stage.is-recap .card-hand{transform:scale(1.7);margin:65px auto 55px;z-index:10}
+.reveal-stage.is-recap .hand-card{width:105px;height:148px}
+.reveal-stage.is-recap .hand-card.is-active{transform:translateY(-8px) scale(1.02) rotate(0deg)!important}
+.reveal-stage.is-recap .card-instruction{opacity:0}
+.collection-card-media-mark{z-index:1}
+@media(max-width:600px){
+ .booster-stage{min-height:600px}
+ .booster-intro.is-zoomed .booster-pack{width:260px;height:390px}
+ .card-hand{width:94vw;height:82px}
+ .hand-card{width:49px;height:72px}
+ .hand-card:nth-child(1){--fan-x:-135px}.hand-card:nth-child(2){--fan-x:-88px}.hand-card:nth-child(3){--fan-x:-43px}.hand-card:nth-child(4){--fan-x:43px}.hand-card:nth-child(5){--fan-x:88px}.hand-card:nth-child(6){--fan-x:135px}
+ .card-display{width:min(245px,68vw);height:min(345px,96vw)}
+ .reveal-stage.is-recap .card-hand{transform:scale(1.2);margin:42px auto 35px}
+ .reveal-stage.is-recap .hand-card{width:64px;height:92px}
+}
+@media(prefers-reduced-motion:reduce){.booster-intro,.booster-pack,.hand-card,.collection-card,.collection-card-holo{animation:none!important;transition:none!important}}
