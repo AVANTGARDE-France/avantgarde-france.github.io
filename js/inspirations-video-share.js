@@ -17,77 +17,12 @@ const FPS = 30;
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const WEBMOTION = "https://esm.sh/@superhq/webmotion@0.18.2";
-const PIPED_APIS = ["https://api.piped.private.coffee", "https://pipedapi.ducks.party"];
-
-async function fetchStage(url, options, stage) {
-  try {
-    return await fetch(url, options);
-  } catch (error) {
-    const reason = error?.message || String(error);
-    throw new Error(stage + " : échec réseau/CORS (« " + reason + " »). Le navigateur n'a pas reçu de réponse exploitable.");
-  }
-}
-
-function normalizeYouTubeUrl(value) {
-  try {
-    const parsed = new URL(String(value || "").trim());
-    const host = parsed.hostname.replace(/^www\./i, "").replace(/^m\./i, "").toLowerCase();
-    if (host === "youtu.be") {
-      const id = parsed.pathname.split("/").filter(Boolean)[0];
-      return id ? "https://www.youtube.com/watch?v=" + encodeURIComponent(id) : null;
-    }
-    if (host !== "youtube.com") return null;
-    let id = "";
-    if (parsed.pathname === "/watch") id = parsed.searchParams.get("v") || "";
-    else {
-      const match = parsed.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/i);
-      if (match) id = match[1];
-    }
-    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
-    return "https://www.youtube.com/watch?v=" + id;
-  } catch (_) {
-    return null;
-  }
-}
-function isYouTubeUrl(value) { return !!normalizeYouTubeUrl(value); }
-
-function isDirectVideo(value) {
-  try {
-    return /\.(mp4|m4v)(?:$|[?#])/i.test(new URL(value, document.baseURI).href);
-  } catch (_) {
-    return false;
-  }
-}
-
-function waitForMetadata(url) {
-  return new Promise((resolve, reject) => {
-    const video = document.createElement("video");
-    video.preload = "metadata";
-    video.crossOrigin = "anonymous";
-    const cleanup = () => {
-      video.removeEventListener("loadedmetadata", loaded);
-      video.removeEventListener("error", failed);
-      video.removeAttribute("src");
-      video.load();
-    };
-    const loaded = () => {
-      const result = { duration: video.duration, width: video.videoWidth, height: video.videoHeight };
-      cleanup();
-      if (!Number.isFinite(result.duration) || result.duration <= 0 || !result.width || !result.height) {
-        reject(new Error("Durée ou dimensions de la vidéo source indisponibles."));
-      } else resolve(result);
-    };
-    const failed = () => {
-      const code = video.error?.code;
-      cleanup();
-      reject(new Error("Le fichier vidéo récupéré ne peut pas être décodé (erreur média " + (code || "inconnue") + ")."));
-    };
-    video.addEventListener("loadedmetadata", loaded, { once: true });
-    video.addEventListener("error", failed, { once: true });
-    video.src = url;
-    video.load();
-  });
-}
+const INVIDIOUS_APIS = [
+  "https://inv.nadeko.net",
+  "https://invidious.nerdvpn.de",
+  "https://yt.chocolatemoo53.com",
+  "https://invidious.tiekoetter.com"
+];
 
 export async function preparePipedDownload(youtubeUrl) {
   const canonicalUrl = normalizeYouTubeUrl(youtubeUrl);
@@ -95,9 +30,9 @@ export async function preparePipedDownload(youtubeUrl) {
   const videoId = new URL(canonicalUrl).searchParams.get("v");
   let data = null;
   let lastError = null;
-  for (const api of PIPED_APIS) {
+  for (const api of INVIDIOUS_APIS) {
     try {
-      const response = await fetch(api + "/streams/" + encodeURIComponent(videoId), {
+      const response = await fetch(api + "/api/v1/videos/" + encodeURIComponent(videoId), {
         headers: { "Accept": "application/json" }
       });
       if (!response.ok) {
@@ -105,22 +40,23 @@ export async function preparePipedDownload(youtubeUrl) {
         continue;
       }
       data = await response.json();
-      break;
+      const streams = Array.isArray(data?.formatStreams) ? data.formatStreams : [];
+      const stream = streams
+        .filter(item => item?.url && String(item.container || "").toLowerCase() === "mp4" &&
+          Number(String(item.qualityLabel || item.quality || "").match(/\\d{3,4}/)?.[0] || 0) <= 1080 &&
+          Number(String(item.qualityLabel || item.quality || "").match(/\\d{3,4}/)?.[0] || 0) > 0)
+        .sort((x,y) => Number(String(y.qualityLabel || y.quality || "").match(/\\d{3,4}/)?.[0] || 0) -
+                       Number(String(x.qualityLabel || x.quality || "").match(/\\d{3,4}/)?.[0] || 0))[0];
+      if (stream) return { url: stream.url };
+      lastError = new Error("Aucun MP4 progressif avec audio en 1080p ou moins");
+      data = null;
     } catch (error) {
       lastError = error;
+      data = null;
     }
   }
-  if (!data) {
-    const reason = lastError?.message || "instances Piped indisponibles";
-    throw new Error("Impossible de récupérer la vidéo depuis les instances Piped disponibles (" + reason + ").");
-  }
-  const stream = (Array.isArray(data?.videoStreams) ? data.videoStreams : [])
-    .filter(item => item && item.videoOnly === false &&
-      item.mimeType === "video/mp4" && item.format === "MPEG_4" &&
-      item.url && Number(item.height) > 0 && Number(item.height) <= 1080)
-    .sort((a, b) => Number(b.height) - Number(a.height))[0];
-  if (!stream) throw new Error("Piped ne fournit pas de MP4 avec audio en 1080p ou moins.");
-  return { url: stream.url };
+  throw new Error("Impossible de récupérer un MP4 depuis les instances Invidious disponibles (" +
+    (lastError?.message || "instances indisponibles") + ").");
 }
 
 async function probeNativePlayback(url) {
