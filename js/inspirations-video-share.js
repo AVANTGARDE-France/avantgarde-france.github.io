@@ -27,7 +27,7 @@ const INVIDIOUS_APIS = [
 function normalizeYouTubeUrl(value) {
   try {
     const url = new URL(String(value || "").trim());
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "").replace(/^m\\./, "");
+    const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
     let videoId = "";
     if (host === "youtu.be") {
       videoId = url.pathname.split("/").filter(Boolean)[0] || "";
@@ -35,7 +35,7 @@ function normalizeYouTubeUrl(value) {
       if (url.pathname === "/watch") {
         videoId = url.searchParams.get("v") || "";
       } else {
-        const match = url.pathname.match(/^\\/(?:shorts|embed|live|v)\\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/);
+        const match = url.pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/);
         videoId = match?.[1] || "";
       }
     } else {
