@@ -467,8 +467,8 @@
   display:block!important;
   overflow:hidden!important;
   z-index:1!important;
-  clip-path:inset(13.5% 0 0 0)!important;
-  -webkit-clip-path:inset(13.5% 0 0 0)!important;
+  clip-path:none!important;
+  -webkit-clip-path:none!important;
   pointer-events:none!important;
 }
 .booster-pack-body-window .booster-pack-art{
@@ -501,3 +501,8 @@
 }
 .booster-pack.is-tearing .pack-tear-bottom,
 .booster-pack.is-tearing .pack-tear-shadow{display:none!important;animation:none!important;opacity:0!important}
+
+.booster-pack.is-tearing .booster-pack-body-window{
+  clip-path:inset(13.5% 0 0 0)!important;
+  -webkit-clip-path:inset(13.5% 0 0 0)!important;
+}
