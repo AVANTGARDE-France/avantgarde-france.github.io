@@ -354,3 +354,17 @@
   96%{opacity:.55;filter:brightness(1.35)}
   100%{opacity:0;filter:brightness(1.65)}
 }
+
+
+/* FIX : ne jamais faire disparaître le conteneur du booster pendant la déchirure.
+   Seules les couches de plastique pilotent désormais la disparition. */
+.booster-pack.is-tearing{
+  animation:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+  transform:none!important;
+  filter:none!important;
+}
+.booster-pack.is-tearing .booster-pack-art{
+  animation:pack-base-reveal-real 7s linear forwards!important;
+}
