@@ -133,7 +133,9 @@ export async function prepareYouTubeDownload(youtubeUrl, onProgress = () => {}) 
     }
     data = await response.json();
   } catch (error) {
-    if (error?.name === "AbortError") {
+    // fetchStage encapsule les erreurs réseau ; après un abort déclenché
+    // par notre propre délai, le signal reste la source fiable du diagnostic.
+    if (controller.signal.aborted || error?.name === "AbortError") {
       throw new Error("GenDownload n'a pas terminé l'extraction ni transmis son résultat en 45 secondes. Le service est probablement bloqué ou indisponible. Réessaie plus tard.");
     }
     throw error;
