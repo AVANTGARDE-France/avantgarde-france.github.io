@@ -375,3 +375,20 @@ main.collection-page{padding-top:0!important}
 /* V42 : abaisse uniquement la carte flottante du preview. */
 .preview-2-card{margin-top:30px!important}
 @media(max-width:600px){.preview-2-card{margin-top:24px!important}}
+
+
+/* V43 : tranche plus épaisse, carte entièrement dégagée et GIF ajusté au format. */
+.preview-2-card{margin-top:76px!important}
+.preview-2-card-inner::before{
+ transform:translateZ(-6px)!important;
+ border-width:1px;
+}
+.preview-2-front{transform:translateZ(6px)!important}
+.preview-2-back{transform:rotateY(180deg) translateZ(6px)!important}
+.preview-2-back-gif{
+ width:100%!important;height:100%!important;
+ object-fit:cover!important;object-position:center!important;
+}
+@media(max-width:600px){
+ .preview-2-card{margin-top:64px!important}
+}
