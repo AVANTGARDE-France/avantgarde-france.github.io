@@ -39,8 +39,9 @@ function updateCard(index){
  ui.counter.textContent=String(selected+1).padStart(2,"0")+" / 06";
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
 }
+function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.16:.132),mobile?83:145);button.style.setProperty("--fan-x",((index-2.5)*step)+"px");button.style.setProperty("--fan-rot",((index-2.5)*(mobile?6:7))+"deg");}
 function makeFanCard(item,index){
- const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);b.style.setProperty("--fan-index",String(index));
+ const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
  const back=document.createElement("span");back.className="hand-card-back";back.innerHTML="<b>AG</b><i>AVANT-GARDE</i><small>PATRIE · SOUVERAINETÉ</small>";
  const front=document.createElement("span");front.className="hand-card-front";const img=document.createElement("img");if(item.photo_url&&!isVideo(item.photo_url))img.src=item.photo_url;img.alt="";
@@ -58,7 +59,7 @@ function closePreview(){
  if(phase!=="preview")return;ui.reveal.append(ui.cardDisplay);ui.card.classList.remove("is-flipped","is-inspecting","is-turning");ui.card.style.transform="";setPhase("fan");
 }
 function makePileCard(item,index,token){
- const b=document.createElement("button");b.type="button";b.className="pile-card";b.style.setProperty("--pile-index",String(index));
+ const b=document.createElement("button");b.type="button";b.className="pile-card";
  b.setAttribute("aria-label","Carte face cachée "+(index+1)+". Premier clic : retourner. Second clic : placer dans l’éventail.");
  const back=document.createElement("span");back.className="pile-card-back";back.innerHTML="<b>AG</b><i>AVANT-GARDE</i><small>PATRIE · SOUVERAINETÉ</small>";
  const front=document.createElement("span");front.className="pile-card-front";const img=document.createElement("img");if(item.photo_url&&!isVideo(item.photo_url))img.src=item.photo_url;img.alt="";
@@ -72,6 +73,7 @@ function makePileCard(item,index,token){
  });return b;
 }
 function renderPile(token){ui.pile.replaceChildren();ui.hand.replaceChildren();cards.forEach((item,index)=>ui.pile.append(makePileCard(item,index,token)));}
+window.addEventListener("resize",()=>{[...ui.hand.children].forEach(node=>setFanPosition(node,Number(node.dataset.cardIndex)));});
 async function openBooster(){
  if(phase!=="ready"||!sourceCards.length)return;const token=++generation;setPhase("tearing");ui.open.hidden=true;ui.hint.textContent="OUVERTURE DU BOOSTER…";play("tear",.9);
  await wait(2000);if(token!==generation)return;play("release",.75);cards=drawCards();selected=-1;ui.collected.replaceChildren();
