@@ -74,9 +74,10 @@ function openPreview(index){
  selected=index;const item=cards[index];
  ui.detailFront.replaceChildren(buildInspirationFront(item));
  const back=document.createElement("div");back.className="preview-2-original-back";
- const content=document.createElement("div");content.className="preview-2-original-content";
- content.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
- back.append(content);ui.detailBack.replaceChildren(back);
+ const mark=document.createElement("strong");mark.className="preview-2-back-mark";mark.textContent="AG";
+ const brand=document.createElement("span");brand.className="preview-2-back-brand";brand.textContent="AVANT-GARDE";
+ const principles=document.createElement("small");principles.textContent="PATRIE · SOUVERAINETÉ · JUSTICE";
+ back.append(mark,brand,principles);ui.detailBack.replaceChildren(back);
  ui.previewInner.style.transform="rotateY(0deg)";
  ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");
  const creator= item.created_by ? creatorProfiles.get(String(item.created_by)) : null;
