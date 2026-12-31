@@ -698,13 +698,16 @@
 }
 
 
-/* Déchirure plus retenue : la languette reste proche du sachet. */
+/* Déchirure progressive sur 2 secondes, rotation finale de 66 degrés. */
+.booster-pack.is-tearing .pack-tear-top{
+  animation:pack-top-rip-smooth 2s cubic-bezier(.36,.02,.22,1) forwards!important;
+}
 @keyframes pack-top-rip-smooth{
   0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(1)}
-  7%{opacity:1;transform:translate3d(0,-1px,0) rotate(-1deg) scale(1.002)}
-  22%{opacity:1;transform:translate3d(-1px,-2px,0) rotate(-4deg) scale(1.004)}
-  42%{opacity:1;transform:translate3d(-3px,-5px,0) rotate(-10deg) scale(1.008)}
-  65%{opacity:1;transform:translate3d(-5px,-8px,0) rotate(-17deg) scale(1.012)}
-  84%{opacity:1;transform:translate3d(-7px,-10px,0) rotate(-23deg) scale(1.015)}
-  100%{opacity:1;transform:translate3d(-9px,-12px,0) rotate(-27deg) scale(1.018)}
+  7%{opacity:1;transform:translate3d(0,-1px,0) rotate(-2deg) scale(1.002)}
+  22%{opacity:1;transform:translate3d(-1px,-2px,0) rotate(-8deg) scale(1.004)}
+  42%{opacity:1;transform:translate3d(-3px,-5px,0) rotate(-18deg) scale(1.008)}
+  65%{opacity:1;transform:translate3d(-5px,-8px,0) rotate(-34deg) scale(1.012)}
+  84%{opacity:1;transform:translate3d(-7px,-10px,0) rotate(-52deg) scale(1.015)}
+  100%{opacity:1;transform:translate3d(-9px,-12px,0) rotate(-66deg) scale(1.018)}
 }
