@@ -73,6 +73,11 @@ function openPreview(index){
  if(phase==="preview"&&selected===index){closePreview();return;}
  selected=index;const item=cards[index];
  ui.detailFront.replaceChildren(buildInspirationFront(item));
+ // Quatre chants physiques relient les deux faces dans le même espace 3D.
+ ui.previewInner.querySelectorAll(".preview-2-edge").forEach(edge=>edge.remove());
+ ["top","right","bottom","left"].forEach(side=>{
+  const edge=document.createElement("i");edge.className="preview-2-edge preview-2-edge-"+side;edge.setAttribute("aria-hidden","true");ui.previewInner.append(edge);
+ });
  const back=document.createElement("div");back.className="preview-2-original-back";
  const backGif=document.createElement("img");backGif.className="preview-2-back-gif";backGif.src="image/verso%20effect.gif";backGif.alt="Verso animé de la carte";backGif.draggable=false;
  back.append(backGif);ui.detailBack.replaceChildren(back);
