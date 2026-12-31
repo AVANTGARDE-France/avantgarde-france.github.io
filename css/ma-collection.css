@@ -462,3 +462,35 @@ main.collection-page{padding-top:0!important}
  .preview-2-description{width:92vw!important;margin-bottom:18px!important;padding:25px 20px!important}
  .preview-2-description-content{font-size:12px!important;line-height:1.6!important}
 }
+
+
+/* V47 — le preview occupe le viewport, ancré en haut ; tranche 3D or opaque. */
+.card-detail-panel{
+ position:fixed!important;
+ inset:0!important;
+ z-index:9999!important;
+ width:100vw!important;
+ height:100vh!important;
+ height:100dvh!important;
+ max-height:100dvh!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ box-sizing:border-box!important;
+ justify-content:flex-start!important;
+ align-items:center!important;
+ padding:18px 0 42px!important;
+ margin:0!important;
+}
+.preview-2-card{margin-top:76px!important;flex:0 0 auto!important}
+.preview-2-card-inner::before{
+ background:#c99b45!important;
+ border:1px solid #f0d58a!important;
+ box-shadow:0 0 0 1px #8a6028,0 0 0 2px #e6bd68,0 5px 9px rgba(0,0,0,.42)!important;
+ opacity:1!important;
+}
+.preview-2-front{transform:translateZ(6px)!important}
+.preview-2-back{transform:rotateY(180deg) translateZ(6px)!important}
+@media(max-width:600px){
+ .card-detail-panel{padding:12px 0 30px!important}
+ .preview-2-card{margin-top:58px!important}
+}
