@@ -705,10 +705,10 @@
   0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(1)}
   7%{opacity:1;transform:translate3d(0,-1px,0) rotate(-2deg) scale(1.002)}
   22%{opacity:1;transform:translate3d(-1px,-2px,0) rotate(-8deg) scale(1.004)}
-  42%{opacity:1;transform:translate3d(-3px,-5px,0) rotate(-18deg) scale(1.008)}
-  65%{opacity:1;transform:translate3d(-5px,-8px,0) rotate(-34deg) scale(1.012)}
-  84%{opacity:1;transform:translate3d(-7px,-10px,0) rotate(-52deg) scale(1.015)}
-  100%{opacity:1;transform:translate3d(-9px,-12px,0) rotate(-66deg) scale(1.018)}
+  42%{opacity:1;transform:translate3d(-2px,-3px,0) rotate(-8deg) scale(1.004)}
+  65%{opacity:1;transform:translate3d(-3px,-4px,0) rotate(-13deg) scale(1.006)}
+  84%{opacity:1;transform:translate3d(-3px,-4px,0) rotate(-17deg) scale(1.006)}
+  100%{opacity:1;transform:translate3d(-3px,-4px,0) rotate(-18deg) scale(1.006)}
 }
 
 
@@ -770,7 +770,9 @@
 
 /* ANIMATIONS BOOSTER — source unique, après les règles de découpe du PNG. */
 .collection-page .booster-pack-body-window{
-  position:relative!important;
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
   overflow:hidden!important;
   isolation:isolate;
 }
