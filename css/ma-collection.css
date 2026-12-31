@@ -1148,3 +1148,18 @@
   z-index:25!important;pointer-events:auto!important;
 }
 .collection-page .add-to-collection-button[hidden]{display:none!important}
+
+
+/* Agrandissement du sachet booster de 20 % uniquement.
+   La pile de cartes (.booster-card-pile) conserve ses dimensions actuelles.
+   On conserve le même point d'ancrage et les mêmes classes d'animation. */
+.collection-page .booster-intro.is-zoomed .booster-pack{
+  width:clamp(324px,38.4vw,468px)!important;
+  height:clamp(468px,57.6vw,672px)!important;
+}
+@media(max-width:600px){
+  .collection-page .booster-intro.is-zoomed .booster-pack{
+    width:312px!important;
+    height:468px!important;
+  }
+}
