@@ -1003,3 +1003,16 @@
     height:288px!important;
   }
 }
+
+
+/* Éventail ancré dans la partie haute de la scène, sans centrage vertical. */
+.collection-page .reveal-stage:not([hidden]) .card-hand,
+.collection-page .reveal-stage.is-fan-ready .card-hand{
+  top:9%!important;
+}
+@media(max-width:600px){
+  .collection-page .reveal-stage:not([hidden]) .card-hand,
+  .collection-page .reveal-stage.is-fan-ready .card-hand{
+    top:7%!important;
+  }
+}
