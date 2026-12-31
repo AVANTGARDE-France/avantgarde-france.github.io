@@ -19,6 +19,7 @@
 .booster-intro.is-tearing .booster-pack-body-window::after{animation:none;opacity:0}
 .booster-pack.is-tearing .pack-tear-top{opacity:1;visibility:visible;animation:collection-tear 2s cubic-bezier(.36,.02,.22,1) forwards}
 .booster-intro.is-opened .booster-pack-body-window::after{animation:none;opacity:0}
+.booster-pack.is-opened .pack-tear-top{opacity:1;visibility:visible;animation:none;transform:translate3d(-5px,-8px,0) rotate(-66deg)}
 .booster-intro.is-opened,.booster-intro.is-opened .booster-pack{animation:none}
 .booster-hint{margin:0;color:#f0d58a;font:700 10px Arial,sans-serif;letter-spacing:2px;text-align:center}
 .open-booster-button,.new-booster-button{min-height:46px;padding:13px 22px;border:1px solid #d6ad55;border-radius:3px;background:linear-gradient(135deg,#f0d58a,#c28d37);color:#07152d;font:700 10px Arial,sans-serif;letter-spacing:1.5px;cursor:pointer;box-shadow:0 8px 24px #0005;transition:transform .2s,filter .2s}
