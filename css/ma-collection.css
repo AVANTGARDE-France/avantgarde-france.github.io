@@ -768,26 +768,26 @@
 }
 
 
-/* ANIMATIONS BOOSTER — vibration, ouverture synchronisée, reflet et pile superposée. */
+/* ANIMATIONS BOOSTER — flottement et vibration visibles, reflet CSS compatible Safari. */
 .collection-page .booster-intro{
   animation:none!important;
   transform:none!important;
 }
 .collection-page .booster-intro .booster-pack{
-  animation:booster-pack-life 4.8s ease-in-out infinite!important;
-  transform-origin:50% 52%;
+  animation:booster-pack-life 3.8s ease-in-out infinite!important;
+  transform-origin:50% 52%!important;
   will-change:transform;
 }
 @keyframes booster-pack-life{
-  0%,72%,100%{transform:translate3d(0,0,0) rotate(-1.5deg)}
-  36%{transform:translate3d(0,-8px,0) rotate(-1.5deg)}
-  73%{transform:translate3d(-1px,-8px,0) rotate(-2.2deg)}
-  74%{transform:translate3d(1px,-8px,0) rotate(-.8deg)}
-  75%{transform:translate3d(-1.5px,-8px,0) rotate(-2.4deg)}
-  76%{transform:translate3d(1px,-8px,0) rotate(-.9deg)}
-  77%,82%{transform:translate3d(0,-8px,0) rotate(-1.5deg)}
+  0%,58%,100%{transform:translate3d(0,0,0) rotate(-1.5deg)}
+  25%{transform:translate3d(0,-10px,0) rotate(-1.5deg)}
+  60%{transform:translate3d(-2px,-10px,0) rotate(-2.8deg)}
+  61%{transform:translate3d(2px,-10px,0) rotate(.2deg)}
+  62%{transform:translate3d(-2.5px,-10px,0) rotate(-3deg)}
+  63%{transform:translate3d(2px,-10px,0) rotate(.1deg)}
+  64%{transform:translate3d(-1.5px,-10px,0) rotate(-2.5deg)}
+  65%,72%{transform:translate3d(0,-10px,0) rotate(-1.5deg)}
 }
-/* À l'ouverture, le sachet s'immobilise et seule la languette se déchire. */
 .collection-page .booster-pack .pack-tear-top{
   opacity:0;
   visibility:hidden;
@@ -806,33 +806,30 @@
   animation:none!important;
   transform:none!important;
 }
-/* Reflet diagonal masqué par la silhouette PNG : aucun rectangle visible. */
+/* Rayon lumineux diagonal autonome : pas de masque image ni de filtre Safari. */
 .collection-page .booster-pack-body-window::after{
   content:""!important;
   position:absolute!important;
-  inset:0!important;
-  z-index:4!important;
+  inset:-15% -5%!important;
+  z-index:5!important;
+  display:block!important;
   pointer-events:none!important;
-  background:linear-gradient(108deg,transparent 35%,#fff5 44%,#fffdebbd 49%,#fff8 53%,transparent 62%)!important;
-  -webkit-mask-image:url("../image/booster%20model.png")!important;
-  mask-image:url("../image/booster%20model.png")!important;
-  -webkit-mask-size:100% 100%!important;
-  mask-size:100% 100%!important;
-  -webkit-mask-repeat:no-repeat!important;
-  mask-repeat:no-repeat!important;
-  animation:booster-light-sweep 3.2s ease-in-out infinite!important;
+  opacity:0!important;
+  background:linear-gradient(108deg,transparent 0%,transparent 38%,#fff2 43%,#fff9 48%,#fffdebdc 50%,#fff7 53%,transparent 60%,transparent 100%)!important;
+  clip-path:polygon(25% 0,43% 0,78% 100%,60% 100%)!important;
+  -webkit-clip-path:polygon(25% 0,43% 0,78% 100%,60% 100%)!important;
+  animation:booster-light-sweep 3.8s ease-in-out infinite!important;
 }
 @keyframes booster-light-sweep{
-  0%,15%{transform:translateX(-115%);opacity:0}
-  25%{opacity:.9}
-  70%{transform:translateX(115%);opacity:.85}
-  82%,100%{transform:translateX(115%);opacity:0}
+  0%,12%{transform:translateX(-125%);opacity:0}
+  24%{opacity:.95}
+  68%{transform:translateX(125%);opacity:.9}
+  82%,100%{transform:translateX(125%);opacity:0}
 }
 .collection-page .booster-pack.is-tearing .booster-pack-body-window::after{
   animation:none!important;
   opacity:0!important;
 }
-/* Le sachet reste visible derrière la pile pendant la phase de découverte. */
 .collection-page .booster-stage{position:relative!important;isolation:isolate}
 .collection-page .booster-intro.is-opened{
   position:absolute!important;
