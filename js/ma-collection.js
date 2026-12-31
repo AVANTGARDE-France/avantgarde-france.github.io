@@ -39,7 +39,7 @@ function updateCard(index){
  if(ui.counter)if(ui.counter)ui.counter.textContent=String(selected+1).padStart(2,"0")+" / 06";
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
 }
-function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.16:.132),mobile?83:145);button.style.setProperty("--fan-x",((index-2.5)*step)+"px");button.style.setProperty("--fan-rot",((index-2.5)*(mobile?6:7))+"deg");}
+function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.16:.132),mobile?83:145);button.style.setProperty("--fan-x",((index-2.5)*step)+"px");button.style.setProperty("--fan-rot",((index-2.5)*(mobile?10:12))+"deg");}
 function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
