@@ -39,7 +39,7 @@ function updateCard(index){
  
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
 }
-function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.16:.132),mobile?83:145);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?30:48);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?15:17))+"deg");}
+function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.145:.125),mobile?76:136);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?34:52);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?21:23))+"deg");}
 function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
