@@ -973,3 +973,33 @@
   .collection-page .reveal-stage:not([hidden]) .card-hand .hand-card:nth-child(5){--fan-rot:15deg;--fan-x:92px}
   .collection-page .reveal-stage:not([hidden]) .card-hand .hand-card:nth-child(6){--fan-rot:24deg;--fan-x:138px}
 }
+
+
+/* Correctif final : ouverture de languette prioritaire et pile réduite de 10 %. */
+.collection-page .booster-pack.is-tearing .pack-tear-top{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:20!important;
+  transform-origin:8% 100%!important;
+  animation:booster-tab-tear-restored 3.5s cubic-bezier(.22,.72,.18,1) forwards!important;
+}
+@keyframes booster-tab-tear-restored{
+  0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+  8%{opacity:1;transform:translate3d(0,-1px,0) rotate(-1deg) scale(1.002)}
+  24%{opacity:1;transform:translate3d(-2px,-4px,0) rotate(-5deg) scale(1.008)}
+  44%{opacity:1;transform:translate3d(-7px,-12px,0) rotate(-16deg) scale(1.018)}
+  68%{opacity:1;transform:translate3d(-17px,-25px,0) rotate(-34deg) scale(1.03)}
+  86%{opacity:1;transform:translate3d(-31px,-42px,0) rotate(-53deg) scale(1.04)}
+  100%{opacity:1;transform:translate3d(-43px,-54px,0) rotate(-66deg) scale(1.045)}
+}
+.collection-page .reveal-stage .booster-card-pile{
+  width:clamp(182px,20.43vw,209px)!important;
+  height:clamp(270px,28.7vw,303px)!important;
+}
+@media(max-width:600px){
+  .collection-page .reveal-stage .booster-card-pile{
+    width:194px!important;
+    height:288px!important;
+  }
+}
