@@ -611,3 +611,14 @@
  .pile-card-back b{font-size:76px}
  .reveal-stage.is-fan-ready .card-hand{transform:translateY(-24px) scale(1.05)}
 }
+
+
+/* Le grand affichage et ses commandes n’apparaissent qu’une fois les six cartes distribuées. */
+.reveal-stage:not(.is-fan-ready) .card-display,
+.reveal-stage:not(.is-fan-ready) .card-counter,
+.reveal-stage:not(.is-fan-ready) .card-instruction,
+.reveal-stage:not(.is-fan-ready) .card-navigation,
+.reveal-stage:not(.is-fan-ready) #showRecap,
+.reveal-stage:not(.is-fan-ready) #newBooster{
+  display:none!important;
+}
