@@ -94,12 +94,20 @@ function createHandCard(item, index) {
 
 function openCardDetail(index) {
   if (!drawnCards[index]) return;
+  if (!detailPanel.hidden && currentIndex === index) {
+    detailPanel.hidden = true;
+    reveal.classList.remove("has-card-detail");
+    reveal.appendChild(cardDisplay);
+    syncHand();
+    return;
+  }
   currentIndex = index;
   setCard(index, false);
   card.classList.remove("is-flipped", "is-inspecting", "is-turning");
   card.style.transform = "";
   if (cardDisplay.parentElement !== detailFront) detailFront.appendChild(cardDisplay);
   detailPanel.hidden = false;
+  addToCollection.hidden = true;
   nextModule.hidden = true;
   reveal.classList.add("has-card-detail");
   syncHand();
@@ -146,6 +154,7 @@ function renderPile() {
         layer.remove();
         if (pile.children.length === 0) {
           reveal.classList.add("is-fan-ready");
+          addToCollection.hidden = false;
           syncHand();
         }
       }, 520);
@@ -220,6 +229,7 @@ async function openBooster() {
   reveal.hidden = false;
   reveal.classList.add("is-revealing");
   detailPanel.hidden = true;
+  addToCollection.hidden = true;
   nextModule.hidden = true;
   renderPile();
   await wait(500);
@@ -254,6 +264,7 @@ previous.addEventListener("click", () => setCard(currentIndex - 1));
 next.addEventListener("click", () => setCard(currentIndex + 1));
 addToCollection.addEventListener("click", () => {
   detailPanel.hidden = true;
+  addToCollection.hidden = true;
   reveal.classList.remove("has-card-detail");
   nextModule.hidden = false;
   sound("gather", .55);
@@ -262,6 +273,7 @@ addToCollection.addEventListener("click", () => {
 
 newBooster.addEventListener("click", () => {
   detailPanel.hidden = true;
+  addToCollection.hidden = true;
   reveal.classList.remove("has-card-detail");
   nextModule.hidden = true;
   reveal.appendChild(cardDisplay);
