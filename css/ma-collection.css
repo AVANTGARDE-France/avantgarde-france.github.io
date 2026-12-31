@@ -789,18 +789,31 @@
   65%,72%{transform:translate3d(0,-10px,0) rotate(-1.5deg)}
 }
 .collection-page .booster-pack .pack-tear-top{
-  opacity:0;
-  visibility:hidden;
-  animation:none;
+  display:block!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  transform:translate3d(0,0,0) rotate(0deg)!important;
+  animation:none!important;
 }
 .collection-page .booster-pack.is-tearing{
   animation:none!important;
   transform:none!important;
 }
 .collection-page .booster-pack.is-tearing .pack-tear-top{
-  opacity:1;
-  visibility:visible;
-  animation:pack-top-rip-smooth 2s cubic-bezier(.36,.02,.22,1) forwards!important;
+  display:block!important;
+  opacity:1!important;
+  visibility:visible!important;
+  z-index:20!important;
+  transform-origin:8% 100%!important;
+  animation:booster-tab-tear-visible 3.4s cubic-bezier(.22,.72,.18,1) forwards!important;
+}
+@keyframes booster-tab-tear-visible{
+  0%{transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+  12%{transform:translate3d(0,-2px,0) rotate(-2deg) scale(1.01)}
+  30%{transform:translate3d(-3px,-7px,0) rotate(-9deg) scale(1.02)}
+  52%{transform:translate3d(-10px,-20px,0) rotate(-25deg) scale(1.035)}
+  76%{transform:translate3d(-27px,-48px,0) rotate(-48deg) scale(1.05)}
+  100%{transform:translate3d(-58px,-88px,0) rotate(-72deg) scale(1.07)}
 }
 .collection-page .booster-pack-body-window .booster-pack-art{
   animation:none!important;
