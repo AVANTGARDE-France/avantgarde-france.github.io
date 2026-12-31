@@ -39,7 +39,7 @@ function updateCard(index){
  
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
 }
-function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.118:.11),mobile?64:120);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?42:58);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?25:26))+"deg");}
+function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const cardWidth=button.getBoundingClientRect().width|| (mobile?78:120);const safeStep=Math.max(0,(window.innerWidth-cardWidth-28)/5);const step=Math.min(mobile?54:120,safeStep);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?44:60);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?25:26))+"deg");}
 function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
@@ -72,9 +72,9 @@ function openPreview(index){
  if(!["fan","preview"].includes(phase)||!cards[index])return;
  if(phase==="preview"&&selected===index){closePreview();return;}
  selected=index;const item=cards[index];ui.detailFront.replaceChildren(buildInspirationFront(item));ui.detailBack.replaceChildren(buildInspirationBack(item));
- ui.detailFront.style.zIndex="3";ui.detailBack.style.zIndex="2";
- ui.detailFront.onclick=()=>{ui.detailFront.style.zIndex="3";ui.detailBack.style.zIndex="2";};
- ui.detailBack.onclick=()=>{ui.detailBack.style.zIndex="3";ui.detailFront.style.zIndex="2";};
+ ui.detailFront.style.zIndex="5";ui.detailBack.style.zIndex="4";
+ ui.detailFront.onclick=e=>{e.stopPropagation();ui.detailFront.style.zIndex="6";ui.detailBack.style.zIndex="5";};
+ ui.detailBack.onclick=e=>{e.stopPropagation();ui.detailBack.style.zIndex="6";ui.detailFront.style.zIndex="5";};
  ui.detailFront.style.pointerEvents="auto";ui.detailBack.style.pointerEvents="auto";
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
  
@@ -126,8 +126,7 @@ function resetBooster(){
 ui.pack.addEventListener("click",openBooster);
 ui.pack.addEventListener("pointerdown",e=>{touchStartY=e.clientY;});
 ui.pack.addEventListener("pointerup",e=>{if(touchStartY===null)return;const dy=e.clientY-touchStartY;touchStartY=null;if(dy<-28)openBooster();});
-ui.detail.addEventListener("click",e=>{if(!e.target.closest(".card-detail-grid"))closePreview();});
-ui.detail.addEventListener("pointerdown",e=>{if(!e.target.closest(".card-detail-grid"))closePreview();});
+ui.detail.addEventListener("click",()=>closePreview());
 ui.add.addEventListener("click",()=>{if(phase!=="fan")return;setPhase("next");play("gather",.55);ui.nextModule.scrollIntoView({behavior:"smooth",block:"start"});});
 
 ui.card.addEventListener("click",()=>{ui.card.classList.toggle("is-flipped");play("flip",.8);});
