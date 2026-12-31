@@ -129,7 +129,9 @@ function openPreview(index){
   else if(e.key===" "||e.key==="Enter"){e.preventDefault();rotationY+=180;renderPreview();}
  };
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
- setPhase("preview");play("foil",.35);
+ setPhase("preview");
+ window.scrollTo({top:0,left:0,behavior:"smooth"});
+ play("foil",.35);
 }
 function closePreview(){
  if(phase!=="preview")return;
