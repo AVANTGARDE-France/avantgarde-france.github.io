@@ -336,3 +336,23 @@ main.collection-page{padding-top:0!important}
  .preview-2-description{width:92vw!important;padding:8px 2px 14px!important}
 }
 @media(prefers-reduced-motion:reduce){.preview-2-card{animation:none!important}}
+
+/* Interaction tactile 3D : priorité au geste sur la carte, sans bloquer le scroll ailleurs. */
+.preview-2-card,
+.preview-2-card *{
+ touch-action:none!important;
+ -webkit-user-select:none!important;user-select:none!important;
+ -webkit-touch-callout:none!important;
+}
+.preview-2-card{
+ cursor:grab!important;
+ overscroll-behavior:contain;
+ -webkit-tap-highlight-color:transparent;
+}
+.preview-2-card.is-dragging,
+.preview-2-card.is-dragging *{cursor:grabbing!important}
+@media(hover:hover) and (pointer:fine){
+ .preview-2-card{cursor:grab!important}
+ .preview-2-card:hover{cursor:grab!important}
+ .preview-2-card.is-dragging,.preview-2-card.is-dragging *{cursor:grabbing!important}
+}
