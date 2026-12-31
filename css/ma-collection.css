@@ -287,3 +287,7 @@ main.collection-page{padding-top:0!important}
 .preview-2-back-mark{display:grid;place-items:center;width:42%;aspect-ratio:1;border:2px solid #d6ad55;border-radius:50%;font:700 clamp(46px,8vw,76px) Georgia,serif}
 .preview-2-back-brand{font:700 clamp(13px,2vw,18px) Arial,sans-serif;letter-spacing:3px}
 .preview-2-original-back small{font:700 8px Arial,sans-serif;letter-spacing:1.2px;text-align:center}
+
+
+/* Preview 2.0 : neutralise explicitement le conteneur historique Preview 1.0. */
+#cardDisplay[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
