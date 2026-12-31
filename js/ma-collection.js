@@ -7,6 +7,7 @@ const hint = $("boosterHint");
 const openButton = $("openBooster");
 const reveal = $("revealStage");
 const hand = $("cardHand");
+const pile = $("boosterCardPile");
 const collected = $("collectedCards");
 const collectedIndexes = new Set();
 const card = $("collectionCard");
@@ -61,57 +62,95 @@ function drawBooster() {
   return selected.map(item => ({ ...item, rarity: CARD_SOURCES.inspirations.rarity, source: "inspirations" }));
 }
 
-function renderHand() {
+function createHandCard(item, index) {
+  const mini = document.createElement("button");
+  mini.type = "button";
+  mini.className = "hand-card is-dealt is-revealed";
+  mini.setAttribute("aria-label", "Carte " + (index + 1) + " révélée");
+  const back = document.createElement("span");
+  back.className = "hand-card-back";
+  const mark = document.createElement("b");
+  mark.textContent = "AG";
+  const brand = document.createElement("i");
+  brand.textContent = "AVANT-GARDE";
+  back.append(mark, brand);
+  const front = document.createElement("span");
+  front.className = "hand-card-thumb";
+  const thumb = document.createElement("img");
+  if (item.photo_url && !isVideo(item.photo_url)) thumb.src = item.photo_url;
+  thumb.alt = "";
+  const thumbTitle = document.createElement("small");
+  thumbTitle.textContent = safeText(item.titre);
+  front.append(thumb, thumbTitle);
+  mini.append(back, front);
+  mini.addEventListener("click", () => {
+    if (mini.classList.contains("is-collected") || !mini.classList.contains("is-revealed")) return;
+    if (collectedIndexes.has(index)) return;
+    collectedIndexes.add(index);
+    mini.classList.add("is-collected");
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "collected-card";
+    tile.setAttribute("aria-label", "Carte rangée : " + safeText(item.titre));
+    const art = document.createElement("img");
+    if (item.photo_url && !isVideo(item.photo_url)) art.src = item.photo_url;
+    art.alt = "";
+    const label = document.createElement("small");
+    label.textContent = safeText(item.titre);
+    tile.append(art, label);
+    tile.addEventListener("click", () => setCard(index, false));
+    collected.appendChild(tile);
+    sound("gather", .65);
+  });
+  return mini;
+}
+
+function renderPile() {
+  pile.innerHTML = "";
   hand.innerHTML = "";
+  pile.innerHTML = "";
+  reveal.classList.remove("is-fan-ready");
   drawnCards.forEach((item, index) => {
-    const mini = document.createElement("button");
-    mini.type = "button";
-    mini.className = "hand-card";
-    mini.setAttribute("aria-label", "Afficher la carte " + (index + 1));
+    const layer = document.createElement("button");
+    layer.type = "button";
+    layer.className = "pile-card";
+    layer.style.setProperty("--pile-index", index);
+    layer.setAttribute("aria-label", "Carte face cachée " + (index + 1) + ". Clique pour la retourner.");
     const back = document.createElement("span");
-    back.className = "hand-card-back";
-    const mark = document.createElement("b");
-    mark.textContent = "AG";
-    const brand = document.createElement("i");
-    brand.textContent = "AVANT-GARDE";
-    back.append(mark, brand);
+    back.className = "pile-card-back";
+    back.innerHTML = '<b>AG</b><i>AVANT-GARDE</i><small>PATRIE · SOUVERAINETÉ</small>';
     const front = document.createElement("span");
-    front.className = "hand-card-thumb";
-    const thumb = document.createElement("img");
-    if (item.photo_url && !isVideo(item.photo_url)) thumb.src = item.photo_url;
-    thumb.alt = "";
-    const thumbTitle = document.createElement("small");
-    thumbTitle.textContent = safeText(item.titre);
-    front.append(thumb, thumbTitle);
-    mini.append(back, front);
-    mini.addEventListener("click", () => {
-      if (mini.classList.contains("is-collected")) return;
-      if (!mini.classList.contains("is-revealed")) {
-        mini.classList.add("is-revealed");
-        mini.setAttribute("aria-label", "Carte " + (index + 1) + " révélée. Clique encore pour la ranger.");
-        setCard(index, false);
-        sound("flip", .8);
+    front.className = "pile-card-front";
+    const art = document.createElement("img");
+    if (item.photo_url && !isVideo(item.photo_url)) art.src = item.photo_url;
+    art.alt = "";
+    const name = document.createElement("strong");
+    name.textContent = safeText(item.titre);
+    front.append(art, name);
+    layer.append(back, front);
+    layer.addEventListener("click", () => {
+      if (layer.classList.contains("is-moving") || layer.classList.contains("is-moved")) return;
+      if (!layer.classList.contains("is-flipped")) {
+        layer.classList.add("is-flipped");
+        layer.setAttribute("aria-label", "Carte " + (index + 1) + " retournée. Clique encore pour la placer dans l’éventail.");
+        sound("flip", .85);
         return;
       }
-      if (collectedIndexes.has(index)) return;
-      collectedIndexes.add(index);
-      mini.classList.add("is-collected");
-      const tile = document.createElement("button");
-      tile.type = "button";
-      tile.className = "collected-card";
-      tile.setAttribute("aria-label", "Carte rangée : " + safeText(item.titre));
-      const art = document.createElement("img");
-      if (item.photo_url && !isVideo(item.photo_url)) art.src = item.photo_url;
-      art.alt = "";
-      const label = document.createElement("small");
-      label.textContent = safeText(item.titre);
-      tile.append(art, label);
-      tile.addEventListener("click", () => setCard(index, false));
-      collected.appendChild(tile);
+      layer.classList.add("is-moving");
       sound("gather", .65);
+      const mini = createHandCard(item, index);
+      hand.appendChild(mini);
+      setCard(index, false);
+      window.setTimeout(() => {
+        layer.classList.add("is-moved");
+        layer.remove();
+        if (pile.children.length === 0) {
+          reveal.classList.add("is-fan-ready");
+          syncHand();
+        }
+      }, 520);
     });
-    hand.appendChild(mini);
-    window.setTimeout(() => mini.classList.add("is-dealt"), 120 + index * 115);
+    pile.appendChild(layer);
   });
 }
 
@@ -178,10 +217,8 @@ async function openBooster() {
   intro.hidden = true;
   reveal.hidden = false;
   reveal.classList.add("is-revealing");
-  renderHand();
+  renderPile();
   await wait(500);
-  sound("gather", .55);
-  await setCard(0, false);
   window.setTimeout(() => reveal.classList.remove("is-revealing"), 1200);
   isOpening = false;
 }
