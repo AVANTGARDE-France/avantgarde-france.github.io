@@ -88,23 +88,43 @@ function openPreview(index){
  const signature=document.createElement("div");signature.className="preview-2-signature";
  const name=creator?(creator.anonyme?"Membre anonyme":(creator.nom||"Créateur")):"Avant-gardE";
  signature.textContent=name;ui.previewDescription.append(signature);
- ui.previewCard.onpointermove=e=>{
-  if(e.pointerType==="touch"||ui.previewCard.dataset.flipped==="true")return;
-  const r=ui.previewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  const dx=(x-.5)*34,dy=(y-.5)*28;
-  ui.previewCard.style.setProperty("--preview-x",dx.toFixed(1)+"px");
-  ui.previewCard.style.setProperty("--preview-y",dy.toFixed(1)+"px");
-  ui.previewInner.style.transform="rotateY("+((x-.5)*150).toFixed(1)+"deg) rotateX("+((.5-y)*16).toFixed(1)+"deg)";
+ let previewRotation=0,previewTilt=0,dragStartX=null,dragStartRotation=0,pointerMoved=false;
+ const renderPreview=()=>{ui.previewInner.style.transform="rotateY("+previewRotation+"deg) rotateX("+previewTilt+"deg)";};
+ ui.previewCard.dataset.flipped="false";
+ ui.previewCard.onpointerdown=e=>{
+  if(e.pointerType==="mouse")return;
+  dragStartX=e.clientX;dragStartRotation=previewRotation;pointerMoved=false;
+  ui.previewCard.setPointerCapture?.(e.pointerId);
  };
- ui.previewCard.onpointerleave=()=>{if(ui.previewCard.dataset.flipped==="true")return;ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");ui.previewInner.style.transform="rotateY(0deg) rotateX(0deg)";};
- ui.previewCard.onclick=e=>{e.stopPropagation();const flipped=ui.previewCard.dataset.flipped==="true";ui.previewCard.dataset.flipped=flipped?"false":"true";ui.previewInner.style.transform=flipped?"rotateY(0deg)":"rotateY(180deg)";};
+ ui.previewCard.onpointermove=e=>{
+  const r=ui.previewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  ui.previewCard.style.setProperty("--preview-x",((x-.5)*34).toFixed(1)+"px");
+  ui.previewCard.style.setProperty("--preview-y",((y-.5)*28).toFixed(1)+"px");
+  if(e.pointerType==="mouse"){
+   previewRotation=(x-.5)*360;previewTilt=(.5-y)*16;renderPreview();
+  }else if(dragStartX!==null){
+   const delta=e.clientX-dragStartX;
+   if(Math.abs(delta)>4)pointerMoved=true;
+   previewRotation=dragStartRotation+delta*1.35;previewTilt=0;renderPreview();
+  }
+ };
+ ui.previewCard.onpointerup=e=>{
+  if(dragStartX!==null){if(!pointerMoved){previewRotation+=180;renderPreview();}dragStartX=null;}
+ };
+ ui.previewCard.onpointercancel=()=>{dragStartX=null;};
+ ui.previewCard.onpointerleave=()=>{if(dragStartX!==null)return;ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");};
+ ui.previewCard.onclick=e=>{e.stopPropagation();if(pointerMoved){pointerMoved=false;return;}if(e.pointerType==="mouse"){previewRotation+=180;previewTilt=0;renderPreview();}};
+ ui.previewCard.onkeydown=e=>{
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();previewRotation+=(e.key==="ArrowRight"?45:-45);previewTilt=0;renderPreview();}
+  else if(e.key===" "||e.key==="Enter"){e.preventDefault();previewRotation+=180;previewTilt=0;renderPreview();}
+ };
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
  setPhase("preview");play("foil",.35);
 }
 function closePreview(){
  if(phase!=="preview")return;
  ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();ui.previewDescription.replaceChildren();
- ui.previewCard.onpointermove=null;ui.previewCard.onpointerleave=null;ui.previewCard.onclick=null;
+ ui.previewCard.onpointerdown=null;ui.previewCard.onpointermove=null;ui.previewCard.onpointerup=null;ui.previewCard.onpointercancel=null;ui.previewCard.onpointerleave=null;ui.previewCard.onclick=null;ui.previewCard.onkeydown=null;
  ui.previewInner.style.transform="";ui.previewCard.dataset.flipped="false";ui.previewCard.style.removeProperty("--preview-x");ui.previewCard.style.removeProperty("--preview-y");
  setPhase("fan");
 }
