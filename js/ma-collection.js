@@ -169,7 +169,7 @@ async function openBooster() {
   isOpening = true;
   pack.classList.add("is-tearing");
   sound("tear", .9);
-  await wait(7400); // conserver le sachet entier visible pendant la déchirure de 7 s, puis attendre la fin du détachement
+  await wait(4000); // 2 s pour l’arrachement, puis 2 s pour le détachement complet
   sound("release", .85);
   drawnCards = drawBooster();
   currentIndex = 0;
@@ -179,7 +179,7 @@ async function openBooster() {
   reveal.hidden = false;
   reveal.classList.add("is-revealing");
   renderHand();
-  await wait(820);
+  await wait(500);
   sound("gather", .55);
   await setCard(0, false);
   window.setTimeout(() => reveal.classList.remove("is-revealing"), 1200);
