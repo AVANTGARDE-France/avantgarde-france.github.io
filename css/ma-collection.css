@@ -622,3 +622,30 @@
 .reveal-stage:not(.is-fan-ready) #newBooster{
   display:none!important;
 }
+
+
+/* Flottement permanent du booster + ombre portée décalée. */
+.booster-intro.is-zoomed{
+  animation:none!important;
+}
+.booster-intro.is-zoomed .booster-pack{
+  translate:0 0;
+  animation:booster-pack-hover-float 3.6s ease-in-out infinite!important;
+  filter:drop-shadow(13px 19px 13px rgba(0,0,0,.48))!important;
+  box-shadow:none!important;
+}
+@keyframes booster-pack-hover-float{
+  0%,100%{translate:0 0}
+  50%{translate:0 -11px}
+}
+.booster-pack.is-tearing{
+  animation:none!important;
+  translate:0 0!important;
+  filter:none!important;
+}
+.booster-pack.is-tearing .booster-pack-art{
+  animation:pack-base-reveal-real 7s ease-in forwards!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .booster-intro.is-zoomed .booster-pack{animation:none!important;translate:0 0!important}
+}
