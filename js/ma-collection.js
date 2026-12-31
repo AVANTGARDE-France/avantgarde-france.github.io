@@ -214,7 +214,9 @@ async function openBooster() {
   currentIndex = 0;
   collectedIndexes.clear();
   collected.innerHTML = "";
-  intro.hidden = true;
+  intro.classList.add("is-opened");
+  hint.hidden = true;
+  openButton.hidden = true;
   reveal.hidden = false;
   reveal.classList.add("is-revealing");
   renderPile();
@@ -251,7 +253,8 @@ next.addEventListener("click", () => setCard(currentIndex + 1));
 newBooster.addEventListener("click", () => {
   reveal.hidden = true;
   intro.hidden = false;
-  intro.classList.remove("is-zoomed");
+  intro.classList.remove("is-zoomed", "is-opened");
+  hint.hidden = false;
   pack.classList.remove("is-tearing");
   openButton.hidden = false;
   hint.textContent = "TON BOOSTER EST PRÊT";
