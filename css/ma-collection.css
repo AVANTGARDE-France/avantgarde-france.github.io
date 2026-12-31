@@ -97,14 +97,14 @@
 @keyframes collection-float{0%,100%{translate:0 0}50%{translate:0 -11px}}
 @keyframes collection-vibrate{0%,3%{transform:translateX(0) rotate(0)}5%{transform:translateX(-2.2px) rotate(-.55deg)}7%{transform:translateX(2.4px) rotate(.6deg)}9%{transform:translateX(-1.8px) rotate(-.4deg)}11%{transform:translateX(1.7px) rotate(.35deg)}13%{transform:translateX(-.8px) rotate(-.18deg)}15%,100%{transform:translateX(0) rotate(0)}}
 @keyframes collection-shine{0%,12%{background-position:100% 0;opacity:0}20%{opacity:.95}65%{background-position:0 0;opacity:.95}78%,100%{background-position:0 0;opacity:0}}
-@keyframes collection-tear{0%{transform:translate3d(0,0,0) rotate(0)}10%{transform:translate3d(-.15px,-.25px,0) rotate(-4deg)}20%{transform:translate3d(-.3px,-.5px,0) rotate(-10deg)}30%{transform:translate3d(-.45px,-.75px,0) rotate(-17deg)}40%{transform:translate3d(-.6px,-1px,0) rotate(-24deg)}50%{transform:translate3d(-.8px,-1.2px,0) rotate(-30deg)}60%{transform:translate3d(-1px,-1.5px,0) rotate(-36deg)}70%{transform:translate3d(-1.2px,-1.8px,0) rotate(-42deg)}80%{transform:translate3d(-1.5px,-2.2px,0) rotate(-48deg)}90%{transform:translate3d(-1.8px,-2.6px,0) rotate(-55deg)}100%{transform:translate3d(-1px,-1px,0) rotate(-60deg)}}
+@keyframes collection-tear{0%{transform:translate3d(0,0,0) rotate(0)}5%{transform:translate3d(-.05px,-.05px,0) rotate(-2deg)}10%{transform:translate3d(-.1px,-.1px,0) rotate(-5deg)}15%{transform:translate3d(-.15px,-.15px,0) rotate(-8deg)}20%{transform:translate3d(-.2px,-.2px,0) rotate(-11deg)}25%{transform:translate3d(-.25px,-.25px,0) rotate(-14deg)}30%{transform:translate3d(-.3px,-.3px,0) rotate(-17deg)}35%{transform:translate3d(-.35px,-.35px,0) rotate(-20deg)}40%{transform:translate3d(-.4px,-.4px,0) rotate(-23deg)}45%{transform:translate3d(-.45px,-.45px,0) rotate(-26deg)}50%{transform:translate3d(-.5px,-.5px,0) rotate(-30deg)}55%{transform:translate3d(-.55px,-.55px,0) rotate(-33deg)}60%{transform:translate3d(-.6px,-.6px,0) rotate(-36deg)}65%{transform:translate3d(-.65px,-.65px,0) rotate(-39deg)}70%{transform:translate3d(-.7px,-.7px,0) rotate(-42deg)}75%{transform:translate3d(-.75px,-.75px,0) rotate(-46deg)}80%{transform:translate3d(-.8px,-.8px,0) rotate(-50deg)}85%{transform:translate3d(-.85px,-.85px,0) rotate(-53deg)}90%{transform:translate3d(-.9px,-.9px,0) rotate(-56deg)}95%{transform:translate3d(-.95px,-.95px,0) rotate(-58deg)}100%{transform:translate3d(-1px,-1px,0) rotate(-60deg)}}
 @keyframes collection-flash{0%{opacity:0;transform:scale(.7)}45%{opacity:.8}100%{opacity:0;transform:scale(1.15)}}
-@keyframes collection-fan-arrive{0%{opacity:0;transform:translateX(calc(-50% + var(--fan-x))) translateY(80px) rotate(0) scale(.72)}100%{opacity:1;transform:translateX(calc(-50% + var(--fan-x))) translateY(0) rotate(var(--fan-rot)) scale(1)}}
+@keyframes collection-fan-arrive{0%{opacity:0;transform:translateX(calc(-50% + var(--fan-x))) translateY(80px) rotate(0) scale(.72)}100%{opacity:1;transform:translateX(calc(-50% + var(--fan-x))) translateY(var(--fan-y)) rotate(var(--fan-rot)) scale(1)}}
 @keyframes collection-holo{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(max-width:600px){
  .collection-page{padding:34px 12px 52px}.booster-stage,.reveal-stage{min-height:570px}
  .booster-pack{width:290px;height:436px}.booster-card-pile{width:196px;height:294px;top:46%}
- .card-hand{top:5%;width:100%;height:180px}.hand-card{width:clamp(70px,20vw,104px);transform:translateX(calc(-50% + var(--fan-x))) rotate(var(--fan-rot))}
+ .card-hand{top:5%;width:100%;height:180px}.hand-card{width:clamp(70px,20vw,104px);transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))}
  .reveal-stage.is-fan-ready .card-hand{top:5%}.add-to-collection-button{top:57%;font-size:9px;padding:12px 17px}
  .card-detail-panel{gap:14px;padding:18px 8px}.card-detail-grid{gap:8px;width:96%}.card-detail-side{border-radius:8px}
  .card-detail-back-inner{gap:10px;padding:6px;box-shadow:inset 0 0 0 4px #07152d,inset 0 0 0 5px #d6ad55}
@@ -152,7 +152,12 @@
 .card-detail-panel{display:flex;align-items:center;justify-content:center}
 .card-detail-grid{position:relative;display:block;width:min(760px,94vw);height:min(78vh,720px);min-height:0;cursor:default}
 .card-detail-side{position:absolute;top:50%;width:66%;height:auto;aspect-ratio:4/5;overflow:hidden;transform:translateY(-50%);cursor:pointer;transition:left .2s ease,right .2s ease,box-shadow .2s ease}
-.card-detail-front{left:4%}.card-detail-back{right:4%}
+.card-detail-front{left:1%;top:1.5%;transform:none}.card-detail-back{right:1%;top:auto;bottom:1.5%;transform:none}
 .card-detail-front,.card-detail-back{z-index:2}
 .card-detail-front .project-card,.card-detail-back .collection-inspiration-back{width:100%;height:100%}
-@media(max-width:600px){.card-detail-grid{width:96vw;height:76vh}.card-detail-side{width:72%;max-height:70vh}.card-detail-front{left:1%}.card-detail-back{right:1%}.booster-pack{width:290px;height:436px}}
+@media(max-width:600px){.card-detail-grid{width:96vw;height:76vh}.card-detail-side{width:72%;max-height:70vh}.card-detail-front{left:1%;top:1%;transform:none}.card-detail-back{right:1%;top:auto;bottom:1%;transform:none}.booster-pack{width:290px;height:436px}}
+
+/* Fix mobile fan transform: preserve vertical arc and stagger preview diagonally. */
+@media(max-width:600px){.hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))}}
+.card-detail-front{left:1%!important;right:auto!important;top:1%!important;bottom:auto!important;transform:none!important}
+.card-detail-back{right:1%!important;left:auto!important;top:auto!important;bottom:1%!important;transform:none!important}
