@@ -1064,7 +1064,7 @@
 /* FIX STRUCTUREL FINAL — reflet et déchirure. */
 .collection-page .booster-pack-body-window{position:absolute!important;inset:0!important;display:block!important;overflow:hidden!important;z-index:1!important;pointer-events:none!important}
 .collection-page .booster-pack-body-window::after{
-  content:""!important;position:absolute!important;inset:0!important;z-index:8!important;display:block!important;pointer-events:none!important;
+  content:""!important;position:absolute!important;inset:0!important;z-index:8!important;display:block!important;pointer-events:none!important;opacity:1!important;
   background:linear-gradient(108deg,transparent 0%,transparent 34%,#fff2 42%,#fff9 47%,#fffef0e8 50%,#fff8 53%,transparent 62%,transparent 100%)!important;
   -webkit-mask-image:url("../image/booster%20model.png")!important;mask-image:url("../image/booster%20model.png")!important;
   -webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-position:center!important;
