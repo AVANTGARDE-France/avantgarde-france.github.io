@@ -20,6 +20,11 @@ const previous = $("previousCard");
 const next = $("nextCard");
 const newBooster = $("newBooster");
 const showRecap = $("showRecap");
+const detailPanel = $("cardDetailPanel");
+const detailFront = $("cardDetailFront");
+const addToCollection = $("addToCollection");
+const nextModule = $("collectionNextModule");
+const cardDisplay = $("cardDisplay");
 
 const BOOSTER_SIZE = 6;
 const CARD_SOURCES = { inspirations: { rarity: "common" } };
@@ -66,7 +71,7 @@ function createHandCard(item, index) {
   const mini = document.createElement("button");
   mini.type = "button";
   mini.className = "hand-card is-dealt";
-  mini.setAttribute("aria-label", "Carte " + (index + 1) + " révélée");
+  mini.setAttribute("aria-label", "Examiner la carte " + (index + 1) + " : " + safeText(item.titre));
   const back = document.createElement("span");
   back.className = "hand-card-back";
   const mark = document.createElement("b");
@@ -83,26 +88,21 @@ function createHandCard(item, index) {
   thumbTitle.textContent = safeText(item.titre);
   front.append(thumb, thumbTitle);
   mini.append(back, front);
-  mini.addEventListener("click", () => {
-    if (mini.classList.contains("is-collected") || !mini.classList.contains("is-revealed")) return;
-    if (collectedIndexes.has(index)) return;
-    collectedIndexes.add(index);
-    mini.classList.add("is-collected");
-    const tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "collected-card";
-    tile.setAttribute("aria-label", "Carte rangée : " + safeText(item.titre));
-    const art = document.createElement("img");
-    if (item.photo_url && !isVideo(item.photo_url)) art.src = item.photo_url;
-    art.alt = "";
-    const label = document.createElement("small");
-    label.textContent = safeText(item.titre);
-    tile.append(art, label);
-    tile.addEventListener("click", () => setCard(index, false));
-    collected.appendChild(tile);
-    sound("gather", .65);
-  });
+  mini.addEventListener("click", () => openCardDetail(index));
   return mini;
+}
+
+function openCardDetail(index) {
+  if (!drawnCards[index]) return;
+  currentIndex = index;
+  setCard(index, false);
+  card.classList.remove("is-flipped", "is-inspecting", "is-turning");
+  card.style.transform = "";
+  if (cardDisplay.parentElement !== detailFront) detailFront.appendChild(cardDisplay);
+  detailPanel.hidden = false;
+  nextModule.hidden = true;
+  reveal.classList.add("has-card-detail");
+  syncHand();
 }
 
 function renderPile() {
@@ -219,6 +219,8 @@ async function openBooster() {
   openButton.hidden = true;
   reveal.hidden = false;
   reveal.classList.add("is-revealing");
+  detailPanel.hidden = true;
+  nextModule.hidden = true;
   renderPile();
   await wait(500);
   window.setTimeout(() => reveal.classList.remove("is-revealing"), 1200);
@@ -250,7 +252,19 @@ pack.addEventListener("pointerup", event => {
 });
 previous.addEventListener("click", () => setCard(currentIndex - 1));
 next.addEventListener("click", () => setCard(currentIndex + 1));
+addToCollection.addEventListener("click", () => {
+  detailPanel.hidden = true;
+  reveal.classList.remove("has-card-detail");
+  nextModule.hidden = false;
+  sound("gather", .55);
+  nextModule.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 newBooster.addEventListener("click", () => {
+  detailPanel.hidden = true;
+  reveal.classList.remove("has-card-detail");
+  nextModule.hidden = true;
+  reveal.appendChild(cardDisplay);
   reveal.hidden = true;
   intro.hidden = false;
   intro.classList.remove("is-zoomed", "is-opened");
