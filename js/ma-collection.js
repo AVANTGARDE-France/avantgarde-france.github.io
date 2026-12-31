@@ -88,15 +88,15 @@ function openPreview(index){
  const name=creator?(creator.anonyme?"Membre anonyme":(creator.nom||"Créateur")):"Avant-gardE";
  signature.textContent=name;ui.previewDescription.append(signature);
  ui.previewCard.onpointermove=e=>{
-  if(e.pointerType==="touch")return;
+  if(e.pointerType==="touch"||ui.previewCard.dataset.flipped==="true")return;
   const r=ui.previewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   const dx=(x-.5)*34,dy=(y-.5)*28;
   ui.previewCard.style.setProperty("--preview-x",dx.toFixed(1)+"px");
   ui.previewCard.style.setProperty("--preview-y",dy.toFixed(1)+"px");
   ui.previewInner.style.transform="rotateY("+((x-.5)*150).toFixed(1)+"deg) rotateX("+((.5-y)*16).toFixed(1)+"deg)";
  };
- ui.previewCard.onpointerleave=()=>{ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");ui.previewInner.style.transform="rotateY(0deg) rotateX(0deg)";};
- ui.previewCard.onclick=()=>{const current=getComputedStyle(ui.previewInner).transform;ui.previewInner.style.transform=current.includes("matrix3d")&&Math.abs(Number(current.match(/matrix3d\\(([^,]+)/)?.[1]||1))<.2?"rotateY(0deg)":"rotateY(180deg)";};
+ ui.previewCard.onpointerleave=()=>{if(ui.previewCard.dataset.flipped==="true")return;ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");ui.previewInner.style.transform="rotateY(0deg) rotateX(0deg)";};
+ ui.previewCard.onclick=e=>{e.stopPropagation();const flipped=ui.previewCard.dataset.flipped==="true";ui.previewCard.dataset.flipped=flipped?"false":"true";ui.previewInner.style.transform=flipped?"rotateY(0deg)":"rotateY(180deg)";};
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
  setPhase("preview");play("foil",.35);
 }
@@ -104,7 +104,7 @@ function closePreview(){
  if(phase!=="preview")return;
  ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();ui.previewDescription.replaceChildren();
  ui.previewCard.onpointermove=null;ui.previewCard.onpointerleave=null;ui.previewCard.onclick=null;
- ui.previewInner.style.transform="";ui.previewCard.style.removeProperty("--preview-x");ui.previewCard.style.removeProperty("--preview-y");
+ ui.previewInner.style.transform="";ui.previewCard.dataset.flipped="false";ui.previewCard.style.removeProperty("--preview-x");ui.previewCard.style.removeProperty("--preview-y");
  setPhase("fan");
 }
 function makePileCard(item,index,token){
