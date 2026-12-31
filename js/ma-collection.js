@@ -130,7 +130,12 @@ function openPreview(index){
  };
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
  setPhase("preview");
- window.scrollTo({top:0,left:0,behavior:"smooth"});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const root=document.scrollingElement||document.documentElement;
+  root.scrollTo({top:0,left:0,behavior:"smooth"});
+  document.body.scrollTop=0;
+  window.scrollTo({top:0,left:0,behavior:"smooth"});
+ }));
  play("foil",.35);
 }
 function closePreview(){
