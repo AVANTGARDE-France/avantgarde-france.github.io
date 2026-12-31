@@ -262,6 +262,13 @@ pack.addEventListener("pointerup", event => {
 });
 previous.addEventListener("click", () => setCard(currentIndex - 1));
 next.addEventListener("click", () => setCard(currentIndex + 1));
+detailPanel.querySelector(".card-detail-grid").addEventListener("click", () => {
+  detailPanel.hidden = true;
+  reveal.classList.remove("has-card-detail");
+  reveal.appendChild(cardDisplay);
+  syncHand();
+});
+
 addToCollection.addEventListener("click", () => {
   detailPanel.hidden = true;
   addToCollection.hidden = true;
