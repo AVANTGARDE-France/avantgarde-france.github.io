@@ -11,7 +11,7 @@ const ui = {
  counter:$("cardCounter"),previous:$("previousCard"),next:$("nextCard"),recap:$("showRecap"),
  newBooster:$("newBooster"),collected:$("collectedCards")
 };
-for(const [key,value] of Object.entries(ui)) if(!value) throw new Error("Ma Collection : élément manquant "+key);
+for(const [key,value] of Object.entries(ui)) if(!["hint","open","counter","previous","next","recap","newBooster"].includes(key)&&!value) throw new Error("Ma Collection : élément manquant "+key);
 const COUNT=6;let inspirationMenus=[],inspirationSubmenus=[];const AUDIO_BASE="https://politi-cards.com/audio/boosters/";
 const sounds=Object.fromEntries(["tear","release","slide","flip","turn","foil","gather"].map(n=>[n,new Audio(AUDIO_BASE+n+".mp3")]));
 let sourceCards=[],cards=[],phase="loading",selected=-1,recapVisible=false,touchStartY=null,generation=0;
@@ -36,7 +36,7 @@ function updateCard(index){
  if(item.photo_url&&!video){ui.image.src=item.photo_url;ui.image.hidden=false;}else{ui.image.removeAttribute("src");ui.image.hidden=true;}
  ui.mediaMark.textContent=video?"▶":"";ui.mediaMark.hidden=!video;ui.card.dataset.mediaType=video?"video":"image";
  ui.image.alt=text(item.titre);ui.title.textContent=text(item.titre);ui.tagline.textContent=text(item.accroche);
- ui.counter.textContent=String(selected+1).padStart(2,"0")+" / 06";
+ if(ui.counter)if(ui.counter)ui.counter.textContent=String(selected+1).padStart(2,"0")+" / 06";
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
 }
 function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.16:.132),mobile?83:145);button.style.setProperty("--fan-x",((index-2.5)*step)+"px");button.style.setProperty("--fan-rot",((index-2.5)*(mobile?6:7))+"deg");}
@@ -96,9 +96,9 @@ function makePileCard(item,index,token){
 function renderPile(token){ui.pile.replaceChildren();ui.hand.replaceChildren();cards.forEach((item,index)=>ui.pile.append(makePileCard(item,index,token)));}
 window.addEventListener("resize",()=>{[...ui.hand.children].forEach(node=>setFanPosition(node,Number(node.dataset.cardIndex)));});
 async function openBooster(){
- if(phase!=="ready"||!sourceCards.length)return;const token=++generation;setPhase("tearing");ui.open.hidden=true;ui.hint.textContent="OUVERTURE DU BOOSTER…";play("tear",.9);
+ if(phase!=="ready"||!sourceCards.length)return;const token=++generation;setPhase("tearing");if(ui.open)ui.open.hidden=true;if(ui.hint)ui.hint.textContent="";play("tear",.9);
  await wait(2000);if(token!==generation)return;play("release",.75);cards=drawCards();selected=-1;ui.collected.replaceChildren();
- ui.hint.hidden=true;ui.reveal.hidden=false;ui.reveal.classList.remove("is-recap");ui.recap.textContent="VOIR LES 6 CARTES ▦";setPhase("pile");
+ if(ui.hint)ui.hint.hidden=true;ui.reveal.hidden=false;ui.reveal.classList.remove("is-recap");setPhase("pile");
  await wait(500);if(token===generation)renderPile(token);
 }
 async function loadCards(){
@@ -110,24 +110,22 @@ async function loadCards(){
  for(const result of [contentResult,menuResult,subResult])if(result.error)throw result.error;
  sourceCards=(contentResult.data||[]).filter(item=>text(item.titre));
  inspirationMenus=menuResult.data||[];inspirationSubmenus=subResult.data||[];
- if(!sourceCards.length){phase="unavailable";ui.open.disabled=true;ui.open.textContent="AUCUNE CARTE DISPONIBLE";}else{phase="ready";ui.open.disabled=false;}
+ if(!sourceCards.length){phase="unavailable";if(ui.open){ui.open.disabled=true;ui.open.textContent="AUCUNE CARTE DISPONIBLE";}}else{phase="ready";if(ui.open)ui.open.disabled=false;}
 }
 function resetBooster(){
  generation++;cards=[];selected=-1;recapVisible=false;ui.reveal.hidden=true;ui.intro.hidden=false;
  ui.intro.classList.remove("is-tearing","is-opened");ui.pack.classList.remove("is-tearing","is-opened");
- ui.hint.hidden=false;ui.hint.textContent="TON BOOSTER EST PRÊT";ui.open.hidden=false;ui.pile.replaceChildren();ui.hand.replaceChildren();
+ if(ui.hint){ui.hint.hidden=true;ui.hint.textContent="";}if(ui.open)ui.open.hidden=true;ui.pile.replaceChildren();ui.hand.replaceChildren();
  ui.detail.hidden=true;ui.add.hidden=true;ui.nextModule.hidden=true;ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();
  ui.card.classList.remove("is-flipped","is-inspecting","is-turning");ui.card.style.transform="";ui.reveal.classList.remove("is-fan-ready","is-recap");phase="ready";
 }
-ui.pack.addEventListener("click",openBooster);ui.open.addEventListener("click",openBooster);
+ui.pack.addEventListener("click",openBooster);
 ui.pack.addEventListener("pointerdown",e=>{touchStartY=e.clientY;});
 ui.pack.addEventListener("pointerup",e=>{if(touchStartY===null)return;const dy=e.clientY-touchStartY;touchStartY=null;if(dy<-28)openBooster();});
-ui.detail.addEventListener("click",e=>{if(e.target.closest(".card-detail-grid"))closePreview();});
+ui.detail.addEventListener("click",e=>{if(!e.target.closest(".card-detail-grid"))closePreview();});
+ui.detail.addEventListener("pointerdown",e=>{if(e.target===ui.detail)closePreview();});
 ui.add.addEventListener("click",()=>{if(phase!=="fan")return;setPhase("next");play("gather",.55);ui.nextModule.scrollIntoView({behavior:"smooth",block:"start"});});
-ui.previous.addEventListener("click",()=>{if(phase==="preview")updateCard(selected-1);});
-ui.next.addEventListener("click",()=>{if(phase==="preview")updateCard(selected+1);});
-ui.recap.addEventListener("click",()=>{if(phase!=="preview")return;recapVisible=!recapVisible;ui.reveal.classList.toggle("is-recap",recapVisible);ui.recap.textContent=recapVisible?"REVENIR À LA CARTE ↗":"VOIR LES 6 CARTES ▦";play("gather",.45);});
-ui.newBooster.addEventListener("click",resetBooster);
+
 ui.card.addEventListener("click",()=>{ui.card.classList.toggle("is-flipped");play("flip",.8);});
 ui.card.addEventListener("pointerenter",()=>play("foil",.3));
 ui.card.addEventListener("pointermove",e=>{
