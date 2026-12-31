@@ -500,3 +500,28 @@ main.collection-page{padding-top:0!important}
 .preview-2-card-inner::before{transform:translateZ(-3px)!important}
 .preview-2-front{transform:translateZ(3px)!important}
 .preview-2-back{transform:rotateY(180deg) translateZ(3px)!important}
+
+
+/* V49 — véritable volume fermé : quatre chants dorés entre les deux faces. */
+.preview-2-card-inner{transform-style:preserve-3d!important;overflow:visible!important}
+.preview-2-card-inner::before{display:none!important;content:none!important}
+.preview-2-edge{
+ position:absolute!important;display:block!important;z-index:5!important;
+ box-sizing:border-box!important;pointer-events:none!important;
+ background:linear-gradient(180deg,#f0d58a 0%,#d6ad55 28%,#a9782c 52%,#e6bd68 78%,#b78335 100%)!important;
+ border:1px solid #f0d58a!important;opacity:1!important;
+ backface-visibility:hidden!important;
+}
+.preview-2-edge-top,.preview-2-edge-bottom{
+ left:0!important;width:100%!important;height:6px!important;
+ transform-style:preserve-3d!important;
+}
+.preview-2-edge-top{top:-3px!important;transform:rotateX(90deg)!important;transform-origin:50% 50%!important}
+.preview-2-edge-bottom{bottom:-3px!important;transform:rotateX(-90deg)!important;transform-origin:50% 50%!important}
+.preview-2-edge-left,.preview-2-edge-right{
+ top:0!important;width:6px!important;height:100%!important;
+}
+.preview-2-edge-left{left:-3px!important;transform:rotateY(-90deg)!important;transform-origin:50% 50%!important}
+.preview-2-edge-right{right:-3px!important;transform:rotateY(90deg)!important;transform-origin:50% 50%!important}
+.preview-2-front{transform:translateZ(3px)!important}
+.preview-2-back{transform:rotateY(180deg) translateZ(3px)!important}
