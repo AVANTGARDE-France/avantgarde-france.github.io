@@ -5,14 +5,14 @@ const $ = id => document.getElementById(id);
 const ui = {
  intro:$("boosterIntro"),pack:$("boosterPack"),hint:$("boosterHint"),open:$("openBooster"),
  reveal:$("revealStage"),pile:$("boosterCardPile"),hand:$("cardHand"),detail:$("cardDetailPanel"),
- detailFront:$("cardDetailFront"),add:$("addToCollection"),nextModule:$("collectionNextModule"),
+ detailFront:$("cardDetailFront"),detailBack:$("cardDetailBack"),add:$("addToCollection"),nextModule:$("collectionNextModule"),
  cardDisplay:$("cardDisplay"),card:$("collectionCard"),image:$("collectionCardImage"),
  mediaMark:$("collectionCardMediaMark"),title:$("collectionCardTitle"),tagline:$("collectionCardTagline"),
  counter:$("cardCounter"),previous:$("previousCard"),next:$("nextCard"),recap:$("showRecap"),
  newBooster:$("newBooster"),collected:$("collectedCards")
 };
 for(const [key,value] of Object.entries(ui)) if(!value) throw new Error("Ma Collection : élément manquant "+key);
-const COUNT=6,AUDIO_BASE="https://politi-cards.com/audio/boosters/";
+const COUNT=6;let inspirationMenus=[],inspirationSubmenus=[];const AUDIO_BASE="https://politi-cards.com/audio/boosters/";
 const sounds=Object.fromEntries(["tear","release","slide","flip","turn","foil","gather"].map(n=>[n,new Audio(AUDIO_BASE+n+".mp3")]));
 let sourceCards=[],cards=[],phase="loading",selected=-1,recapVisible=false,touchStartY=null,generation=0;
 const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
@@ -48,15 +48,36 @@ function makeFanCard(item,index){
  const caption=document.createElement("strong");caption.textContent=text(item.titre);front.append(img,caption);b.append(back,front);
  b.addEventListener("click",()=>openPreview(index));return b;
 }
+function buildInspirationFront(item){
+ const card=document.createElement("article");card.className="project-card";card.dataset.accrochePosition=item.accroche_position||"center";
+ const media=document.createElement("div");media.className="project-card-image-wrap";media.setAttribute("aria-hidden","true");
+ if(item.photo_url&&!isVideo(item.photo_url)){const image=document.createElement("img");image.className="project-card-image";image.src=item.photo_url;image.alt="";image.loading="eager";media.append(image);}
+ else if(item.photo_url){media.dataset.inspirationMediaUrl=item.photo_url;}
+ const titleWrap=document.createElement("div");titleWrap.className="project-card-top";const title=document.createElement("h2");title.className="project-card-title";title.textContent=text(item.titre);titleWrap.append(title);
+ const menu=inspirationMenus.find(x=>String(x.id)===String(item.menu_id))?.titre||"";
+ const sub=inspirationSubmenus.find(x=>String(x.id)===String(item.sous_menu_id))?.titre||"";
+ const taxonomy=document.createElement("div");taxonomy.className="project-card-taxonomy";taxonomy.setAttribute("aria-label","Rubrique");taxonomy.textContent=[menu,sub].filter(Boolean).join(" · ");
+ const center=document.createElement("div");center.className="project-card-center";const quote=document.createElement("p");quote.className="project-card-tagline";quote.textContent=text(item.accroche);center.append(quote);
+ const brand=document.createElement("footer");brand.className="inspiration-card-brand";brand.setAttribute("aria-label","Avant-gardE");brand.innerHTML='<span class="brand-name"><span class="brand-a">A</span><span class="brand-middle">vant-gard</span><span class="brand-e">E</span></span><span class="brand-principles">PATRIE · SOUVERAINETÉ · JUSTICE · LIBERTÉ</span>';
+ card.append(media,titleWrap,taxonomy,center,brand);return card;
+}
+function buildInspirationBack(item){
+ const back=document.createElement("div");back.className="collection-inspiration-back";
+ if(item.photo_url&&!isVideo(item.photo_url)){const art=document.createElement("img");art.className="project-modal-back-art";art.src=item.photo_url;art.alt="";art.setAttribute("aria-hidden","true");back.append(art);}
+ const title=document.createElement("h2");title.textContent=text(item.titre);
+ const content=document.createElement("div");content.className="project-modal-content";content.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
+ back.append(title,content);return back;
+}
 function openPreview(index){
  if(!["fan","preview"].includes(phase)||!cards[index])return;
  if(phase==="preview"&&selected===index){closePreview();return;}
- updateCard(index);ui.card.classList.remove("is-flipped","is-inspecting","is-turning");ui.card.style.transform="";
- if(ui.cardDisplay.parentElement!==ui.detailFront)ui.detailFront.append(ui.cardDisplay);
+ selected=index;const item=cards[index];ui.detailFront.replaceChildren(buildInspirationFront(item));ui.detailBack.replaceChildren(buildInspirationBack(item));
+ [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
+ ui.counter.textContent=String(selected+1).padStart(2,"0")+" / 06";
  setPhase("preview");play("foil",.35);
 }
 function closePreview(){
- if(phase!=="preview")return;ui.reveal.append(ui.cardDisplay);ui.card.classList.remove("is-flipped","is-inspecting","is-turning");ui.card.style.transform="";setPhase("fan");
+ if(phase!=="preview")return;ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();setPhase("fan");
 }
 function makePileCard(item,index,token){
  const b=document.createElement("button");b.type="button";b.className="pile-card";
@@ -81,15 +102,21 @@ async function openBooster(){
  await wait(500);if(token===generation)renderPile(token);
 }
 async function loadCards(){
- const {data,error}=await supabase.from("inspiration_contenus").select("id,titre,accroche,photo_url,valide,position").eq("valide",true).order("position",{ascending:true});
- if(error)throw error;sourceCards=(data||[]).filter(item=>text(item.titre));
+ const [contentResult,menuResult,subResult]=await Promise.all([
+  supabase.from("inspiration_contenus").select("*").eq("valide",true).order("position",{ascending:true}),
+  supabase.from("inspiration_menus").select("id,titre").eq("valide",true).order("position",{ascending:true}),
+  supabase.from("inspiration_sous_menus").select("id,titre,menu_id").eq("valide",true).order("position",{ascending:true})
+ ]);
+ for(const result of [contentResult,menuResult,subResult])if(result.error)throw result.error;
+ sourceCards=(contentResult.data||[]).filter(item=>text(item.titre));
+ inspirationMenus=menuResult.data||[];inspirationSubmenus=subResult.data||[];
  if(!sourceCards.length){phase="unavailable";ui.open.disabled=true;ui.open.textContent="AUCUNE CARTE DISPONIBLE";}else{phase="ready";ui.open.disabled=false;}
 }
 function resetBooster(){
  generation++;cards=[];selected=-1;recapVisible=false;ui.reveal.hidden=true;ui.intro.hidden=false;
  ui.intro.classList.remove("is-tearing","is-opened");ui.pack.classList.remove("is-tearing","is-opened");
  ui.hint.hidden=false;ui.hint.textContent="TON BOOSTER EST PRÊT";ui.open.hidden=false;ui.pile.replaceChildren();ui.hand.replaceChildren();
- ui.detail.hidden=true;ui.add.hidden=true;ui.nextModule.hidden=true;ui.reveal.append(ui.cardDisplay);
+ ui.detail.hidden=true;ui.add.hidden=true;ui.nextModule.hidden=true;ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();
  ui.card.classList.remove("is-flipped","is-inspecting","is-turning");ui.card.style.transform="";ui.reveal.classList.remove("is-fan-ready","is-recap");phase="ready";
 }
 ui.pack.addEventListener("click",openBooster);ui.open.addEventListener("click",openBooster);
