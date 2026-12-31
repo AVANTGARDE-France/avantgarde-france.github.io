@@ -533,3 +533,9 @@
 .booster-pack.is-tearing .booster-pack-body-window{
   background:transparent!important;
 }
+
+
+/* Timing d’ouverture : 2 s d’arrachement + 2 s de détachement. */
+.booster-pack.is-tearing .pack-tear-top{
+  animation:pack-top-rip-smooth 4s cubic-bezier(.36,.02,.22,1) forwards!important;
+}
