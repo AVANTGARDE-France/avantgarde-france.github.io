@@ -1016,3 +1016,46 @@
     top:7%!important;
   }
 }
+
+
+/* AUDIT FIX — source finale unique pour reflet et déchirure.
+   Le reflet utilise le vrai alpha du PNG (chemin relatif au fichier CSS).
+   La languette garde une rotation de 66° mais reste proche du corps. */
+.collection-page .booster-pack:not(.is-tearing) .booster-pack-body-window::after{
+  content:""!important;position:absolute!important;inset:0!important;z-index:8!important;
+  display:block!important;pointer-events:none!important;
+  background:linear-gradient(108deg,transparent 0%,transparent 35%,#fff2 42%,#fff9 47%,#fffef0e0 50%,#fff8 53%,transparent 61%,transparent 100%)!important;
+  -webkit-mask-image:url("../image/booster%20model.png")!important;
+  mask-image:url("../image/booster%20model.png")!important;
+  -webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;
+  -webkit-mask-position:center!important;mask-position:center!important;
+  -webkit-mask-size:100% 100%!important;mask-size:100% 100%!important;
+  animation:booster-light-sweep-final 3.8s ease-in-out infinite!important;
+}
+@keyframes booster-light-sweep-final{
+  0%,12%{transform:translateX(-115%);opacity:0}
+  24%{opacity:.95}
+  68%{transform:translateX(115%);opacity:.9}
+  82%,100%{transform:translateX(115%);opacity:0}
+}
+.collection-page .booster-pack.is-tearing .booster-pack-body-window::after,
+.collection-page .booster-intro.is-opened .booster-pack-body-window::after{
+  animation:none!important;opacity:0!important;display:none!important;
+}
+.collection-page .booster-pack:not(.is-tearing) .pack-tear-top{
+  opacity:0!important;visibility:hidden!important;animation:none!important;
+}
+.collection-page .booster-pack.is-tearing .pack-tear-top{
+  display:block!important;visibility:visible!important;opacity:1!important;z-index:20!important;
+  clip-path:inset(0 0 86.5% 0)!important;
+  -webkit-clip-path:inset(0 0 86.5% 0)!important;
+  transform-origin:8% 100%!important;
+  animation:booster-tab-audit-final 2s cubic-bezier(.36,.02,.22,1) forwards!important;
+}
+@keyframes booster-tab-audit-final{
+  0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+  10%{opacity:1;transform:translate3d(0,-1px,0) rotate(-8deg) scale(1.004)}
+  35%{opacity:1;transform:translate3d(-1px,-2px,0) rotate(-24deg) scale(1.008)}
+  65%{opacity:1;transform:translate3d(-3px,-5px,0) rotate(-46deg) scale(1.012)}
+  100%{opacity:1;transform:translate3d(-4px,-7px,0) rotate(-66deg) scale(1.015)}
+}
