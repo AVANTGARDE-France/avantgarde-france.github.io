@@ -36,10 +36,10 @@ function updateCard(index){
  if(item.photo_url&&!video){ui.image.src=item.photo_url;ui.image.hidden=false;}else{ui.image.removeAttribute("src");ui.image.hidden=true;}
  ui.mediaMark.textContent=video?"▶":"";ui.mediaMark.hidden=!video;ui.card.dataset.mediaType=video?"video":"image";
  ui.image.alt=text(item.titre);ui.title.textContent=text(item.titre);ui.tagline.textContent=text(item.accroche);
- if(ui.counter)if(ui.counter)ui.counter.textContent=String(selected+1).padStart(2,"0")+" / 06";
+ 
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
 }
-function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.16:.132),mobile?83:145);button.style.setProperty("--fan-x",((index-2.5)*step)+"px");button.style.setProperty("--fan-rot",((index-2.5)*(mobile?10:12))+"deg");}
+function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const step=Math.min(window.innerWidth*(mobile?.16:.132),mobile?83:145);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?13:18);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?10:12))+"deg");}
 function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
@@ -73,7 +73,7 @@ function openPreview(index){
  if(phase==="preview"&&selected===index){closePreview();return;}
  selected=index;const item=cards[index];ui.detailFront.replaceChildren(buildInspirationFront(item));ui.detailBack.replaceChildren(buildInspirationBack(item));
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
- ui.counter.textContent=String(selected+1).padStart(2,"0")+" / 06";
+ 
  setPhase("preview");play("foil",.35);
 }
 function closePreview(){
@@ -88,7 +88,7 @@ function makePileCard(item,index,token){
  b.addEventListener("click",async()=>{
   if(token!==generation||phase!=="pile"||b.classList.contains("is-moving"))return;
   if(!b.classList.contains("is-flipped")){b.classList.add("is-flipped");b.setAttribute("aria-label","Carte retournée. Clique encore pour la placer dans l’éventail.");play("flip",.85);return;}
-  b.classList.add("is-moving");play("gather",.55);const fan=makeFanCard(item,index);ui.hand.append(fan);await wait(480);
+  b.classList.add("is-moving");play("gather",.55);const fan=makeFanCard(item,index);ui.hand.append(fan);await wait(150);
   if(token!==generation)return;b.remove();fan.classList.add("is-dealt");
   if(!ui.pile.children.length){ui.intro.hidden=true;setPhase("fan");play("release",.65);}
  });return b;
@@ -123,7 +123,7 @@ ui.pack.addEventListener("click",openBooster);
 ui.pack.addEventListener("pointerdown",e=>{touchStartY=e.clientY;});
 ui.pack.addEventListener("pointerup",e=>{if(touchStartY===null)return;const dy=e.clientY-touchStartY;touchStartY=null;if(dy<-28)openBooster();});
 ui.detail.addEventListener("click",e=>{if(!e.target.closest(".card-detail-grid"))closePreview();});
-ui.detail.addEventListener("pointerdown",e=>{if(e.target===ui.detail)closePreview();});
+ui.detail.addEventListener("pointerdown",e=>{if(!e.target.closest(".card-detail-grid"))closePreview();});
 ui.add.addEventListener("click",()=>{if(phase!=="fan")return;setPhase("next");play("gather",.55);ui.nextModule.scrollIntoView({behavior:"smooth",block:"start"});});
 
 ui.card.addEventListener("click",()=>{ui.card.classList.toggle("is-flipped");play("flip",.8);});
