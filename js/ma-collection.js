@@ -65,7 +65,7 @@ function drawBooster() {
 function createHandCard(item, index) {
   const mini = document.createElement("button");
   mini.type = "button";
-  mini.className = "hand-card is-dealt is-revealed";
+  mini.className = "hand-card is-dealt";
   mini.setAttribute("aria-label", "Carte " + (index + 1) + " révélée");
   const back = document.createElement("span");
   back.className = "hand-card-back";
