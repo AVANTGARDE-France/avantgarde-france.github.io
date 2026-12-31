@@ -829,8 +829,9 @@
   pointer-events:none!important;
   opacity:0!important;
   background:linear-gradient(108deg,transparent 0%,transparent 38%,#fff2 43%,#fff9 48%,#fffdebdc 50%,#fff7 53%,transparent 60%,transparent 100%)!important;
-  clip-path:polygon(25% 0,43% 0,78% 100%,60% 100%)!important;
-  -webkit-clip-path:polygon(25% 0,43% 0,78% 100%,60% 100%)!important;
+  /* Le reflet reste dans la silhouette du sachet, sans déborder sur le décor transparent. */
+  clip-path:polygon(30% 9%,43% 9%,70% 91%,57% 91%)!important;
+  -webkit-clip-path:polygon(30% 9%,43% 9%,70% 91%,57% 91%)!important;
   animation:booster-light-sweep 3.8s ease-in-out infinite!important;
 }
 @keyframes booster-light-sweep{
@@ -843,6 +844,7 @@
   animation:none!important;
   opacity:0!important;
 }
+.collection-page .booster-pack::after{content:none!important;animation:none!important}
 .collection-page .booster-stage{position:relative!important;isolation:isolate}
 .collection-page .booster-intro.is-opened{
   position:absolute!important;
@@ -880,8 +882,8 @@
   position:absolute!important;
   left:50%!important;
   top:50%!important;
-  width:clamp(215px,24vw,245px)!important;
-  height:clamp(320px,34.7vw,355px)!important;
+  width:clamp(202px,22.7vw,232px)!important;
+  height:clamp(300px,31.9vw,337px)!important;
   margin:0!important;
   transform:translate(-50%,-50%) scale(.96)!important;
   z-index:8!important;
