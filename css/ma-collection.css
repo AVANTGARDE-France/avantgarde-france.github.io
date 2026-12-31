@@ -161,3 +161,8 @@
 @media(max-width:600px){.hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))}}
 .card-detail-front{left:1%!important;right:auto!important;top:1%!important;bottom:auto!important;transform:none!important}
 .card-detail-back{right:1%!important;left:auto!important;top:auto!important;bottom:1%!important;transform:none!important}
+
+/* Compactage de l’en-tête pour remonter le booster. */
+.collection-heading{margin:0 auto 4px!important;padding:4px 0 0!important;gap:0!important}
+.collection-heading h1{margin:0!important;line-height:1.08}
+.booster-stage{margin-top:0!important;padding-top:0!important}
