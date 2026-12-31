@@ -43,7 +43,7 @@ function setFanPosition(button,index){const mobile=window.matchMedia("(max-width
 function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
- const back=document.createElement("span");back.className="hand-card-back";back.innerHTML="<b>AG</b><i>AVANT-GARDE</i><small>PATRIE · SOUVERAINETÉ</small>";
+ const back=document.createElement("span");back.className="hand-card-back";const backImage=document.createElement("img");backImage.src="image/verso%20card.png";backImage.alt="";backImage.draggable=false;back.append(backImage);
  const front=document.createElement("span");front.className="hand-card-front";const img=document.createElement("img");if(item.photo_url&&!isVideo(item.photo_url))img.src=item.photo_url;img.alt="";
  const caption=document.createElement("strong");caption.textContent=text(item.titre);front.append(img,caption);b.append(back,front);
  b.addEventListener("click",()=>openPreview(index));return b;
@@ -74,10 +74,8 @@ function openPreview(index){
  selected=index;const item=cards[index];
  ui.detailFront.replaceChildren(buildInspirationFront(item));
  const back=document.createElement("div");back.className="preview-2-original-back";
- const mark=document.createElement("strong");mark.className="preview-2-back-mark";mark.textContent="AG";
- const brand=document.createElement("span");brand.className="preview-2-back-brand";brand.textContent="AVANT-GARDE";
- const principles=document.createElement("small");principles.textContent="PATRIE · SOUVERAINETÉ · JUSTICE";
- back.append(mark,brand,principles);ui.detailBack.replaceChildren(back);
+ const backGif=document.createElement("img");backGif.className="preview-2-back-gif";backGif.src="image/verso%20effect.gif";backGif.alt="Verso animé de la carte";backGif.draggable=false;
+ back.append(backGif);ui.detailBack.replaceChildren(back);
  ui.previewInner.style.transform="rotateY(0deg)";
  ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");
  const creator= item.created_by ? creatorProfiles.get(String(item.created_by)) : null;
@@ -143,7 +141,7 @@ function closePreview(){
 function makePileCard(item,index,token){
  const b=document.createElement("button");b.type="button";b.className="pile-card";
  b.setAttribute("aria-label","Carte face cachée "+(index+1)+". Premier clic : retourner. Second clic : placer dans l’éventail.");
- const back=document.createElement("span");back.className="pile-card-back";back.innerHTML="<b>AG</b><i>AVANT-GARDE</i><small>PATRIE · SOUVERAINETÉ</small>";
+ const back=document.createElement("span");back.className="pile-card-back";const backImage=document.createElement("img");backImage.src="image/verso%20card.png";backImage.alt="";backImage.draggable=false;back.append(backImage);
  const front=document.createElement("span");front.className="pile-card-front";const img=document.createElement("img");if(item.photo_url&&!isVideo(item.photo_url))img.src=item.photo_url;img.alt="";
  const label=document.createElement("strong");label.textContent=text(item.titre);front.append(img,label);b.append(back,front);
  b.addEventListener("click",async()=>{
