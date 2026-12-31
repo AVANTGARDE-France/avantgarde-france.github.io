@@ -258,3 +258,27 @@ main.collection-page{padding-top:0!important}
   80%{transform:translate3d(-.8px,-.8px,0) rotate(-8deg)}
   100%{transform:translate3d(-1px,-1px,0) rotate(-10deg)}
 }
+
+
+/* Preview 2.0 — carte flottante recto-verso et fiche éditoriale sous la carte. */
+.card-detail-panel{overflow-y:auto;justify-content:flex-start!important;align-items:center!important;padding:clamp(18px,4vh,42px) 14px 28px!important;background:rgba(3,10,22,.94)!important;cursor:default!important}
+.preview-2-stage{width:min(760px,96vw);display:flex;flex-direction:column;align-items:center;gap:22px;perspective:1400px}
+.preview-2-card{width:clamp(230px,34vw,330px);aspect-ratio:4/5;position:relative;transform:translate3d(var(--preview-x,0px),var(--preview-y,0px),0);transition:transform .12s ease-out;cursor:grab;touch-action:pan-y;filter:drop-shadow(0 24px 32px #0009)}
+.preview-2-card:active{cursor:grabbing}
+.preview-2-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .18s ease-out}
+.preview-2-face{position:absolute;inset:0;overflow:hidden;border:1px solid rgba(240,213,138,.8);border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#07152d}
+.preview-2-front{transform:rotateY(0deg)}
+.preview-2-back{transform:rotateY(180deg);padding:16px;background:radial-gradient(ellipse at top,#173b63,#07152d 75%);color:#f5f3ed}
+.preview-2-front>.project-card{width:100%!important;height:100%!important;min-height:100%!important;border:0!important;border-radius:15px!important}
+.preview-2-front .project-card-image-wrap{position:absolute!important;inset:0!important}
+.preview-2-original-back{height:100%;overflow:auto;overscroll-behavior:contain}
+.preview-2-original-content{font:13px/1.55 Arial,sans-serif;color:#f5f3ed}
+.preview-2-original-content img{max-width:100%;height:auto}
+.preview-2-original-content a{color:#f0d58a}
+.preview-2-description{width:min(650px,94vw);padding:22px 24px 18px;border:1px solid rgba(214,173,85,.55);border-radius:14px;background:linear-gradient(145deg,rgba(18,43,70,.96),rgba(7,21,45,.98));box-shadow:0 16px 34px #0005;color:#f5f3ed}
+.preview-2-description-content{font:14px/1.65 Arial,sans-serif}
+.preview-2-description-content p:first-child{margin-top:0}
+.preview-2-description-content img{max-width:100%;height:auto}
+.preview-2-description-content a{color:#f0d58a}
+.preview-2-signature{margin:22px 2px 0;padding-top:12px;border-top:1px solid rgba(214,173,85,.35);text-align:right;color:#f0d58a;font-family:"Segoe Script","Brush Script MT","URW Chancery L",cursive;font-size:clamp(25px,4vw,36px);font-style:italic;line-height:1.2;transform:rotate(-3deg);text-shadow:0 2px 8px #0008}
+@media(max-width:600px){.preview-2-stage{gap:16px}.preview-2-card{width:min(66vw,270px)}.preview-2-description{padding:16px 15px}.preview-2-description-content{font-size:12px}.preview-2-original-content{font-size:11px}}
