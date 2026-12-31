@@ -536,3 +536,29 @@ main.collection-page{padding-top:0!important}
 .preview-2-edge-right{right:-1.5px!important}
 .preview-2-front{transform:translateZ(1.5px)!important}
 .preview-2-back{transform:rotateY(180deg) translateZ(1.5px)!important}
+
+
+/* V51 — le GIF est ancré aux quatre bords de la face verso, pas au flux/padding. */
+.preview-2-face.preview-2-back{
+ box-sizing:border-box!important;
+ padding:0!important;
+ overflow:hidden!important;
+}
+.preview-2-back-gif{
+ position:absolute!important;
+ inset:0!important;
+ display:block!important;
+ width:100%!important;
+ height:100%!important;
+ min-width:100%!important;
+ min-height:100%!important;
+ max-width:none!important;
+ max-height:none!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ border-radius:inherit!important;
+ object-fit:cover!important;
+ object-position:center center!important;
+ box-sizing:border-box!important;
+}
