@@ -711,3 +711,22 @@
   84%{opacity:1;transform:translate3d(-7px,-10px,0) rotate(-52deg) scale(1.015)}
   100%{opacity:1;transform:translate3d(-9px,-12px,0) rotate(-66deg) scale(1.018)}
 }
+
+
+/* Flottement permanent porté par le conteneur pour éviter les conflits CSS. */
+.collection-page .booster-intro.is-zoomed{
+  animation:booster-intro-float 3.8s ease-in-out infinite!important;
+  transform:none!important;
+  translate:0 0;
+}
+@keyframes booster-intro-float{
+  0%,100%{translate:0 0}
+  50%{translate:0 -11px}
+}
+.collection-page .booster-intro.is-zoomed .booster-pack{
+  animation:none!important;
+  translate:0 0!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .collection-page .booster-intro.is-zoomed{animation:none!important;translate:0 0!important}
+}
