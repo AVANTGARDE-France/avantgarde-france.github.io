@@ -215,3 +215,26 @@ main.collection-page{padding-top:0!important}
  92%{transform:translate3d(-.9px,-.9px,0) rotate(-40deg)}
  100%{transform:translate3d(-1px,-1px,0) rotate(-42deg)}
 }
+
+/* Booster tear repair: only the upper strip is allowed to rotate. */
+.booster-pack.is-tearing .booster-pack-art,
+.booster-pack.is-opened .booster-pack-art{
+ clip-path:inset(13.5% 0 0 0)!important;
+ -webkit-clip-path:inset(13.5% 0 0 0)!important;
+ transform:none!important;
+}
+.pack-tear-top{
+ clip-path:inset(0 0 86.5% 0)!important;
+ -webkit-clip-path:inset(0 0 86.5% 0)!important;
+ transform-origin:8% 100%!important;
+}
+.booster-pack.is-tearing .pack-tear-top{
+ animation:collection-tear 2.4s cubic-bezier(.42,0,.24,1) forwards!important;
+}
+.booster-pack.is-opened .pack-tear-top{
+ transform:translate3d(-1px,-1px,0) rotate(-60deg)!important;
+}
+@media(max-width:600px){
+ .card-hand{left:50%!important;width:100%!important;overflow:visible!important}
+ .hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))!important}
+}
