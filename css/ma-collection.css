@@ -178,3 +178,40 @@
 /* Ajustements de finition : preview descendue de 10 px, empilement piloté au clic. */
 .card-detail-grid{transform:translateY(10px)}
 .card-detail-side{z-index:2;}
+
+/* CORRECTION SOURCE — header spacing, fan geometry and irregular booster tear. */
+main.collection-page{padding-top:0!important}
+.collection-heading{margin-top:0!important;margin-bottom:0!important;padding-top:0!important}
+.collection-heading h1{margin-top:0!important}
+@media(max-width:600px){
+ main.collection-page{padding:0 12px 52px!important}
+ .collection-heading{margin:0 auto!important;padding:0!important}
+ .collection-heading h1{margin:0!important}
+}
+/* Fan: tighter overlap, stronger arc; these rules match the live .hand-card nodes. */
+.card-hand{overflow:visible!important}
+.hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))!important;transform-origin:50% 115%!important}
+@media(max-width:600px){.hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))!important}}
+/* The tear line is intentionally uneven; top flap and remaining body share the same cut. */
+.booster-pack.is-tearing .booster-pack-art,.booster-pack.is-opened .booster-pack-art{
+ clip-path:polygon(0 0,100% 0,100% 86%,96% 86.8%,91% 85.6%,86% 87.2%,80% 85.8%,74% 87%,68% 85.5%,62% 87.1%,56% 85.7%,50% 87.3%,44% 85.8%,38% 87%,32% 85.5%,26% 87.1%,20% 85.7%,14% 87%,8% 85.6%,0 86.8%)!important;
+ -webkit-clip-path:polygon(0 0,100% 0,100% 86%,96% 86.8%,91% 85.6%,86% 87.2%,80% 85.8%,74% 87%,68% 85.5%,62% 87.1%,56% 85.7%,50% 87.3%,44% 85.8%,38% 87%,32% 85.5%,26% 87.1%,20% 85.7%,14% 87%,8% 85.6%,0 86.8%)!important;
+}
+.pack-tear-top{
+ clip-path:polygon(0 0,100% 0,100% 86%,96% 86.8%,91% 85.6%,86% 87.2%,80% 85.8%,74% 87%,68% 85.5%,62% 87.1%,56% 85.7%,50% 87.3%,44% 85.8%,38% 87%,32% 85.5%,26% 87.1%,20% 85.7%,14% 87%,8% 85.6%,0 86.8%)!important;
+ -webkit-clip-path:polygon(0 0,100% 0,100% 86%,96% 86.8%,91% 85.6%,86% 87.2%,80% 85.8%,74% 87%,68% 85.5%,62% 87.1%,56% 85.7%,50% 87.3%,44% 85.8%,38% 87%,32% 85.5%,26% 87.1%,20% 85.7%,14% 87%,8% 85.6%,0 86.8%)!important;
+ transform-origin:8% 86%!important;
+}
+.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-organic 2.6s cubic-bezier(.36,.02,.22,1) forwards!important}
+.booster-pack.is-opened .pack-tear-top{transform:translate3d(-1px,-1px,0) rotate(-42deg)!important}
+@keyframes collection-tear-organic{
+ 0%{transform:translate3d(0,0,0) rotate(0)}
+ 12%{transform:translate3d(-.1px,-.1px,0) rotate(-3deg)}
+ 25%{transform:translate3d(-.2px,-.25px,0) rotate(-9deg)}
+ 38%{transform:translate3d(-.3px,-.35px,0) rotate(-16deg)}
+ 52%{transform:translate3d(-.45px,-.5px,0) rotate(-23deg)}
+ 66%{transform:translate3d(-.6px,-.65px,0) rotate(-30deg)}
+ 80%{transform:translate3d(-.75px,-.8px,0) rotate(-36deg)}
+ 92%{transform:translate3d(-.9px,-.9px,0) rotate(-40deg)}
+ 100%{transform:translate3d(-1px,-1px,0) rotate(-42deg)}
+}
