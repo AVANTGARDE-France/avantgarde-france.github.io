@@ -730,3 +730,40 @@
 @media(prefers-reduced-motion:reduce){
   .collection-page .booster-intro.is-zoomed{animation:none!important;translate:0 0!important}
 }
+
+
+/* Pile superposée au booster ; les cartes distribuées s'ouvrent progressivement en éventail. */
+.reveal-stage .booster-card-pile{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  margin:0!important;
+  transform:translate(-50%,-50%)!important;
+  z-index:6!important;
+  flex:none!important;
+}
+.reveal-stage .card-hand{
+  position:relative;
+  z-index:5;
+  margin-top:12px;
+}
+.reveal-stage .hand-card.is-dealt{
+  opacity:1!important;
+  transform:translateY(0) scale(1) rotate(var(--fan-rot,0deg)) translateX(var(--fan-x,0px))!important;
+}
+.reveal-stage .hand-card.is-dealt .hand-card-thumb{
+  opacity:1!important;
+  transform:none!important;
+}
+.reveal-stage .hand-card.is-dealt .hand-card-back{opacity:0!important}
+.reveal-stage .hand-card.is-active{
+  transform:translateY(-13px) scale(1.08) rotate(0deg)!important;
+}
+.reveal-stage.is-fan-ready .booster-card-pile{display:none!important}
+@media(max-width:600px){
+  .reveal-stage .booster-card-pile{width:215px;height:320px}
+  .reveal-stage .card-hand{width:94vw}
+  .reveal-stage .hand-card.is-dealt{
+    transform:translateY(0) scale(1) rotate(var(--fan-rot,0deg)) translateX(var(--fan-x,0px))!important;
+  }
+}
