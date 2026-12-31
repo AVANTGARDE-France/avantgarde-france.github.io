@@ -479,8 +479,7 @@
   height:100%!important;
   object-fit:fill!important;
   opacity:1!important;
-  transform:none!important;
-  animation:none!important;
+  /* Les transformations et animations sont pilotées par le bloc final ci-dessous. */
   filter:drop-shadow(0 24px 34px #000b)!important;
   clip-path:none!important;
   -webkit-clip-path:none!important;
@@ -769,26 +768,27 @@
 }
 
 
-/* Booster vivant : flottement fluide, micro-vibrations plus fréquentes et reflet lumineux régulier. */
+/* ANIMATIONS BOOSTER — source unique, après les règles de découpe du PNG. */
 .collection-page .booster-pack-body-window{
   position:relative!important;
   overflow:hidden!important;
+  isolation:isolate;
 }
 .collection-page .booster-pack-body-window .booster-pack-art{
-  animation:booster-art-idle-motion 2.9s ease-in-out infinite!important;
+  animation:booster-art-idle-motion 2.4s ease-in-out infinite!important;
   transform-origin:50% 52%;
   will-change:transform;
 }
 @keyframes booster-art-idle-motion{
-  0%,100%{transform:translate3d(0,0,0) rotate(0deg)}
-  18%{transform:translate3d(0,-5px,0) rotate(-.35deg)}
-  38%{transform:translate3d(0,-12px,0) rotate(.25deg)}
-  52%{transform:translate3d(0,-10px,0) rotate(-.45deg)}
-  55%{transform:translate3d(-1px,-10px,0) rotate(.65deg)}
-  58%{transform:translate3d(1px,-10px,0) rotate(-.7deg)}
-  61%{transform:translate3d(-.6px,-10px,0) rotate(.45deg)}
-  64%{transform:translate3d(0,-10px,0) rotate(0deg)}
-  82%{transform:translate3d(0,-4px,0) rotate(.2deg)}
+  0%,100%{transform:translate3d(0,0,0) rotate(0)}
+  16%{transform:translate3d(0,-5px,0) rotate(-.35deg)}
+  32%{transform:translate3d(0,-11px,0) rotate(.3deg)}
+  48%{transform:translate3d(0,-8px,0) rotate(-.25deg)}
+  51%{transform:translate3d(-1px,-8px,0) rotate(.65deg)}
+  54%{transform:translate3d(1px,-8px,0) rotate(-.7deg)}
+  57%{transform:translate3d(-1px,-8px,0) rotate(.45deg)}
+  60%{transform:translate3d(0,-8px,0) rotate(0)}
+  82%{transform:translate3d(0,-3px,0) rotate(.2deg)}
 }
 .collection-page .booster-pack-body-window::after{
   content:"";
@@ -802,13 +802,13 @@
   background:linear-gradient(105deg,transparent 0%,#fff0 24%,#fff8d866 46%,#fffdebbd 52%,#fff0 76%,transparent 100%);
   mix-blend-mode:screen;
   transform:skewX(-19deg);
-  animation:booster-light-sweep 3.8s cubic-bezier(.42,0,.24,1) infinite;
+  animation:booster-light-sweep 3.2s ease-in-out infinite;
 }
 @keyframes booster-light-sweep{
-  0%,32%{left:-75%;opacity:0}
-  39%{opacity:.9}
-  61%{left:135%;opacity:.8}
-  68%,100%{left:135%;opacity:0}
+  0%,25%{left:-75%;opacity:0}
+  34%{opacity:.9}
+  62%{left:135%;opacity:.8}
+  70%,100%{left:135%;opacity:0}
 }
 .collection-page .booster-pack.is-tearing .booster-pack-body-window .booster-pack-art,
 .collection-page .booster-pack.is-tearing .booster-pack-body-window::after{
@@ -817,127 +817,4 @@
 @media(prefers-reduced-motion:reduce){
   .collection-page .booster-pack-body-window .booster-pack-art,
   .collection-page .booster-pack-body-window::after{animation:none!important}
-}
-
-
-/* Disposition immersive : le booster reste au centre, les six cartes se déploient de chaque côté. */
-.collection-page .booster-stage{position:relative;isolation:isolate;min-height:720px}
-.collection-page .booster-intro.is-opened{
-  position:absolute!important;
-  z-index:2!important;
-  left:50%!important;
-  top:50%!important;
-  transform:translate(-50%,-50%)!important;
-  animation:none!important;
-  pointer-events:none;
-}
-.collection-page .booster-intro.is-opened .booster-pack{
-  width:clamp(220px,23vw,300px)!important;
-  height:auto!important;
-  aspect-ratio:2/3!important;
-  pointer-events:none;
-}
-.collection-page .reveal-stage{
-  position:absolute!important;
-  inset:0!important;
-  z-index:5!important;
-  width:100%!important;
-  min-height:720px!important;
-  display:block!important;
-  overflow:visible!important;
-  pointer-events:none;
-}
-.collection-page .reveal-stage .reveal-heading{
-  position:absolute!important;
-  top:18px!important;
-  left:0!important;
-  right:0!important;
-  z-index:8!important;
-  pointer-events:none;
-}
-.collection-page .reveal-stage .booster-card-pile{
-  position:absolute!important;
-  left:50%!important;
-  top:50%!important;
-  transform:translate(-50%,-50%)!important;
-  z-index:7!important;
-}
-.collection-page .reveal-stage .card-hand{
-  position:absolute!important;
-  left:50%!important;
-  top:50%!important;
-  width:100%!important;
-  height:150px!important;
-  margin:0!important;
-  transform:translate(-50%,-50%)!important;
-  z-index:8!important;
-  pointer-events:none;
-}
-.collection-page .reveal-stage .hand-card{
-  left:calc(50% - 33px)!important;
-  bottom:0!important;
-  width:66px!important;
-  height:92px!important;
-  pointer-events:auto;
-  box-shadow:0 12px 30px #000b,0 0 0 1px #d6ad5580;
-}
-.collection-page .reveal-stage .hand-card:nth-child(1){--fan-x:-255px!important;--fan-rot:-27deg!important}
-.collection-page .reveal-stage .hand-card:nth-child(2){--fan-x:-190px!important;--fan-rot:-19deg!important}
-.collection-page .reveal-stage .hand-card:nth-child(3){--fan-x:-125px!important;--fan-rot:-10deg!important}
-.collection-page .reveal-stage .hand-card:nth-child(4){--fan-x:125px!important;--fan-rot:10deg!important}
-.collection-page .reveal-stage .hand-card:nth-child(5){--fan-x:190px!important;--fan-rot:19deg!important}
-.collection-page .reveal-stage .hand-card:nth-child(6){--fan-x:255px!important;--fan-rot:27deg!important}
-.collection-page .reveal-stage .hand-card.is-active{
-  transform:translateY(-18px) scale(1.13) rotate(0deg)!important;
-}
-.collection-page .reveal-stage .collected-cards{
-  position:absolute!important;
-  left:50%!important;
-  top:calc(50% + 190px)!important;
-  transform:translateX(-50%)!important;
-  width:min(660px,94vw)!important;
-  z-index:9!important;
-  pointer-events:auto;
-}
-.collection-page .reveal-stage .card-display{
-  position:absolute!important;
-  left:50%!important;
-  top:calc(50% + 180px)!important;
-  transform:translateX(-50%)!important;
-  margin:0!important;
-  z-index:10!important;
-  pointer-events:auto;
-}
-.collection-page .reveal-stage .card-counter,
-.collection-page .reveal-stage .card-instruction,
-.collection-page .reveal-stage .card-navigation,
-.collection-page .reveal-stage #showRecap,
-.collection-page .reveal-stage #newBooster{
-  position:relative!important;
-  z-index:11!important;
-  pointer-events:auto;
-}
-.collection-page .reveal-stage .card-counter{position:absolute!important;top:calc(50% + 390px)!important;left:0;right:0;text-align:center}
-.collection-page .reveal-stage .card-instruction{display:none!important}
-.collection-page .reveal-stage .card-navigation{position:absolute!important;top:calc(50% + 420px)!important;left:0;right:0}
-.collection-page .reveal-stage #showRecap,
-.collection-page .reveal-stage #newBooster{position:absolute!important;top:calc(50% + 465px)!important;left:50%!important;transform:translateX(-50%)!important;white-space:nowrap}
-.collection-page .reveal-stage #newBooster{top:calc(50% + 500px)!important}
-@media(max-width:600px){
- .collection-page .booster-stage{min-height:760px}
- .collection-page .reveal-stage{min-height:760px!important}
- .collection-page .booster-intro.is-opened .booster-pack{width:205px!important}
- .collection-page .reveal-stage .hand-card{width:48px!important;height:70px!important;left:calc(50% - 24px)!important}
- .collection-page .reveal-stage .hand-card:nth-child(1){--fan-x:-158px!important;--fan-rot:-29deg!important}
- .collection-page .reveal-stage .hand-card:nth-child(2){--fan-x:-112px!important;--fan-rot:-20deg!important}
- .collection-page .reveal-stage .hand-card:nth-child(3){--fan-x:-66px!important;--fan-rot:-10deg!important}
- .collection-page .reveal-stage .hand-card:nth-child(4){--fan-x:66px!important;--fan-rot:10deg!important}
- .collection-page .reveal-stage .hand-card:nth-child(5){--fan-x:112px!important;--fan-rot:20deg!important}
- .collection-page .reveal-stage .hand-card:nth-child(6){--fan-x:158px!important;--fan-rot:29deg!important}
- .collection-page .reveal-stage .card-display{top:calc(50% + 165px)!important;width:min(180px,48vw)!important;height:min(250px,68vw)!important}
- .collection-page .reveal-stage .card-counter{top:calc(50% + 300px)!important}
- .collection-page .reveal-stage .card-navigation{top:calc(50% + 330px)!important}
- .collection-page .reveal-stage #showRecap{top:calc(50% + 375px)!important}
- .collection-page .reveal-stage #newBooster{top:calc(50% + 410px)!important}
- .collection-page .reveal-stage .collected-cards{top:calc(50% + 170px)!important}
 }
