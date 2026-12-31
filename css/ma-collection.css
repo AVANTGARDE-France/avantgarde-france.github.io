@@ -506,3 +506,30 @@
   clip-path:inset(13.5% 0 0 0)!important;
   -webkit-clip-path:inset(13.5% 0 0 0)!important;
 }
+
+
+/* Transparence native du PNG : aucun fond ni ombre rectangulaire sur les couches. */
+.booster-pack,
+.booster-pack.is-tearing,
+.booster-pack-body-window,
+.booster-pack-body-window .booster-pack-art,
+.booster-pack .pack-tear-top{
+  background:transparent!important;
+  background-color:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.booster-pack-body-window,
+.booster-pack-body-window .booster-pack-art,
+.booster-pack .pack-tear-top{
+  opacity:1!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+}
+.booster-pack-body-window .booster-pack-art{
+  object-fit:contain!important;
+  mix-blend-mode:normal!important;
+}
+.booster-pack.is-tearing .booster-pack-body-window{
+  background:transparent!important;
+}
