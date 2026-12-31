@@ -494,3 +494,9 @@ main.collection-page{padding-top:0!important}
  .card-detail-panel{padding:12px 0 30px!important}
  .preview-2-card{margin-top:58px!important}
 }
+
+
+/* V48 — réduction de 50 % de l'épaisseur de la tranche 3D. */
+.preview-2-card-inner::before{transform:translateZ(-3px)!important}
+.preview-2-front{transform:translateZ(3px)!important}
+.preview-2-back{transform:rotateY(180deg) translateZ(3px)!important}
