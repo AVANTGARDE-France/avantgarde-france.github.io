@@ -36,6 +36,19 @@
       </div>
       <div class="booster-card-pile" id="boosterCardPile" aria-label="Pile de six cartes à révéler"></div>
       <div class="card-hand" id="cardHand" aria-label="Les cartes révélées du booster"></div>
+      <section class="card-detail-panel" id="cardDetailPanel" hidden aria-label="Détail de la carte">
+        <div class="card-detail-grid">
+          <div class="card-detail-side card-detail-front" id="cardDetailFront" aria-label="Recto de la carte"></div>
+          <div class="card-detail-side card-detail-back" aria-label="Verso de la carte">
+            <div class="card-detail-back-inner">
+              <span class="card-detail-monogram">A</span><strong>AVANT-GARDE</strong>
+              <small>PATRIE · SOUVERAINETÉ · JUSTICE</small><span class="card-detail-back-line"></span>
+              <small>CARTE INSPIRATION</small>
+            </div>
+          </div>
+        </div>
+        <button class="add-to-collection-button" id="addToCollection" type="button">AJOUTER À MA COLLECTION</button>
+      </section>
       <div class="collected-cards" id="collectedCards" aria-label="Cartes révélées et rangées"></div>
       <div class="card-display" id="cardDisplay">
         <button class="collection-card" id="collectionCard" type="button" aria-label="Examiner la carte">
@@ -60,6 +73,9 @@
       <button class="new-booster-button" id="showRecap" type="button">VOIR LES 6 CARTES <span>▦</span></button>
       <button class="new-booster-button" id="newBooster" type="button">OUVRIR UN AUTRE BOOSTER <span>↻</span></button>
     </section>
+  </section>
+  <section class="collection-next-module" id="collectionNextModule" hidden aria-label="Module suivant">
+    <div class="collection-next-kicker">ÉTAPE SUIVANTE</div><h2>MA COLLECTION</h2>
   </section>
   <p class="collection-test-note">VERSION DE TEST · OUVERTURES ILLIMITÉES · AUCUNE CARTE N’EST ENREGISTRÉE</p>
 </main>
