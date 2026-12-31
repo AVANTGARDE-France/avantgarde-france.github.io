@@ -88,27 +88,42 @@ function openPreview(index){
  const signature=document.createElement("div");signature.className="preview-2-signature";
  const name=creator?(creator.anonyme?"Membre anonyme":(creator.nom||"Créateur")):"Avant-gardE";
  signature.textContent=name;ui.previewDescription.append(signature);
- let rotationY=0,rotationX=0,dragStart=null,dragRotationY=0,dragRotationX=0;
+ let rotationY=0,rotationX=0,dragStart=null,dragRotationY=0,dragRotationX=0,activePointerId=null;
  const renderPreview=()=>{ui.previewInner.style.transform="rotateY("+rotationY+"deg) rotateX("+rotationX+"deg)";};
+ const endPreviewDrag=(e)=>{
+  if(activePointerId===null||(e&&e.pointerId!==undefined&&e.pointerId!==activePointerId))return;
+  const id=activePointerId;activePointerId=null;dragStart=null;
+  ui.previewCard.classList.remove("is-dragging");
+  try{if(ui.previewCard.hasPointerCapture?.(id))ui.previewCard.releasePointerCapture(id);}catch(_){}
+ };
  ui.previewCard.dataset.flipped="false";
  ui.previewCard.onpointerdown=e=>{
-  dragStart={x:e.clientX,y:e.clientY,pointerId:e.pointerId};
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  if(!e.isPrimary||activePointerId!==null)return;
+  e.preventDefault();e.stopPropagation();
+  activePointerId=e.pointerId;
+  dragStart={x:e.clientX,y:e.clientY};
   dragRotationY=rotationY;dragRotationX=rotationX;
-  ui.previewCard.setPointerCapture?.(e.pointerId);
+  ui.previewCard.classList.add("is-dragging");
+  try{ui.previewCard.setPointerCapture(e.pointerId);}catch(_){}
  };
  ui.previewCard.onpointermove=e=>{
-  const r=ui.previewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  if(dragStart){
-   rotationY=dragRotationY+(e.clientX-dragStart.x)*.85;
-   rotationX=dragRotationX-(e.clientY-dragStart.y)*.85;
-  }else if(e.pointerType==="mouse"){
-   rotationY=(x-.5)*48;rotationX=(.5-y)*38;
+  if(activePointerId!==null){
+   if(e.pointerId!==activePointerId)return;
+   e.preventDefault();
+   rotationY=dragRotationY+(e.clientX-dragStart.x)*.9;
+   rotationX=dragRotationX-(e.clientY-dragStart.y)*.9;
+   renderPreview();return;
   }
-  renderPreview();
+  if(e.pointerType==="mouse"){
+   const r=ui.previewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   rotationY=(x-.5)*48;rotationX=(.5-y)*38;renderPreview();
+  }
  };
- ui.previewCard.onpointerup=()=>{dragStart=null;};
- ui.previewCard.onpointercancel=()=>{dragStart=null;};
- ui.previewCard.onpointerleave=()=>{if(!dragStart&&rotationY===0&&rotationX===0)renderPreview();};
+ ui.previewCard.onpointerup=e=>endPreviewDrag(e);
+ ui.previewCard.onpointercancel=e=>endPreviewDrag(e);
+ ui.previewCard.onlostpointercapture=e=>endPreviewDrag(e);
+ ui.previewCard.onpointerleave=()=>{if(activePointerId===null&&rotationY===0&&rotationX===0)renderPreview();};
  ui.previewCard.onclick=e=>e.stopPropagation();
  ui.previewCard.onkeydown=e=>{
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();rotationY+=(e.key==="ArrowRight"?15:-15);renderPreview();}
