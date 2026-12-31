@@ -649,3 +649,50 @@
 @media(prefers-reduced-motion:reduce){
   .booster-intro.is-zoomed .booster-pack{animation:none!important;translate:0 0!important}
 }
+
+
+/* FIX FINAL — transparence native du booster, y compris pendant la déchirure.
+   Le bouton et ses fenêtres ne doivent jamais peindre de rectangle.
+   L'ombre est portée par les pixels opaques du PNG uniquement. */
+.collection-page .booster-intro,
+.collection-page .booster-intro.is-zoomed,
+.collection-page .booster-intro.is-zoomed .booster-pack,
+.collection-page button.booster-pack,
+.collection-page .booster-pack,
+.collection-page .booster-pack-body-window,
+.collection-page .booster-pack-body-window::before,
+.collection-page .booster-pack-body-window::after,
+.collection-page .booster-pack .pack-tear-top{
+  background:transparent!important;
+  background-color:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.collection-page .booster-intro.is-zoomed,
+.collection-page .booster-intro.is-zoomed .booster-pack{
+  filter:none!important;
+  -webkit-filter:none!important;
+}
+.collection-page .booster-pack-body-window{
+  overflow:hidden!important;
+  isolation:isolate;
+}
+.collection-page .booster-pack-body-window .booster-pack-art{
+  background:transparent!important;
+  mix-blend-mode:normal!important;
+  filter:drop-shadow(12px 17px 12px rgba(0,0,0,.42))!important;
+  -webkit-filter:drop-shadow(12px 17px 12px rgba(0,0,0,.42))!important;
+}
+.collection-page .booster-pack .pack-tear-top{
+  background:transparent!important;
+  filter:drop-shadow(8px 10px 7px rgba(0,0,0,.34))!important;
+  -webkit-filter:drop-shadow(8px 10px 7px rgba(0,0,0,.34))!important;
+}
+.collection-page .booster-pack.is-tearing,
+.collection-page .booster-pack.is-tearing .booster-pack-body-window{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.collection-page .booster-pack.is-tearing .booster-pack-body-window .booster-pack-art{
+  background:transparent!important;
+}
