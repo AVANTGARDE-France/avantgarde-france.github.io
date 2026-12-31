@@ -819,28 +819,35 @@
   animation:none!important;
   transform:none!important;
 }
-/* Rayon lumineux diagonal autonome : pas de masque image ni de filtre Safari. */
+/* Reflet limité à l'alpha du PNG complet : aucun débordement sur le fond transparent.
+   Il est actif uniquement tant que le sachet est fermé. */
 .collection-page .booster-pack-body-window::after{
   content:""!important;
   position:absolute!important;
-  inset:-15% -5%!important;
+  inset:0!important;
   z-index:5!important;
   display:block!important;
   pointer-events:none!important;
   opacity:0!important;
-  background:linear-gradient(108deg,transparent 0%,transparent 38%,#fff2 43%,#fff9 48%,#fffdebdc 50%,#fff7 53%,transparent 60%,transparent 100%)!important;
-  /* Le reflet reste dans la silhouette du sachet, sans déborder sur le décor transparent. */
-  clip-path:polygon(30% 9%,43% 9%,70% 91%,57% 91%)!important;
-  -webkit-clip-path:polygon(30% 9%,43% 9%,70% 91%,57% 91%)!important;
+  background:linear-gradient(108deg,transparent 0%,transparent 35%,#fff2 42%,#fff8 47%,#fffdebdc 50%,#fff7 53%,transparent 61%,transparent 100%)!important;
+  -webkit-mask-image:url("image/booster%20model.png")!important;
+  mask-image:url("image/booster%20model.png")!important;
+  -webkit-mask-repeat:no-repeat!important;
+  mask-repeat:no-repeat!important;
+  -webkit-mask-position:center!important;
+  mask-position:center!important;
+  -webkit-mask-size:100% 100%!important;
+  mask-size:100% 100%!important;
   animation:booster-light-sweep 3.8s ease-in-out infinite!important;
 }
 @keyframes booster-light-sweep{
-  0%,12%{transform:translateX(-125%);opacity:0}
+  0%,12%{transform:translateX(-115%);opacity:0}
   24%{opacity:.95}
-  68%{transform:translateX(125%);opacity:.9}
-  82%,100%{transform:translateX(125%);opacity:0}
+  68%{transform:translateX(115%);opacity:.9}
+  82%,100%{transform:translateX(115%);opacity:0}
 }
-.collection-page .booster-pack.is-tearing .booster-pack-body-window::after{
+.collection-page .booster-pack.is-tearing .booster-pack-body-window::after,
+.collection-page .booster-intro.is-opened .booster-pack-body-window::after{
   animation:none!important;
   opacity:0!important;
 }
