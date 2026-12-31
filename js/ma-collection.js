@@ -39,7 +39,7 @@ function updateCard(index){
  
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
 }
-function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const cardWidth=button.getBoundingClientRect().width|| (mobile?78:120);const safeStep=Math.max(0,(window.innerWidth-cardWidth-28)/5);const step=Math.min(mobile?54:120,safeStep);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?44:60);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?25:26))+"deg");}
+function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const cardWidth=mobile?Math.min(104,Math.max(70,window.innerWidth*.20)):132;const safeStep=Math.max(0,(window.innerWidth-cardWidth-24)/5);const step=Math.min(mobile?38:92,safeStep);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?62:78);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?29:30))+"deg");}
 function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
