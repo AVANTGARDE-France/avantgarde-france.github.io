@@ -818,3 +818,126 @@
   .collection-page .booster-pack-body-window .booster-pack-art,
   .collection-page .booster-pack-body-window::after{animation:none!important}
 }
+
+
+/* Disposition immersive : le booster reste au centre, les six cartes se déploient de chaque côté. */
+.collection-page .booster-stage{position:relative;isolation:isolate;min-height:720px}
+.collection-page .booster-intro.is-opened{
+  position:absolute!important;
+  z-index:2!important;
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  animation:none!important;
+  pointer-events:none;
+}
+.collection-page .booster-intro.is-opened .booster-pack{
+  width:clamp(220px,23vw,300px)!important;
+  height:auto!important;
+  aspect-ratio:2/3!important;
+  pointer-events:none;
+}
+.collection-page .reveal-stage{
+  position:absolute!important;
+  inset:0!important;
+  z-index:5!important;
+  width:100%!important;
+  min-height:720px!important;
+  display:block!important;
+  overflow:visible!important;
+  pointer-events:none;
+}
+.collection-page .reveal-stage .reveal-heading{
+  position:absolute!important;
+  top:18px!important;
+  left:0!important;
+  right:0!important;
+  z-index:8!important;
+  pointer-events:none;
+}
+.collection-page .reveal-stage .booster-card-pile{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  z-index:7!important;
+}
+.collection-page .reveal-stage .card-hand{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  width:100%!important;
+  height:150px!important;
+  margin:0!important;
+  transform:translate(-50%,-50%)!important;
+  z-index:8!important;
+  pointer-events:none;
+}
+.collection-page .reveal-stage .hand-card{
+  left:calc(50% - 33px)!important;
+  bottom:0!important;
+  width:66px!important;
+  height:92px!important;
+  pointer-events:auto;
+  box-shadow:0 12px 30px #000b,0 0 0 1px #d6ad5580;
+}
+.collection-page .reveal-stage .hand-card:nth-child(1){--fan-x:-255px!important;--fan-rot:-27deg!important}
+.collection-page .reveal-stage .hand-card:nth-child(2){--fan-x:-190px!important;--fan-rot:-19deg!important}
+.collection-page .reveal-stage .hand-card:nth-child(3){--fan-x:-125px!important;--fan-rot:-10deg!important}
+.collection-page .reveal-stage .hand-card:nth-child(4){--fan-x:125px!important;--fan-rot:10deg!important}
+.collection-page .reveal-stage .hand-card:nth-child(5){--fan-x:190px!important;--fan-rot:19deg!important}
+.collection-page .reveal-stage .hand-card:nth-child(6){--fan-x:255px!important;--fan-rot:27deg!important}
+.collection-page .reveal-stage .hand-card.is-active{
+  transform:translateY(-18px) scale(1.13) rotate(0deg)!important;
+}
+.collection-page .reveal-stage .collected-cards{
+  position:absolute!important;
+  left:50%!important;
+  top:calc(50% + 190px)!important;
+  transform:translateX(-50%)!important;
+  width:min(660px,94vw)!important;
+  z-index:9!important;
+  pointer-events:auto;
+}
+.collection-page .reveal-stage .card-display{
+  position:absolute!important;
+  left:50%!important;
+  top:calc(50% + 180px)!important;
+  transform:translateX(-50%)!important;
+  margin:0!important;
+  z-index:10!important;
+  pointer-events:auto;
+}
+.collection-page .reveal-stage .card-counter,
+.collection-page .reveal-stage .card-instruction,
+.collection-page .reveal-stage .card-navigation,
+.collection-page .reveal-stage #showRecap,
+.collection-page .reveal-stage #newBooster{
+  position:relative!important;
+  z-index:11!important;
+  pointer-events:auto;
+}
+.collection-page .reveal-stage .card-counter{position:absolute!important;top:calc(50% + 390px)!important;left:0;right:0;text-align:center}
+.collection-page .reveal-stage .card-instruction{display:none!important}
+.collection-page .reveal-stage .card-navigation{position:absolute!important;top:calc(50% + 420px)!important;left:0;right:0}
+.collection-page .reveal-stage #showRecap,
+.collection-page .reveal-stage #newBooster{position:absolute!important;top:calc(50% + 465px)!important;left:50%!important;transform:translateX(-50%)!important;white-space:nowrap}
+.collection-page .reveal-stage #newBooster{top:calc(50% + 500px)!important}
+@media(max-width:600px){
+ .collection-page .booster-stage{min-height:760px}
+ .collection-page .reveal-stage{min-height:760px!important}
+ .collection-page .booster-intro.is-opened .booster-pack{width:205px!important}
+ .collection-page .reveal-stage .hand-card{width:48px!important;height:70px!important;left:calc(50% - 24px)!important}
+ .collection-page .reveal-stage .hand-card:nth-child(1){--fan-x:-158px!important;--fan-rot:-29deg!important}
+ .collection-page .reveal-stage .hand-card:nth-child(2){--fan-x:-112px!important;--fan-rot:-20deg!important}
+ .collection-page .reveal-stage .hand-card:nth-child(3){--fan-x:-66px!important;--fan-rot:-10deg!important}
+ .collection-page .reveal-stage .hand-card:nth-child(4){--fan-x:66px!important;--fan-rot:10deg!important}
+ .collection-page .reveal-stage .hand-card:nth-child(5){--fan-x:112px!important;--fan-rot:20deg!important}
+ .collection-page .reveal-stage .hand-card:nth-child(6){--fan-x:158px!important;--fan-rot:29deg!important}
+ .collection-page .reveal-stage .card-display{top:calc(50% + 165px)!important;width:min(180px,48vw)!important;height:min(250px,68vw)!important}
+ .collection-page .reveal-stage .card-counter{top:calc(50% + 300px)!important}
+ .collection-page .reveal-stage .card-navigation{top:calc(50% + 330px)!important}
+ .collection-page .reveal-stage #showRecap{top:calc(50% + 375px)!important}
+ .collection-page .reveal-stage #newBooster{top:calc(50% + 410px)!important}
+ .collection-page .reveal-stage .collected-cards{top:calc(50% + 170px)!important}
+}
