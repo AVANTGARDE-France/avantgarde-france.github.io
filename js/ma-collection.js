@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const ui = {
  intro:$("boosterIntro"),pack:$("boosterPack"),hint:$("boosterHint"),open:$("openBooster"),
  reveal:$("revealStage"),pile:$("boosterCardPile"),hand:$("cardHand"),detail:$("cardDetailPanel"),
- detailFront:$("cardDetailFront"),detailBack:$("cardDetailBack"),add:$("addToCollection"),nextModule:$("collectionNextModule"),
+ detailFront:$("cardDetailFront"),detailBack:$("cardDetailBack"),previewCard:$("preview2Card"),previewInner:$("preview2CardInner"),previewDescription:$("preview2Description"),add:$("addToCollection"),nextModule:$("collectionNextModule"),
  cardDisplay:$("cardDisplay"),card:$("collectionCard"),image:$("collectionCardImage"),
  mediaMark:$("collectionCardMediaMark"),title:$("collectionCardTitle"),tagline:$("collectionCardTagline"),
  counter:$("cardCounter"),previous:$("previousCard"),next:$("nextCard"),recap:$("showRecap"),
@@ -14,7 +14,7 @@ const ui = {
 for(const [key,value] of Object.entries(ui)) if(!["hint","open","counter","previous","next","recap","newBooster"].includes(key)&&!value) throw new Error("Ma Collection : élément manquant "+key);
 const COUNT=6;let inspirationMenus=[],inspirationSubmenus=[];const AUDIO_BASE="https://politi-cards.com/audio/boosters/";
 const sounds=Object.fromEntries(["tear","release","slide","flip","turn","foil","gather"].map(n=>[n,new Audio(AUDIO_BASE+n+".mp3")]));
-let sourceCards=[],cards=[],phase="loading",selected=-1,recapVisible=false,touchStartY=null,generation=0;
+let sourceCards=[],cards=[],creatorProfiles=new Map(),phase="loading",selected=-1,recapVisible=false,touchStartY=null,generation=0;
 const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
 const text=value=>String(value??"").replace(/\s+/g," ").trim();
 const isVideo=url=>/(?:youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly)|\.(?:mp4|m4v|webm|ogv|ogg|mov|m3u8)(?:[?#]|$)/i.test(String(url||""));
@@ -71,17 +71,41 @@ function buildInspirationBack(item){
 function openPreview(index){
  if(!["fan","preview"].includes(phase)||!cards[index])return;
  if(phase==="preview"&&selected===index){closePreview();return;}
- selected=index;const item=cards[index];ui.detailFront.replaceChildren(buildInspirationFront(item));ui.detailBack.replaceChildren(buildInspirationBack(item));
- ui.detailFront.style.zIndex="5";ui.detailBack.style.zIndex="4";
- ui.detailFront.onclick=e=>{e.stopPropagation();ui.detailFront.style.zIndex="6";ui.detailBack.style.zIndex="5";};
- ui.detailBack.onclick=e=>{e.stopPropagation();ui.detailBack.style.zIndex="6";ui.detailFront.style.zIndex="5";};
- ui.detailFront.style.pointerEvents="auto";ui.detailBack.style.pointerEvents="auto";
+ selected=index;const item=cards[index];
+ ui.detailFront.replaceChildren(buildInspirationFront(item));
+ const back=document.createElement("div");back.className="preview-2-original-back";
+ const content=document.createElement("div");content.className="preview-2-original-content";
+ content.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
+ back.append(content);ui.detailBack.replaceChildren(back);
+ ui.previewInner.style.transform="rotateY(0deg)";
+ ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");
+ const creator= item.created_by ? creatorProfiles.get(String(item.created_by)) : null;
+ ui.previewDescription.replaceChildren();
+ const description=document.createElement("div");description.className="preview-2-description-content";
+ description.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de description.</p>";
+ ui.previewDescription.append(description);
+ const signature=document.createElement("div");signature.className="preview-2-signature";
+ const name=creator?(creator.anonyme?"Membre anonyme":(creator.nom||"Créateur")):"Avant-gardE";
+ signature.textContent=name;ui.previewDescription.append(signature);
+ ui.previewCard.onpointermove=e=>{
+  if(e.pointerType==="touch")return;
+  const r=ui.previewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  const dx=(x-.5)*34,dy=(y-.5)*28;
+  ui.previewCard.style.setProperty("--preview-x",dx.toFixed(1)+"px");
+  ui.previewCard.style.setProperty("--preview-y",dy.toFixed(1)+"px");
+  ui.previewInner.style.transform="rotateY("+((x-.5)*150).toFixed(1)+"deg) rotateX("+((.5-y)*16).toFixed(1)+"deg)";
+ };
+ ui.previewCard.onpointerleave=()=>{ui.previewCard.style.setProperty("--preview-x","0px");ui.previewCard.style.setProperty("--preview-y","0px");ui.previewInner.style.transform="rotateY(0deg) rotateX(0deg)";};
+ ui.previewCard.onclick=()=>{const current=getComputedStyle(ui.previewInner).transform;ui.previewInner.style.transform=current.includes("matrix3d")&&Math.abs(Number(current.match(/matrix3d\\(([^,]+)/)?.[1]||1))<.2?"rotateY(0deg)":"rotateY(180deg)";};
  [...ui.hand.children].forEach(node=>{const active=Number(node.dataset.cardIndex)===selected;node.classList.toggle("is-active",active);node.setAttribute("aria-current",active?"true":"false");});
- 
  setPhase("preview");play("foil",.35);
 }
 function closePreview(){
- if(phase!=="preview")return;ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();ui.detailFront.onclick=null;ui.detailBack.onclick=null;ui.detailFront.style.pointerEvents="";ui.detailBack.style.pointerEvents="";setPhase("fan");
+ if(phase!=="preview")return;
+ ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();ui.previewDescription.replaceChildren();
+ ui.previewCard.onpointermove=null;ui.previewCard.onpointerleave=null;ui.previewCard.onclick=null;
+ ui.previewInner.style.transform="";ui.previewCard.style.removeProperty("--preview-x");ui.previewCard.style.removeProperty("--preview-y");
+ setPhase("fan");
 }
 function makePileCard(item,index,token){
  const b=document.createElement("button");b.type="button";b.className="pile-card";
@@ -113,6 +137,8 @@ async function loadCards(){
  ]);
  for(const result of [contentResult,menuResult,subResult])if(result.error)throw result.error;
  sourceCards=(contentResult.data||[]).filter(item=>text(item.titre));
+ const creatorIds=[...new Set(sourceCards.map(item=>item.created_by).filter(Boolean).map(String))];
+ if(creatorIds.length){const profiles=await supabase.from("profiles").select("id,nom,anonyme").in("id",creatorIds);if(profiles.error)throw profiles.error;creatorProfiles=new Map((profiles.data||[]).map(profile=>[String(profile.id),profile]));}
  inspirationMenus=menuResult.data||[];inspirationSubmenus=subResult.data||[];
  if(!sourceCards.length){phase="unavailable";if(ui.open){ui.open.disabled=true;ui.open.textContent="AUCUNE CARTE DISPONIBLE";}}else{phase="ready";if(ui.open)ui.open.disabled=false;}
 }
@@ -120,7 +146,7 @@ function resetBooster(){
  generation++;cards=[];selected=-1;recapVisible=false;ui.reveal.hidden=true;ui.intro.hidden=false;
  ui.intro.classList.remove("is-tearing","is-opened");ui.pack.classList.remove("is-tearing","is-opened");
  if(ui.hint){ui.hint.hidden=true;ui.hint.textContent="";}if(ui.open)ui.open.hidden=true;ui.pile.replaceChildren();ui.hand.replaceChildren();
- ui.detail.hidden=true;ui.add.hidden=true;ui.nextModule.hidden=true;ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();
+ ui.detail.hidden=true;ui.add.hidden=true;ui.nextModule.hidden=true;ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();ui.previewDescription.replaceChildren();
  ui.card.classList.remove("is-flipped","is-inspecting","is-turning");ui.card.style.transform="";ui.reveal.classList.remove("is-fan-ready","is-recap");phase="ready";
 }
 ui.pack.addEventListener("click",openBooster);
