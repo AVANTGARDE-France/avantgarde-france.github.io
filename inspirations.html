@@ -1844,7 +1844,6 @@ async function runShare(actionButton){
  const source=document.getElementById("projectModalFront");
  const card=source?.querySelector(":scope > .project-card")||source?.querySelector(".project-card");
  if(!source||!card||!modal?.classList.contains("open")){status("Ouvre une carte Inspiration avant de partager.");return}
- modal.dataset.cardStage="VERSO";
   if(document.getElementById("projectModalContent")?.dataset.itemValidated!=="true"){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
  const isMobileDownload=actionButton===mobileDownloadButton;
  const label=actionButton.querySelector(".inspiration-share-label");
