@@ -121,7 +121,7 @@ async function readSse(stream){
 
 async function videoToPingPongGif(videoUrl){
  await waitForGifLibrary();
- const video=document.createElement("video");video.crossOrigin="anonymous";video.muted=true;video.playsInline=true;video.preload="auto";video.src=videoUrl;
+ const video=document.createElement("video");if(/^https?:/i.test(videoUrl))video.crossOrigin="anonymous";video.muted=true;video.playsInline=true;video.preload="auto";video.src=videoUrl;
  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("La vidéo générée ne peut pas être lue pour la conversion GIF (accès vidéo/CORS)."));});
  const duration=Math.min(4.5,video.duration||4.5),fps=8,total=Math.max(2,Math.floor(duration*fps));
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
