@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { buildInspirationCardMarkup } from "./inspiration-card-renderer.js";
 
 /* Ma Collection : machine à états unique, sans anciens gestionnaires parallèles. */
 const $ = id => document.getElementById(id);
@@ -49,17 +50,11 @@ function makeFanCard(item,index){
  b.addEventListener("click",()=>openPreview(index));return b;
 }
 function buildInspirationFront(item){
- const card=document.createElement("article");card.className="project-card";card.dataset.accrochePosition=item.accroche_position||"center";
- const media=document.createElement("div");media.className="project-card-image-wrap";media.setAttribute("aria-hidden","true");
- if(item.photo_url&&!isVideo(item.photo_url)){const image=document.createElement("img");image.className="project-card-image";image.src=item.photo_url;image.alt="";image.loading="eager";media.append(image);}
- else if(item.photo_url){media.dataset.inspirationMediaUrl=item.photo_url;}
- const titleWrap=document.createElement("div");titleWrap.className="project-card-top";const title=document.createElement("h2");title.className="project-card-title";title.textContent=text(item.titre);titleWrap.append(title);
- const menu=inspirationMenus.find(x=>String(x.id)===String(item.menu_id))?.titre||"";
- const sub=inspirationSubmenus.find(x=>String(x.id)===String(item.sous_menu_id))?.titre||"";
- const taxonomy=document.createElement("div");taxonomy.className="project-card-taxonomy";taxonomy.setAttribute("aria-label","Rubrique");taxonomy.textContent=[menu,sub].filter(Boolean).join(" · ");
- const center=document.createElement("div");center.className="project-card-center";const quote=document.createElement("p");quote.className="project-card-tagline";quote.textContent=text(item.accroche);center.append(quote);
- const brand=document.createElement("footer");brand.className="inspiration-card-brand";brand.setAttribute("aria-label","Avant-gardE");brand.innerHTML='<span class="brand-name"><span class="brand-a">A</span><span class="brand-middle">vant-gard</span><span class="brand-e">E</span></span><span class="brand-principles">PATRIE · SOUVERAINETÉ · JUSTICE · LIBERTÉ</span>';
- card.append(media,titleWrap,taxonomy,center,brand);return card;
+ const menuName=inspirationMenus.find(x=>String(x.id)===String(item.menu_id))?.titre||"";
+ const subName=inspirationSubmenus.find(x=>String(x.id)===String(item.sous_menu_id))?.titre||"";
+ const template=document.createElement("template");
+ template.innerHTML=buildInspirationCardMarkup(item,{menuName,subName,interactive:false});
+ return template.content.firstElementChild;
 }
 function buildInspirationBack(item){
  const back=document.createElement("div");back.className="collection-inspiration-back";
