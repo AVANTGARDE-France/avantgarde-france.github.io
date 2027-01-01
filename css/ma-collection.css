@@ -536,3 +536,18 @@ main.collection-page{padding-top:0!important}
 @keyframes jackpot-confetti-fall{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--confetti-x),var(--confetti-y)) rotate(820deg)}}
 @keyframes jackpot-backdrop{0%,75%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.jackpot-card,.jackpot-confetti,.jackpot-burst,.jackpot-headline{animation-duration:.01ms!important}}
+
+
+/* Canonical fan face: render the exact shared native card recto, not a thumbnail substitute. */
+.hand-card{transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important}
+.hand-card-front{transform:rotateY(0deg)!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
+.hand-card-back{transform:rotateY(180deg)!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
+.hand-card-front>.project-card{display:flex!important;position:relative!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:4/5!important;box-sizing:border-box!important;border-radius:8px!important;overflow:hidden!important}
+.hand-card-front .project-card-image-wrap{position:absolute!important;inset:0!important}
+.hand-card-front .project-card-image{width:100%!important;height:100%!important;object-fit:contain!important}
+.hand-card-front .project-card-title{font-size:clamp(5px,1.1vw,8px)!important;letter-spacing:.5px!important}
+.hand-card-front .project-card-tagline{font-size:clamp(7px,1.5vw,11px)!important;line-height:1.2!important}
+.hand-card-front .inspiration-card-brand{font-size:clamp(6px,1.1vw,9px)!important}
+
+/* Single effective tear duration, synchronized with openBooster() in ma-collection.js. */
+.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-locked-v35 1.5s linear forwards!important}
