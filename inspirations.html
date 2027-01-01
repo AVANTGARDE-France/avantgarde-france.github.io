@@ -1295,14 +1295,17 @@ body.inspiration-create-open{overflow:hidden}
 #projectModal .project-modal-panel{pointer-events:none!important}
 #projectModal .inspiration-preview-layout,#projectModal .inspiration-preview-layout *{pointer-events:auto}
 #projectModal .inspiration-preview-card-column{width:330px;flex:0 0 330px}
-#projectModalCard{width:165px!important;height:206.25px!important;flex-basis:165px!important}
-#projectModalFront>.project-card{width:100%!important;height:100%!important;zoom:2!important;transform:none!important}
+#projectModalCard{width:165px!important;height:206.25px!important;flex-basis:165px!important;overflow:visible!important}
+#projectModalCard .project-modal-card-inner,#projectModalCard .project-modal-front{overflow:visible!important}
+#projectModalFront>.project-card{width:100%!important;height:100%!important;zoom:1!important;transform:none!important}
+#projectModalFront>.project-card.is-enlarged{zoom:2!important}
 #projectModal .inspiration-preview-description{width:330px;max-width:100%}
-#projectModal .inspiration-preview-toolbar{z-index:10}
+#projectModal .inspiration-preview-toolbar{z-index:10;pointer-events:auto!important}
+#projectModal .project-modal-back-close,#projectModal #inspirationSocialChooser{pointer-events:auto!important}
 @media(max-width:620px){
  #projectModal .inspiration-preview-card-column{width:285px;flex:0 1 285px}
  #projectModalCard{width:142.5px!important;height:178.125px!important;flex-basis:142.5px!important}
- #projectModalFront>.project-card{zoom:2!important}
+ #projectModalFront>.project-card.is-enlarged{zoom:2!important}
  #projectModal .inspiration-preview-description{width:285px;max-width:100%}
 }
 </style><div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
