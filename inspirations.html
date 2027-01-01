@@ -1268,7 +1268,7 @@ body.inspiration-create-open{overflow:hidden}
    <p>Enregistre l’image ChatGPT puis sélectionne-la ici (PNG, JPG ou WebP, 8 Mo maximum). La génération démarre automatiquement dès que l’image est chargée.</p>
    <input id="inspirationAiGifSource" type="file" accept="image/png,image/jpeg,image/webp">
    <img id="inspirationAiGifSourcePreview" alt="Image source" hidden style="display:block;max-width:100%;max-height:180px;margin:10px auto;object-fit:contain">
-   <button type="button" id="inspirationAiGifGenerate" class="inspiration-ai-gif-primary" disabled>Générer le GIF animé</button>
+   <button type="button" id="inspirationAiGifGenerate" class="inspiration-ai-gif-primary" disabled hidden>Générer le GIF animé</button>
    <div id="inspirationAiGifProgress" class="inspiration-ai-gif-status" role="status" aria-live="polite"></div>
   </div>
   <div class="inspiration-ai-gif-step">
@@ -1862,7 +1862,7 @@ mobileDownloadButton?.addEventListener("click",event=>{
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
 <!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
 <script type="module" src="js/inspirations-create.js?v=20261228-auth-anon-fix-2"></script>
-<script type="module" src="js/inspirations-ai-gif.js?v=20270101-wan22-auto-generate-1"></script>
+<script type="module" src="js/inspirations-ai-gif.js?v=20270101-wan22-auto-generate-2"></script>
 
 </body>
 </html>
