@@ -1295,10 +1295,12 @@ body.inspiration-create-open{overflow:hidden}
 #projectModal .project-modal-panel{pointer-events:none!important}
 #projectModal .inspiration-preview-layout,#projectModal .inspiration-preview-layout *{pointer-events:auto}
 #projectModal .inspiration-preview-card-column{width:330px;flex:0 0 330px}
-#projectModalCard{width:165px!important;height:206.25px!important;flex-basis:165px!important;overflow:visible!important}
-#projectModalCard .project-modal-card-inner,#projectModalCard .project-modal-front{overflow:visible!important}
-#projectModalFront>.project-card{width:100%!important;height:100%!important;zoom:1!important;transform:none!important}
-#projectModalFront>.project-card.is-enlarged{zoom:2!important}
+#projectModalCard{width:330px!important;height:412.5px!important;flex-basis:330px!important;overflow:visible!important}
+#projectModalCard .project-modal-card-inner{overflow:visible!important;border:0!important;border-radius:15px!important;box-shadow:0 0 0 2px #c99b45,0 12px 30px #000b!important}
+#projectModalCard .project-modal-card-inner:after{content:"";position:absolute;z-index:5;top:3px;right:-7px;bottom:3px;width:7px;transform:skewY(-7deg);transform-origin:left center;background:linear-gradient(90deg,#7a5424,#f0d58a 45%,#6b461e);border-radius:0 4px 4px 0;box-shadow:2px 2px 5px #0008;pointer-events:none}
+#projectModalCard .project-modal-front{overflow:visible!important}
+#projectModalFront>.project-card{position:absolute!important;left:50%!important;top:50%!important;width:var(--inspiration-native-width)!important;height:var(--inspiration-native-height)!important;min-width:0!important;max-width:none!important;aspect-ratio:4/5!important;margin:0!important;zoom:1!important;transform:translate(-50%,-50%) scale(2)!important;transform-origin:center!important}
+#projectModalFront>.project-card.is-enlarged{zoom:1!important}
 #projectModal .inspiration-preview-description{width:330px;max-width:100%}
 #projectModal .inspiration-preview-toolbar{z-index:10;pointer-events:auto!important}
 #projectModal .project-modal-back-close,#projectModal #inspirationSocialChooser{pointer-events:auto!important}
@@ -1556,8 +1558,8 @@ function openInspirationCard(cardElement){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(modal.dataset.cardStage!=="AGRANDISSEMENT")return;
   cardElement.classList.add("is-enlarged");
-  modalCard.style.width="165px";
-  modalCard.style.height="206.25px";
+  modalCard.style.width=(rect.width*2)+"px";
+  modalCard.style.height=(rect.height*2)+"px";
  }));
  window.setTimeout(()=>{
   if(modal?.classList.contains("open")&&modal.dataset.cardStage==="AGRANDISSEMENT")modal.dataset.cardStage="RECTO_AGRANDI";
