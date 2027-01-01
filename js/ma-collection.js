@@ -92,20 +92,41 @@ function openPreview(index){
  const name=creator?(creator.anonyme?"Membre anonyme":(creator.nom||"Créateur")):"Avant-gardE";
  signature.textContent=name;ui.previewDescription.append(signature);
  let rotationY=0,rotationX=0,dragStart=null,dragRotationY=0,dragRotationX=0,activePointerId=null;
+ let lastPointer=null,velocityY=0,velocityX=0,inertiaFrame=0,inertiaActive=false;
  const renderPreview=()=>{ui.previewInner.style.transform="rotateY("+rotationY+"deg) rotateX("+rotationX+"deg)";};
+ const stopPreviewInertia=()=>{
+  if(inertiaFrame)cancelAnimationFrame(inertiaFrame);
+  inertiaFrame=0;inertiaActive=false;velocityY=0;velocityX=0;
+ };
+ const startPreviewInertia=()=>{
+  if(Math.abs(velocityY)<.012&&Math.abs(velocityX)<.012)return;
+  inertiaActive=true;let previous=performance.now();
+  const tick=now=>{
+   const elapsed=Math.min(40,Math.max(1,now-previous));previous=now;
+   const scale=elapsed/16.667;
+   rotationY+=velocityY*elapsed;rotationX+=velocityX*elapsed;
+   const friction=Math.pow(.94,scale);
+   velocityY*=friction;velocityX*=friction;renderPreview();
+   if(Math.abs(velocityY)<.012&&Math.abs(velocityX)<.012){stopPreviewInertia();return;}
+   inertiaFrame=requestAnimationFrame(tick);
+  };
+  inertiaFrame=requestAnimationFrame(tick);
+ };
  const endPreviewDrag=(e)=>{
   if(activePointerId===null||(e&&e.pointerId!==undefined&&e.pointerId!==activePointerId))return;
-  const id=activePointerId;activePointerId=null;dragStart=null;
+  const id=activePointerId;activePointerId=null;dragStart=null;lastPointer=null;
   ui.previewCard.classList.remove("is-dragging");
   try{if(ui.previewCard.hasPointerCapture?.(id))ui.previewCard.releasePointerCapture(id);}catch(_){}
+  startPreviewInertia();
  };
  ui.previewCard.dataset.flipped="false";
  ui.previewCard.onpointerdown=e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;
   if(!e.isPrimary||activePointerId!==null)return;
-  e.preventDefault();e.stopPropagation();
+  e.preventDefault();e.stopPropagation();stopPreviewInertia();
   activePointerId=e.pointerId;
   dragStart={x:e.clientX,y:e.clientY};
+  lastPointer={x:e.clientX,y:e.clientY,time:performance.now()};
   dragRotationY=rotationY;dragRotationX=rotationX;
   ui.previewCard.classList.add("is-dragging");
   try{ui.previewCard.setPointerCapture(e.pointerId);}catch(_){}
@@ -114,10 +135,16 @@ function openPreview(index){
   if(activePointerId!==null){
    if(e.pointerId!==activePointerId)return;
    e.preventDefault();
+   const now=performance.now(),dt=lastPointer?Math.max(1,now-lastPointer.time):16;
+   const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;
+   const instantY=dx*.9/dt,instantX=-dy*.9/dt;
+   velocityY=velocityY*.35+instantY*.65;velocityX=velocityX*.35+instantX*.65;
+   lastPointer={x:e.clientX,y:e.clientY,time:now};
    rotationY=dragRotationY+(e.clientX-dragStart.x)*.9;
    rotationX=dragRotationX-(e.clientY-dragStart.y)*.9;
    renderPreview();return;
   }
+  if(inertiaActive)return;
   if(e.pointerType==="mouse"){
    const r=ui.previewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
    rotationY=(x-.5)*48;rotationX=(.5-y)*38;renderPreview();
@@ -126,7 +153,7 @@ function openPreview(index){
  ui.previewCard.onpointerup=e=>endPreviewDrag(e);
  ui.previewCard.onpointercancel=e=>endPreviewDrag(e);
  ui.previewCard.onlostpointercapture=e=>endPreviewDrag(e);
- ui.previewCard.onpointerleave=()=>{if(activePointerId===null&&rotationY===0&&rotationX===0)renderPreview();};
+ ui.previewCard.onpointerleave=()=>{if(activePointerId===null&&!inertiaActive&&rotationY===0&&rotationX===0)renderPreview();};
  ui.previewCard.onclick=e=>e.stopPropagation();
  ui.previewCard.onkeydown=e=>{
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();rotationY+=(e.key==="ArrowRight"?15:-15);renderPreview();}
