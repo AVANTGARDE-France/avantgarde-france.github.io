@@ -1258,14 +1258,12 @@ body.inspiration-create-open{overflow:hidden}
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
   <h2 id="inspirationAiGifTitle">Créer un GIF animé avec l’IA</h2>
-  <p class="inspiration-ai-gif-intro">Décris ton thème, génère ton image dans ChatGPT, puis laisse Avant-gardE créer automatiquement l’animation et le GIF.</p>
   <label class="inspiration-ai-gif-field">THÈME, SLOGAN OU CITATION
    <textarea id="inspirationAiGifTheme" rows="3" maxlength="700" placeholder="Ex. : dénoncer la bureaucratie qui étouffe les initiatives…"></textarea>
   </label>
   <button type="button" id="inspirationAiGifChatGPT" class="inspiration-ai-gif-primary">1 · Créer mon image dans ChatGPT</button>
   <div class="inspiration-ai-gif-step">
    <strong>2 · Sélectionner l’image et générer le GIF</strong>
-   <p>Enregistre l’image ChatGPT puis sélectionne-la ici (PNG, JPG ou WebP, 8 Mo maximum). La génération démarre automatiquement dès que l’image est chargée.</p>
    <input id="inspirationAiGifSource" type="file" accept="image/png,image/jpeg,image/webp">
    <img id="inspirationAiGifSourcePreview" alt="Image source" hidden style="display:block;max-width:100%;max-height:180px;margin:10px auto;object-fit:contain">
    <button type="button" id="inspirationAiGifGenerate" class="inspiration-ai-gif-primary" disabled hidden>Générer le GIF animé</button>
@@ -1280,7 +1278,6 @@ body.inspiration-create-open{overflow:hidden}
    <button type="button" id="inspirationAiGifRetry" class="inspiration-ai-gif-secondary" disabled>Nouvel essai</button>
    <button type="button" id="inspirationAiGifValidate" class="inspiration-ai-gif-primary" disabled>Valider et héberger</button>
   </div>
-  <p class="inspiration-ai-gif-note">Le moteur gratuit utilise un GPU public partagé : il peut être lent, saturé ou temporairement indisponible. Le GIF est hébergé hors Supabase sur Catbox.</p>
  </section>
 </div>
 
