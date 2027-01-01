@@ -36,6 +36,45 @@ function revokeGif(){if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=null;gifBlob=n
 function setBusy(value){busy=value;generate.disabled=value||!sourceFile;generate.hidden=!value;retry.disabled=value||!gifBlob;validate.disabled=value||!gifBlob;generate.textContent="Génération en cours…";}
 function open(){modal.hidden=false;document.body.style.overflow="hidden";say("Décris ton idée, puis crée ton image dans ChatGPT.");}
 function close(){modal.hidden=true;document.body.style.overflow="";}
+
+const aiCopyButton=$("inspirationCreateAiCopyButton");
+const aiCopyStatus=$("inspirationCreateAiCopyStatus");
+aiCopyButton?.addEventListener("click",()=>{
+ const title=String($("inspirationCreateTitle")?.value||"").trim();
+ const themeText=String(theme?.value||"").trim();
+ const quote=String($("inspirationCreateQuote")?.value||"").trim();
+ if(!title&&!themeText&&!quote){
+  if(aiCopyStatus)aiCopyStatus.textContent="Renseigne au moins le titre, le thème ou l’accroche de ta carte.";
+  return;
+ }
+ const prompt=`Tu es le porte-parole éditorial d’Avant-gardE. Rédige UN seul texte court destiné aux réseaux sociaux, directement publiable, à partir des éléments ci-dessous.
+
+TITRE DE LA CARTE : ${title||"Non renseigné"}
+THÈME UTILISÉ POUR L’IMAGE : ${themeText||"Non renseigné"}
+SLOGAN / CITATION / ACCROCHE : ${quote||"Non renseigné"}
+
+LIGNE ÉDITORIALE
+- Le texte doit être court, polarisant, convaincant, incisif et mémorable.
+- Défends clairement les positions d’Avant-gardE. Tu es son porte-parole, pas un observateur neutre.
+- Évite la langue de bois, les fausses symétries, les précautions inutiles et les formules creuses.
+- Fais ressortir une idée forte, un angle ou une contradiction concrète. Ne transforme pas le texte en exposé.
+- Le texte doit rester compréhensible, naturel et efficace sur les réseaux sociaux.
+- N’invente jamais une position officielle, une citation, un fait ou une statistique.
+- Tu peux intégrer une position officielle pertinente si elle est réellement documentée dans les sources d’Avant-gardE.
+- Tu peux ajouter un chiffre ou une statistique uniquement s’il est vérifiable, actuel si nécessaire, et issu d’une source fiable. Vérifie-le avant de l’utiliser ; sinon, n’ajoute aucun chiffre.
+- Si le thème ne correspond à aucune position explicitement documentée, reste sur un angle compatible sans attribuer à Avant-gardE une position officielle inexistante.
+- Ne répète pas simplement le titre ou le slogan : développe leur idée avec une formulation plus forte.
+- Pas de préambule, pas d’explication de ta méthode, pas de variantes, pas de hashtags automatiques. Donne uniquement le texte final.
+
+SOURCES À CONSULTER EN PRIORITÉ
+Manifeste officiel : https://avantgarde-france.github.io/manifeste.html
+Site officiel : https://avantgarde-france.github.io/
+Appuie-toi sur ces sources pour les positions d’Avant-gardE. Pour tout chiffre ou fait extérieur, vérifie une source fiable et récente avant de l’affirmer.`;
+ const url="https://chatgpt.com/?q="+encodeURIComponent(prompt);
+ const win=window.open(url,"_blank","noopener,noreferrer");
+ if(aiCopyStatus)aiCopyStatus.textContent=win?"ChatGPT est ouvert avec le titre, le thème et l’accroche de ta carte.":"Autorise l’ouverture de la fenêtre ChatGPT dans ton navigateur.";
+});
+
 openButton?.addEventListener("click",open);
 $("inspirationAiGifClose")?.addEventListener("click",close);
 modal?.addEventListener("click",e=>{if(e.target===modal&&!busy)close();});
