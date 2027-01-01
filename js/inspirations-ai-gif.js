@@ -20,12 +20,14 @@ const stylePrompt=[
 ].join("\n");
 
 const motionPrompt=[
-"Use the provided image as the sole visual reference. Animate this exact scene; do not redesign or recreate it.",
-"Keep the camera completely locked. No zoom, pan, tilt, rotation, crop, reframing, perspective shift or camera shake.",
-"Preserve the original composition, objects, subjects, architecture, colors and details as faithfully as possible.",
-"Only animate ambient elements already visible in the source: sky and clouds, smoke, flags, reflections and subtle light glows.",
-"Do not introduce new objects, people, text or visual elements. Do not remove anything.",
-"Very subtle, slow, realistic cinematic movement. Seamless natural motion. Duration 4.5 seconds."
+"ENVIRONMENTAL CINEMATIC ANIMATION ONLY. The source image is the finished composition and must remain visually locked and unchanged.",
+"ABSOLUTE LOCKED CAMERA: the camera must be perfectly static for the entire clip. No camera movement of any kind: absolutely no zoom, dolly, push-in, pull-out, pan, tilt, orbit, roll, shake, drift, parallax, lens movement, reframing, perspective change or crop. The framing and every edge of the image must remain fixed from the first frame to the last.",
+"DO NOT ANIMATE THE SCENE OR ITS SUBJECTS. Keep all people, faces, bodies, buildings, monuments, vehicles, objects, architecture, foreground silhouettes, signs, symbols and text completely still. Do not make them breathe, move, deform, morph, sway or change.",
+"ANIMATE THE ATMOSPHERE AROUND THE STATIC SCENE: move only environmental effects that already exist in the image. Clouds should drift slowly; existing smoke, mist and fog should billow and flow naturally; existing flags may ripple gently; existing reflections may shimmer; existing light beams, glows and illumination may subtly flicker, pulse or shift across the atmosphere. Keep these effects in their original locations and consistent with the scene's lighting and perspective.",
+"Atmospheric motion must be clearly visible while remaining elegant, restrained and photorealistic. Create depth through moving haze and light in the environment, NOT through camera movement or parallax.",
+"Preserve the exact original composition, geometry, proportions, colors, details and visual identity. Do not add, remove, invent or replace anything. No new objects, people, lights, smoke sources, text, logos or effects that are not already suggested by the source image.",
+"Priority order: 1) absolutely static camera and framing; 2) completely static subjects and architecture; 3) animate only existing atmospheric elements. If an element is not clearly environmental, leave it still.",
+"Slow, cinematic, realistic atmospheric movement. Stable image, no flicker or warping. Duration 4.5 seconds."
 ].join(" ");
 
 function say(message,error=false){ if(status){status.textContent=message;status.style.color=error?"#ff8c82":"#f0d58a";}}
