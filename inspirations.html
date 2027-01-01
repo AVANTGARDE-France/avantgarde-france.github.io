@@ -1275,7 +1275,8 @@ body.inspiration-create-open{overflow:hidden}
 #projectModalCard .project-modal-back{transform:rotateY(180deg)!important;display:block!important;padding:0!important;background:#07152d!important}
 #projectModalCard .project-modal-back-gif{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:inherit!important}
 #projectModalCard .project-modal-card-inner.is-flipped{transform:rotateY(180deg)!important}
-#projectModal .inspiration-preview-description{box-sizing:border-box;width:100%;max-height:min(28vh,240px);overflow:auto;padding:16px 18px;border:1px solid #d6ad55;border-radius:12px;background:linear-gradient(145deg,#102b4b,#07152d);color:#f5f3ed;box-shadow:0 12px 30px #0007;scrollbar-width:thin;scrollbar-color:#d6ad55 #07152d}\n#projectModal .inspiration-preview-description{position:relative;padding-top:38px!important}#projectModal .inspiration-preview-description #inspirationPreviewRating{left:auto!important;right:12px!important;top:9px!important;z-index:3!important}#projectModal .inspiration-preview-description h2{padding-right:4px!important}
+#projectModal .inspiration-preview-description{box-sizing:border-box;width:100%;max-height:min(28vh,240px);overflow:auto;padding:16px 18px;border:1px solid #d6ad55;border-radius:12px;background:linear-gradient(145deg,#102b4b,#07152d);color:#f5f3ed;box-shadow:0 12px 30px #0007;scrollbar-width:thin;scrollbar-color:#d6ad55 #07152d}
+#projectModal .inspiration-preview-description{position:relative;padding-top:38px!important}#projectModal .inspiration-preview-description #inspirationPreviewRating{left:auto!important;right:12px!important;top:9px!important;z-index:3!important}#projectModal .inspiration-preview-description h2{padding-right:4px!important}
 #projectModal .inspiration-preview-description h2{margin:0 0 9px!important;color:#f0d58a!important;text-align:left!important;font:700 clamp(18px,2.4vw,24px)/1.2 Georgia,serif!important}
 #projectModal .inspiration-preview-description .project-modal-content{padding:0!important;overflow:visible!important;height:auto!important;min-height:0!important;font:13px/1.6 Arial,sans-serif!important}
 #projectModal .project-modal-creator{position:static!important;display:block!important;max-width:none!important;margin-top:12px;color:#c4cbd5;font:11px/1.4 Arial,sans-serif;text-align:right}
@@ -1297,7 +1298,7 @@ body.inspiration-create-open{overflow:hidden}
 #projectModal .inspiration-preview-card-column{width:330px;flex:0 0 330px}
 #projectModalCard{width:330px!important;height:412.5px!important;flex-basis:330px!important;overflow:visible!important}
 #projectModalCard .project-modal-card-inner{overflow:visible!important;border:0!important;border-radius:15px!important;box-shadow:0 0 0 2px #c99b45,0 12px 30px #000b!important}
-#projectModalCard .project-modal-card-inner:after{content:"";position:absolute;z-index:5;top:3px;right:-7px;bottom:3px;width:7px;transform:skewY(-7deg);transform-origin:left center;background:linear-gradient(90deg,#7a5424,#f0d58a 45%,#6b461e);border-radius:0 4px 4px 0;box-shadow:2px 2px 5px #0008;pointer-events:none}
+
 #projectModalCard .project-modal-front{overflow:visible!important}
 #projectModalFront>.project-card{position:absolute!important;left:50%!important;top:50%!important;width:var(--inspiration-native-width)!important;height:var(--inspiration-native-height)!important;min-width:0!important;max-width:none!important;aspect-ratio:4/5!important;margin:0!important;zoom:1!important;transform:translate(-50%,-50%) scale(2)!important;transform-origin:center!important}
 #projectModalFront>.project-card.is-enlarged{zoom:1!important}
@@ -1543,7 +1544,8 @@ function openInspirationCard(cardElement){
  if(backGif){backGif.src="image/verso%20effect.gif";backGif.alt="Verso animé de la carte";}
  modalTitle.textContent=item.titre||"";
  modalContent.dataset.itemId=String(item.id);modalContent.dataset.itemValidated=item.valide?"true":"false";
- modalContent.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";\n  const previewRating=document.getElementById("inspirationPreviewRating");if(previewRating)previewRating.remove();if(item.valide){const holder=document.createElement("div");holder.innerHTML=ratingMarkup(item).replace('class="project-card-rating inspiration-card-rating"','class="project-card-rating inspiration-card-rating" id="inspirationPreviewRating"');document.getElementById("inspirationPreviewDescription")?.prepend(holder.firstElementChild);}
+ modalContent.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
+  const previewRating=document.getElementById("inspirationPreviewRating");if(previewRating)previewRating.remove();if(item.valide){const holder=document.createElement("div");holder.innerHTML=ratingMarkup(item).replace('class="project-card-rating inspiration-card-rating"','class="project-card-rating inspiration-card-rating" id="inspirationPreviewRating"');document.getElementById("inspirationPreviewDescription")?.prepend(holder.firstElementChild);}
  const creatorBox=document.getElementById("projectModalCreator");
  const creator= item.created_by ? creatorProfiles.get(String(item.created_by)) : null;
  if(creatorBox){
