@@ -1258,12 +1258,13 @@ body.inspiration-create-open{overflow:hidden}
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
   <h2 id="inspirationAiGifTitle">Utiliser l’IA</h2>
-  <label class="inspiration-ai-gif-field">THÈME, SLOGAN OU CITATION
+  <div class="inspiration-ai-gif-field">
+   <div class="inspiration-ai-gif-field-heading">
+    <label for="inspirationAiGifTheme">THÈME, SLOGAN OU CITATION</label>
+    <button type="button" id="inspirationAiGifDictate" class="inspiration-ai-gif-dictate" aria-label="Dicter" title="Dicter">🎙</button>
+   </div>
    <textarea id="inspirationAiGifTheme" rows="3" maxlength="700" placeholder="Décris ton idée, ton thème ou dicte ton slogan…"></textarea>
-  </label>
-  <div class="inspiration-ai-gif-voice">
-   <button type="button" id="inspirationAiGifDictate" class="inspiration-ai-gif-secondary">🎙 Dicter</button>
-   <span id="inspirationAiGifDictationStatus" role="status" aria-live="polite">Tu peux aussi utiliser la dictée de ton clavier.</span>
+   <span id="inspirationAiGifDictationStatus" class="inspiration-ai-gif-dictation-status" role="status" aria-live="polite"></span>
   </div>
   <section class="inspiration-ai-gif-feature">
    <h3>Créer un GIF animé avec l’IA</h3>
@@ -1286,7 +1287,7 @@ body.inspiration-create-open{overflow:hidden}
    </div>
   </section>
   <section class="inspiration-ai-gif-feature">
-   <h3>Trouvez l’inspiration avec l’IA</h3>
+   <h3>Trouvez l’inspiration avec l’IA pour les textes</h3>
    <button type="button" id="inspirationAiGifInspiration" class="inspiration-ai-gif-primary">Trouvez l’inspiration avec l’IA</button>
    <p id="inspirationAiGifInspirationStatus" class="inspiration-ai-gif-status" role="status" aria-live="polite"></p>
   </section>
