@@ -67,10 +67,13 @@ async function generateVideo(file){
  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
  if(sessionError)throw sessionError;
  if(!sessionData?.session?.access_token)throw new Error("Connecte-toi pour lancer une génération.");
- const {data,error}=await supabase.functions.invoke("generate-inspiration-video",{body:form});
- if(error)throw error;
- if(data instanceof ReadableStream)return await readSse(data);
- throw new Error("Le moteur a renvoyé une réponse inattendue.");
+ const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+ if(sessionError)throw sessionError;
+ const response=await fetch("https://wlhtegrciehmtxqecopv.supabase.co/functions/v1/generate-inspiration-video",{
+  method:"POST",body:form,headers:{apikey:"sb_publishable_eBPx2UZFdHbLzxSgoBor-Q_FJobVvjs",Authorization:"Bearer "+sessionData.session.access_token}
+ });
+ if(!response.ok||!response.body){let detail="";try{detail=(await response.clone().json()).error||"";}catch{}throw new Error(detail||"Le moteur vidéo est indisponible ("+response.status+").");}
+ return await readSse(response.body);
 }
 
 async function readSse(stream){
