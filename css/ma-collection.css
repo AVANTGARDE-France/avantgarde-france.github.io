@@ -116,50 +116,6 @@
 .card-display{display:none!important}
 .card-detail-grid{width:min(720px,94vw);gap:clamp(10px,2vw,20px)}
 .card-detail-side{aspect-ratio:4/5;min-height:0}
-.card-detail-front{background:#07152d}
-.card-detail-front>.project-card{position:relative!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;aspect-ratio:4/5!important;overflow:hidden!important;border:1px solid rgba(240,213,138,.72)!important;border-radius:12px!important;background:#07152d!important;box-shadow:0 12px 30px rgba(0,0,0,.34),inset 0 0 0 5px rgba(7,21,45,.2)!important;isolation:isolate!important}
-.card-detail-front .project-card-image-wrap{position:absolute!important;inset:0!important;z-index:0!important;overflow:hidden!important;background:#0d2344!important}
-.card-detail-front .project-card-image{width:100%!important;height:100%!important;object-fit:contain!important}
-.card-detail-front .project-card-top{position:absolute!important;left:0!important;right:0!important;bottom:61px!important;z-index:3!important;display:flex!important;justify-content:center!important;align-items:center!important;padding:0 12px!important}
-.card-detail-front .project-card-title{margin:0 auto!important;padding:8px 8px 0!important;border-top:1px solid rgba(240,213,138,.68)!important;color:#f0d58a!important;text-align:center!important;text-transform:uppercase!important;font:600 clamp(8px,1vw,12px)/1.35 Arial,sans-serif!important;letter-spacing:1px!important}
-.card-detail-front .project-card-taxonomy{position:absolute!important;right:10px!important;top:50%!important;z-index:5!important;color:#f0d58a!important;font:700 7px Arial,sans-serif!important;writing-mode:vertical-rl!important;text-transform:uppercase!important;letter-spacing:1px!important}
-.card-detail-front .project-card-center{position:absolute!important;inset:15% 0 24% 0!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:14px 18px!important;text-align:center!important}
-.card-detail-front .project-card-tagline{margin:0!important;color:#fff!important;font:500 clamp(12px,1.55vw,19px)/1.3 Georgia,serif!important;text-align:center!important;text-shadow:0 2px 5px #000,0 0 18px #000a!important}
-.card-detail-front .inspiration-card-brand{position:absolute!important;left:0!important;right:0!important;bottom:8px!important;z-index:5!important;display:flex!important;flex-direction:column!important;align-items:center!important;color:#f5f3ed!important;font:700 12px Georgia,serif!important;text-shadow:0 2px 8px #000!important}
-.card-detail-front .brand-a{color:#0055A4}.card-detail-front .brand-e{color:#EF4135}
-.card-detail-front .brand-principles{margin-top:5px;font:700 5px Arial,sans-serif!important;letter-spacing:.6px}
-.collection-inspiration-back{position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;padding:17px 14px 18px;background:radial-gradient(ellipse at top,#173b63,#07152d 75%);color:#f5f3ed}
-.collection-inspiration-back .project-modal-back-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.22;filter:saturate(.82) contrast(1.08);pointer-events:none}
-.collection-inspiration-back h2{position:relative;z-index:1;flex:0 0 auto;margin:12px 8px 16px;color:#f0d58a;text-align:center;font:700 clamp(13px,1.7vw,20px)/1.2 Georgia,serif}
-.collection-inspiration-back .project-modal-content{position:relative;z-index:1;display:block;flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 2px 8px;font:clamp(9px,1.05vw,12px)/1.55 Arial,sans-serif;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c99b45 #07152d}
-.collection-inspiration-back .project-modal-content img{max-width:100%;height:auto}
-.collection-inspiration-back .project-modal-content a{color:#f0d58a}
-@media(max-width:600px){.card-detail-grid{width:96%;gap:7px}.card-detail-front .project-card-title{font-size:7px!important}.card-detail-front .project-card-tagline{font-size:clamp(10px,3vw,15px)!important}.card-detail-front .inspiration-card-brand{font-size:10px!important}.collection-inspiration-back{padding:10px 8px}.collection-inspiration-back h2{font-size:12px;margin:7px 3px 10px}.collection-inspiration-back .project-modal-content{font-size:9px;line-height:1.4}}
-
-/* Nettoyage des libellés historiques et fermeture de la preview par clic extérieur. */
-.booster-hint,.open-booster-button,.reveal-heading,.card-counter,.card-instruction,.card-navigation,.new-booster-button{display:none!important}
-.card-detail-panel{background:rgba(2,8,18,.62);cursor:pointer}
-.card-detail-grid{cursor:default}
-
-/* Booster agrandi, languette proche du sachet et éventail en arc relevé au centre. */
-.booster-pack{width:323px;height:482px}
-.hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-
-/* Cartes de l’éventail montrées directement sur leur recto. */
-.hand-card-front{transform:rotateY(0deg)!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
-.hand-card-back{opacity:0!important;visibility:hidden!important}
-/* Preview agrandie : recto et verso se chevauchent, la face touchée passe devant. */
-.card-detail-panel{display:flex;align-items:center;justify-content:center}
-.card-detail-grid{position:relative;display:block;width:min(760px,94vw);height:min(78vh,720px);min-height:0;cursor:default}
-.card-detail-side{position:absolute;top:50%;width:66%;height:auto;aspect-ratio:4/5;overflow:hidden;transform:translateY(-50%);cursor:pointer;transition:left .2s ease,right .2s ease,box-shadow .2s ease}
-.card-detail-front{left:1%;top:1.5%;transform:none}.card-detail-back{right:1%;top:auto;bottom:1.5%;transform:none}
-.card-detail-front,.card-detail-back{z-index:2}
-.card-detail-front .project-card,.card-detail-back .collection-inspiration-back{width:100%;height:100%}
-@media(max-width:600px){.card-detail-grid{width:96vw;height:76vh}.card-detail-side{width:72%;max-height:70vh}.card-detail-front{left:1%;top:1%;transform:none}.card-detail-back{right:1%;top:auto;bottom:1%;transform:none}.booster-pack{width:290px;height:436px}}
-
-/* Fix mobile fan transform: preserve vertical arc and stagger preview diagonally. */
-@media(max-width:600px){.hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))}}
-.card-detail-front{left:1%!important;right:auto!important;top:1%!important;bottom:auto!important;transform:none!important}
 .card-detail-back{right:1%!important;left:auto!important;top:auto!important;bottom:1%!important;transform:none!important}
 
 /* Compactage de l’en-tête pour remonter le booster. */
@@ -202,7 +158,7 @@ main.collection-page{padding-top:0!important}
  -webkit-clip-path:polygon(0 0,100% 0,100% 86%,96% 86.8%,91% 85.6%,86% 87.2%,80% 85.8%,74% 87%,68% 85.5%,62% 87.1%,56% 85.7%,50% 87.3%,44% 85.8%,38% 87%,32% 85.5%,26% 87.1%,20% 85.7%,14% 87%,8% 85.6%,0 86.8%)!important;
  transform-origin:8% 86%!important;
 }
-.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-organic 2.6s cubic-bezier(.36,.02,.22,1) forwards!important}
+.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-organic 1.5s cubic-bezier(.36,.02,.22,1) forwards!important}
 .booster-pack.is-opened .pack-tear-top{transform:translate3d(-1px,-1px,0) rotate(-42deg)!important}
 @keyframes collection-tear-organic{
  0%{transform:translate3d(0,0,0) rotate(0)}
