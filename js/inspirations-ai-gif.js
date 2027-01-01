@@ -121,7 +121,16 @@ async function readSse(stream){
 
 async function videoToPingPongGif(videoUrl){
  await waitForGifLibrary();
- const video=document.createElement("video");if(/^https?:/i.test(videoUrl))video.crossOrigin="anonymous";video.muted=true;video.playsInline=true;video.preload="auto";video.src=videoUrl;
+ let localVideoUrl=videoUrl;
+ let releaseVideoUrl=null;
+ if(videoUrl.startsWith("data:video/")){
+  const response=await fetch(videoUrl);
+  if(!response.ok)throw new Error("Impossible de préparer le fichier vidéo local.");
+  const videoBlob=await response.blob();
+  localVideoUrl=URL.createObjectURL(videoBlob);
+  releaseVideoUrl=localVideoUrl;
+ }
+ const video=document.createElement("video");video.muted=true;video.playsInline=true;video.preload="auto";video.src=localVideoUrl;
  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("La vidéo générée ne peut pas être lue pour la conversion GIF (accès vidéo/CORS)."));});
  const duration=Math.min(4.5,video.duration||4.5),fps=8,total=Math.max(2,Math.floor(duration*fps));
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
@@ -149,7 +158,12 @@ async function videoToPingPongGif(videoUrl){
  const gif=new window.GIF({workers:2,quality:10,width:canvas.width,height:canvas.height,workerScript:"https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js",repeat:0});
  for(const frame of frames)gif.addFrame(frame,{delay:125,copy:true});
  for(let i=frames.length-2;i>0;i--)gif.addFrame(frames[i],{delay:125,copy:true});
- return await new Promise((resolve,reject)=>{gif.on("progress",p=>setProgress("Encodage du GIF : "+Math.round(p*100)+" %"));gif.on("finished",resolve);gif.on("abort",()=>reject(new Error("Conversion GIF interrompue.")));gif.render();});
+ try{
+  return await new Promise((resolve,reject)=>{gif.on("progress",p=>setProgress("Encodage du GIF : "+Math.round(p*100)+" %"));gif.on("finished",resolve);gif.on("abort",()=>reject(new Error("Conversion GIF interrompue.")));gif.render();});
+ }finally{
+  video.pause();video.removeAttribute("src");video.load();
+  if(releaseVideoUrl)URL.revokeObjectURL(releaseVideoUrl);
+ }
 }
 
 
