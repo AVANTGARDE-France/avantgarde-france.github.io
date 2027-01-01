@@ -136,13 +136,16 @@ async function videoToPingPongGif(videoUrl){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
  const maxW=640,scale=Math.min(1,maxW/video.videoWidth);canvas.width=Math.max(2,Math.round(video.videoWidth*scale));canvas.height=Math.max(2,Math.round(video.videoHeight*scale));
  const frames=[];
+ let diagnosticStage="initialisation de la capture vidéo";
  await new Promise((resolve,reject)=>{
   let nextFrame=0,raf=0;
   const timeout=setTimeout(()=>{cancelAnimationFrame(raf);video.pause();reject(new Error("La lecture de la vidéo générée est trop lente pour préparer le GIF."));},15000);
   const finish=()=>{clearTimeout(timeout);cancelAnimationFrame(raf);video.pause();resolve();};
   const capture=()=>{
    if(video.readyState>=2&&nextFrame<total&&video.currentTime+0.03>=nextFrame/fps){
+    diagnosticStage="dessin de l’image vidéo sur le canvas";
     ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    diagnosticStage="lecture des pixels du canvas";
     frames.push(ctx.getImageData(0,0,canvas.width,canvas.height));
     nextFrame++;
     setProgress("Préparation de la boucle : "+Math.round(nextFrame/total*50)+" %");
@@ -155,12 +158,14 @@ async function videoToPingPongGif(videoUrl){
  }); 
  if(!frames.length)throw new Error("Aucune image n’a pu être extraite de la vidéo générée.");
  while(frames.length<total)frames.push(frames[frames.length-1]);
- const gif=new window.GIF({workers:2,quality:10,width:canvas.width,height:canvas.height,workerScript:new URL("./gif.worker.js",import.meta.url).href,repeat:0});
+ diagnosticStage="initialisation du worker GIF local";
+ const gif=new window.GIF({workers:2,quality:10,width:canvas.width,height:canvas.height,workerScript:"/js/gif.worker.js",repeat:0});
+ diagnosticStage="transfert des images vers le moteur GIF";
  for(const frame of frames)gif.addFrame(frame,{delay:125,copy:true});
  for(let i=frames.length-2;i>0;i--)gif.addFrame(frames[i],{delay:125,copy:true});
  try{
-  return await new Promise((resolve,reject)=>{gif.on("progress",p=>setProgress("Encodage du GIF : "+Math.round(p*100)+" %"));gif.on("finished",resolve);gif.on("abort",()=>reject(new Error("Conversion GIF interrompue.")));gif.render();});
- }finally{
+  return await new Promise((resolve,reject)=>{gif.on("progress",p=>setProgress("Encodage du GIF : "+Math.round(p*100)+" %"));gif.on("finished",resolve);gif.on("abort",()=>reject(new Error("Conversion GIF interrompue.")));diagnosticStage="démarrage de l’encodage GIF";gif.render();});
+ }catch(error){throw new Error("Safari a bloqué l’étape « "+diagnosticStage+" » ("+(error?.name||"Erreur")+") : "+(error?.message||String(error)));}finally{
   video.pause();video.removeAttribute("src");video.load();
   if(releaseVideoUrl)URL.revokeObjectURL(releaseVideoUrl);
  }
