@@ -71,7 +71,10 @@ async function generateVideo(file){
   method:"POST",body:form,headers:{apikey:"sb_publishable_eBPx2UZFdHbLzxSgoBor-Q_FJobVvjs",Authorization:"Bearer "+sessionData.session.access_token}
  });
  if(!response.ok||!response.body){let detail="";try{detail=(await response.clone().json()).error||"";}catch{}throw new Error(detail||"Le moteur vidéo est indisponible ("+response.status+").");}
- return await readSse(response.body);
+ const videoBlob=await response.blob();
+ if(!videoBlob.size||videoBlob.size>18*1024*1024)throw new Error("MP4 vide ou trop volumineux.");
+ if(!videoBlob.type.includes("video"))throw new Error("Le moteur Wan 2.2 n’a pas retourné une vidéo MP4 valide.");
+ return videoBlob;
 }
 
 function errorMessage(value){
@@ -85,46 +88,15 @@ function errorMessage(value){
  return String(value);
 }
 
-async function readSse(stream){
- const reader=stream.getReader(),decoder=new TextDecoder();let buffer="";
- const handleChunk=chunk=>{
-  const lines=chunk.split(/\r?\n/);
-  const event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"message";
-  const payload=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");
-  if(event==="error"){
-   let parsed=payload;try{parsed=JSON.parse(payload);}catch{}
-   const detail=parsed===null||payload==="null"||payload==="" 
-    ?"Le serveur GPU Wan 2.2 a interrompu la tâche sans fournir de motif (réponse Gradio : data=null). La cause n’est pas transmise par le service public."
-    :errorMessage(parsed)||payload||"Le moteur Wan 2.2 a signalé une erreur sans fournir de détail.";
-   throw new Error(detail);
-  }
-  if(event==="complete"){
-   let tuple;try{tuple=JSON.parse(payload);}catch{throw new Error("Réponse finale Wan 2.2 illisible : "+payload.slice(0,500));}
-   const item=Array.isArray(tuple)?tuple[0]:tuple;
-   const url=typeof item==="string"?item:item?.url||(item?.path?"https://cbensimon-wan2-2-fp8da-aoti-preview2.hf.space/gradio_api/file="+item.path:null);
-   if(!url)throw new Error("Wan 2.2 a terminé sans fournir d’adresse vidéo : "+errorMessage(item).slice(0,500));
-   return url;
-  }
-  if(event==="progress"||event==="status"||event==="generating")setProgress("Wan 2.2 : génération en cours…");
-  return null;
- };
- while(true){
-  const {value,done}=await reader.read();
-  if(done)break;
-  buffer+=decoder.decode(value,{stream:true});
-  const chunks=buffer.split(/\r?\n\r?\n/);buffer=chunks.pop()||"";
-  for(const chunk of chunks){const result=handleChunk(chunk);if(result)return result;}
- }
- if(buffer.trim()){const result=handleChunk(buffer);if(result)return result;}
- throw new Error("Le flux Wan 2.2 s’est fermé sans événement final. Consulte les journaux techniques avant de relancer.");
-}
-
-async function videoToPingPongGif(videoUrl){
+async function videoToPingPongGif(videoSource){
  await waitForGifLibrary();
- let localVideoUrl=videoUrl;
+ let localVideoUrl=videoSource;
  let releaseVideoUrl=null;
- if(videoUrl.startsWith("data:video/")){
-  const response=await fetch(videoUrl);
+ if(videoSource instanceof Blob){
+  localVideoUrl=URL.createObjectURL(videoSource);
+  releaseVideoUrl=localVideoUrl;
+ }else if(typeof videoSource==="string"&&videoSource.startsWith("data:video/")){
+  const response=await fetch(videoSource);
   if(!response.ok)throw new Error("Impossible de préparer le fichier vidéo local.");
   const videoBlob=await response.blob();
   localVideoUrl=URL.createObjectURL(videoBlob);
@@ -175,8 +147,8 @@ async function videoToPingPongGif(videoUrl){
 generate?.addEventListener("click",async()=>{
  if(!sourceFile||busy)return;setBusy(true);revokeGif();say("Envoi de l’image au moteur vidéo gratuit…");setProgress("Connexion au GPU partagé…");
  try{
-  const videoUrl=await generateVideo(sourceFile);setProgress("Vidéo reçue. Création de la boucle GIF…");
-  gifBlob=await videoToPingPongGif(videoUrl);if(gifBlob.size>20*1024*1024)throw new Error("Le GIF dépasse 20 Mo. Une optimisation supplémentaire sera nécessaire.");
+  const videoBlob=await generateVideo(sourceFile);setProgress("Vidéo reçue. Création de la boucle GIF…");
+  gifBlob=await videoToPingPongGif(videoBlob);if(gifBlob.size>20*1024*1024)throw new Error("Le GIF dépasse 20 Mo. Une optimisation supplémentaire sera nécessaire.");
   gifUrl=URL.createObjectURL(gifBlob);preview.src=gifUrl;previewWrap.hidden=false;
   say("GIF prêt ! Vérifie l’aperçu, puis valide ou recommence.");retry.disabled=false;validate.disabled=false;setProgress("Animation terminée : boucle aller-retour.");
  }catch(e){console.error("AI GIF generation failed",e);say(e?.message||"Échec de la génération. Réessaie.",true);setProgress("");}
