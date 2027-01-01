@@ -6,7 +6,7 @@ const theme=$("inspirationAiGifTheme"), chat=$("inspirationAiGifChatGPT");
 const sourceInput=$("inspirationAiGifSource"), sourcePreview=$("inspirationAiGifSourcePreview");
 const generate=$("inspirationAiGifGenerate"), progress=$("inspirationAiGifProgress");
 const previewWrap=$("inspirationAiGifPreviewWrap"), preview=$("inspirationAiGifPreview");
-const status=$("inspirationAiGifStatus"), retry=$("inspirationAiGifRetry"), validate=$("inspirationAiGifValidate");
+const status=$("inspirationAiGifStatus"), validate=$("inspirationAiGifValidate");
 const photo=$("inspirationCreatePhoto");
 let sourceFile=null, gifBlob=null, gifUrl=null, busy=false, sourceObjectUrl=null;
 
@@ -32,8 +32,8 @@ const motionPrompt=[
 
 function say(message,error=false){ if(status){status.textContent=message;status.style.color=error?"#ff8c82":"#f0d58a";}}
 function setProgress(message){if(progress)progress.textContent=message||"";}
-function revokeGif(){if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=null;gifBlob=null;preview.removeAttribute("src");previewWrap.hidden=true;retry.disabled=true;validate.disabled=true;}
-function setBusy(value){busy=value;generate.disabled=value||!sourceFile;generate.hidden=!value;retry.disabled=value||!gifBlob;validate.disabled=value||!gifBlob;generate.textContent="Génération en cours…";}
+function revokeGif(){if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=null;gifBlob=null;preview.removeAttribute("src");previewWrap.hidden=true;validate.disabled=true;}
+function setBusy(value){busy=value;generate.disabled=value||!sourceFile;generate.hidden=!value;validate.disabled=value||!gifBlob;generate.textContent="Génération en cours…";}
 function open(){modal.hidden=false;document.body.style.overflow="hidden";say("Décris ton idée, puis choisis la fonctionnalité souhaitée.");}
 function close(){modal.hidden=true;document.body.style.overflow="";}
 
@@ -297,12 +297,11 @@ generate?.addEventListener("click",async()=>{
   const videoBlob=await generateVideo(sourceFile);setProgress("Vidéo reçue. Création de la boucle GIF…");
   gifBlob=await videoToPingPongGif(videoBlob);if(gifBlob.size>20*1024*1024)throw new Error("Le GIF dépasse 20 Mo. Une optimisation supplémentaire sera nécessaire.");
   gifUrl=URL.createObjectURL(gifBlob);preview.src=gifUrl;previewWrap.hidden=false;
-  say("GIF prêt ! Vérifie l’aperçu, puis valide ou recommence.");retry.disabled=false;validate.disabled=false;setProgress("Animation terminée : boucle aller-retour.");
- }catch(e){console.error("AI GIF generation failed",e);say(e?.message||"Échec de la génération. Réessaie.",true);setProgress("");}
+  say("GIF prêt ! Vérifie l’aperçu, puis valide.");validate.disabled=false;setProgress("Animation terminée : boucle aller-retour.");
+ }catch(e){console.error("AI GIF generation failed",e);say(e?.message||"Échec de la génération.",true);setProgress("");}
  finally{setBusy(false);}
 });
 
-retry?.addEventListener("click",()=>{revokeGif();say("Prêt pour un nouvel essai. Relance la génération.");generate.disabled=!sourceFile;setProgress("");});
 validate?.addEventListener("click",async()=>{
  if(!gifBlob||busy)return;setBusy(true);say("Hébergement du GIF sur Catbox…");
  try{
