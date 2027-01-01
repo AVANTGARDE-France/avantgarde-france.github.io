@@ -1,195 +1,144 @@
 import { supabase } from "./supabase.js";
 
-const modal = document.getElementById("inspirationAiGifModal");
-const openButton = document.getElementById("inspirationCreateAiGifButton");
-const closeButton = document.getElementById("inspirationAiGifClose");
-const themeInput = document.getElementById("inspirationAiGifTheme");
-const chatButton = document.getElementById("inspirationAiGifChatGPT");
-const sourceInput = document.getElementById("inspirationAiGifSource");
-const comfyButton = document.getElementById("inspirationAiGifComfy");
-const copyPromptButton = document.getElementById("inspirationAiGifCopyPrompt");
-const wanPrompt = document.getElementById("inspirationAiGifWanPrompt");
-const resultInput = document.getElementById("inspirationAiGifResult");
-const previewWrap = document.getElementById("inspirationAiGifPreviewWrap");
-const preview = document.getElementById("inspirationAiGifPreview");
-const status = document.getElementById("inspirationAiGifStatus");
-const retryButton = document.getElementById("inspirationAiGifRetry");
-const validateButton = document.getElementById("inspirationAiGifValidate");
-const photoInput = document.getElementById("inspirationCreatePhoto");
+const $ = id => document.getElementById(id);
+const modal=$("inspirationAiGifModal"), openButton=$("inspirationCreateAiGifButton");
+const theme=$("inspirationAiGifTheme"), chat=$("inspirationAiGifChatGPT");
+const sourceInput=$("inspirationAiGifSource"), sourcePreview=$("inspirationAiGifSourcePreview");
+const generate=$("inspirationAiGifGenerate"), progress=$("inspirationAiGifProgress");
+const previewWrap=$("inspirationAiGifPreviewWrap"), preview=$("inspirationAiGifPreview");
+const status=$("inspirationAiGifStatus"), retry=$("inspirationAiGifRetry"), validate=$("inspirationAiGifValidate");
+const photo=$("inspirationCreatePhoto");
+let sourceFile=null, gifBlob=null, gifUrl=null, busy=false, sourceObjectUrl=null;
 
-let sourceUrl = null;
-let resultUrl = null;
-let selectedGif = null;
-let uploading = false;
-
-const visualStyle = [
-  "Créer une image originale pour Avant-gardE, mouvement d’idées français.",
-  "Style sombre, cinématographique et dystopique, architecture monumentale, fumées et ombres, atmosphère dramatique.",
-  "Palette noir profond, acier, rouge profond et or, lumière contrastée, composition forte et lisible.",
-  "Format vertical 4:5, haute définition, composition stable, sans logo ni texte ajouté sauf si le texte demandé ci-dessous doit apparaître.",
-  "Ne pas inventer de signature ni de slogan supplémentaire. Respecter fidèlement le thème et le texte fournis."
+const stylePrompt=[
+"Créer une image originale pour Avant-gardE, mouvement d’idées français.",
+"Format vertical 4:5, haute qualité, composition lisible et forte.",
+"Style sombre, cinématographique et dystopique : architecture monumentale, fumées, ombres et atmosphère dramatique.",
+"Palette noir profond, gris acier, rouge profond et or. Éclairage dramatique, textures réalistes.",
+"Ne pas ajouter de texte, logo ou signature sauf si explicitement demandé.",
+"Thème ou message à illustrer :"
 ].join("\n");
 
-const wanInstructions = [
-  "IMAGE-TO-VIDEO avec l’image source comme référence unique et absolue.",
-  "Ne pas recréer la scène. Préserver les sujets, objets, proportions, détails, couleurs, composition et disposition de l’image source.",
-  "Aucun recadrage. Conserver exactement le cadrage et le rapport d’aspect ; conserver la résolution d’origine autant que le modèle le permet.",
-  "Caméra totalement fixe : aucun zoom, travelling, panoramique, rotation, recadrage, tremblement ni changement de perspective.",
-  "Animer uniquement, de façon subtile et réaliste, les éléments d’ambiance déjà présents dans l’image : ciel, nuages, fumées, drapeaux, reflets et lueurs lumineuses.",
-  "Tout élément absent de l’image doit rester absent. Aucun nouvel objet, personnage, texte ou détail ne doit apparaître.",
-  "Mouvement lent, fluide, discret et cohérent. Durée de la séquence : 5 secondes.",
-  "La séquence finale sera ensuite concaténée avec sa lecture inversée pour former une boucle aller-retour continue de 10 secondes."
-].join("\n");
+const motionPrompt=[
+"Use the provided image as the sole visual reference. Animate this exact scene; do not redesign or recreate it.",
+"Keep the camera completely locked. No zoom, pan, tilt, rotation, crop, reframing, perspective shift or camera shake.",
+"Preserve the original composition, objects, subjects, architecture, colors and details as faithfully as possible.",
+"Only animate ambient elements already visible in the source: sky and clouds, smoke, flags, reflections and subtle light glows.",
+"Do not introduce new objects, people, text or visual elements. Do not remove anything.",
+"Very subtle, slow, realistic cinematic movement. Seamless natural motion. Duration 4.5 seconds."
+].join(" ");
 
-function setStatus(message, isError = false) {
-  if (!status) return;
-  status.textContent = message || "";
-  status.style.color = isError ? "#ff8c82" : "#f0d58a";
+function say(message,error=false){ if(status){status.textContent=message;status.style.color=error?"#ff8c82":"#f0d58a";}}
+function setProgress(message){if(progress)progress.textContent=message||"";}
+function revokeGif(){if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=null;gifBlob=null;preview.removeAttribute("src");previewWrap.hidden=true;retry.disabled=true;validate.disabled=true;}
+function setBusy(value){busy=value;generate.disabled=value||!sourceFile;retry.disabled=value||!gifBlob;validate.disabled=value||!gifBlob;generate.textContent=value?"Génération en cours…":"Générer le GIF animé";}
+function open(){modal.hidden=false;document.body.style.overflow="hidden";say("Décris ton idée, puis crée ton image dans ChatGPT.");}
+function close(){modal.hidden=true;document.body.style.overflow="";}
+openButton?.addEventListener("click",open);
+$("inspirationAiGifClose")?.addEventListener("click",close);
+modal?.addEventListener("click",e=>{if(e.target===modal&&!busy)close();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden&&!busy)close();});
+
+chat?.addEventListener("click",()=>{
+ const value=String(theme.value||"").trim();if(!value){say("Décris d’abord le thème à illustrer.",true);theme.focus();return;}
+ window.open("https://chatgpt.com/?q="+encodeURIComponent(stylePrompt+"\n"+value),"_blank","noopener,noreferrer");
+ say("ChatGPT est ouvert. Enregistre l’image générée puis sélectionne-la ici.");
+});
+
+sourceInput?.addEventListener("change",()=>{
+ const file=sourceInput.files?.[0];if(!file)return;
+ if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024){sourceInput.value="";say("Image invalide : PNG, JPG ou WebP de 8 Mo maximum.",true);return;}
+ sourceFile=file;if(sourceObjectUrl)URL.revokeObjectURL(sourceObjectUrl);
+ sourceObjectUrl=URL.createObjectURL(file);sourcePreview.src=sourceObjectUrl;sourcePreview.hidden=false;
+ revokeGif();generate.disabled=busy?true:false;say("Image prête. Clique sur « Générer le GIF animé ».");
+});
+
+async function waitForGifLibrary(){
+ if(window.GIF)return;
+ await new Promise((resolve,reject)=>{
+  const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js";
+  script.onload=resolve;script.onerror=()=>reject(new Error("Impossible de charger le moteur de conversion GIF."));document.head.appendChild(script);
+ });
+ if(!window.GIF)throw new Error("Le moteur de conversion GIF n’est pas disponible.");
 }
 
-function setPreview(file) {
-  if (resultUrl) URL.revokeObjectURL(resultUrl);
-  resultUrl = URL.createObjectURL(file);
-  preview.src = resultUrl;
-  previewWrap.hidden = false;
-  selectedGif = file;
-  retryButton.disabled = false;
-  validateButton.disabled = false;
-  setStatus("Aperçu prêt. Vérifie la boucle avant de valider.");
+async function generateVideo(file){
+ const form=new FormData();form.append("image",file,file.name||"avantgarde.png");form.append("prompt",motionPrompt);
+ const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+ if(sessionError)throw sessionError;
+ if(!sessionData?.session?.access_token)throw new Error("Connecte-toi pour lancer une génération.");
+ const {data,error}=await supabase.functions.invoke("generate-inspiration-video",{body:form});
+ if(error)throw error;
+ if(data instanceof ReadableStream)return await readSse(data);
+ throw new Error("Le moteur a renvoyé une réponse inattendue.");
 }
 
-function resetResult() {
-  if (resultUrl) URL.revokeObjectURL(resultUrl);
-  resultUrl = null;
-  selectedGif = null;
-  resultInput.value = "";
-  preview.removeAttribute("src");
-  previewWrap.hidden = true;
-  retryButton.disabled = true;
-  validateButton.disabled = true;
-  setStatus("Sélectionne le GIF exporté depuis ComfyUI.");
+async function readSse(stream){
+ const reader=stream.getReader(),decoder=new TextDecoder();let buffer="";
+ while(true){
+  const {value,done}=await reader.read();if(done)break;
+  buffer+=decoder.decode(value,{stream:true});
+  const chunks=buffer.split(/\r?\n\r?\n/);buffer=chunks.pop()||"";
+  for(const chunk of chunks){
+   const lines=chunk.split(/\r?\n/),event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"message";
+   const payload=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");
+   if(event==="error"){let msg=payload;try{msg=JSON.parse(payload);}catch{}throw new Error(String(msg||"Erreur du moteur vidéo."));}
+   if(event==="complete"){
+    const tuple=JSON.parse(payload),item=Array.isArray(tuple)?tuple[0]:null;
+    const url=typeof item==="string"?item:item?.url||(item?.path?"https://cbensimon-wan2-2-fp8da-aoti-preview2.hf.space/gradio_api/file="+item.path:null);
+    if(!url)throw new Error("La vidéo a été générée mais son URL est introuvable.");
+    return url;
+   }
+   setProgress("Le GPU traite l’image… le premier démarrage peut prendre 1 à 2 minutes.");
+  }
+ }
+ throw new Error("Le flux de génération s’est interrompu avant la fin. Réessaie.");
 }
 
-function openModal() {
-  if (!modal) return;
-  modal.hidden = false;
-  document.body.style.overflow = "hidden";
-  wanPrompt.value = wanInstructions;
-  setStatus("Commence par décrire ton idée.");
+async function videoToPingPongGif(videoUrl){
+ await waitForGifLibrary();
+ const video=document.createElement("video");video.crossOrigin="anonymous";video.muted=true;video.playsInline=true;video.preload="auto";video.src=videoUrl;
+ await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("La vidéo générée ne peut pas être lue pour la conversion GIF (accès vidéo/CORS)."));});
+ const duration=Math.min(4.5,video.duration||4.5),fps=8,total=Math.max(2,Math.floor(duration*fps));
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
+ const maxW=640,scale=Math.min(1,maxW/video.videoWidth);canvas.width=Math.max(2,Math.round(video.videoWidth*scale));canvas.height=Math.max(2,Math.round(video.videoHeight*scale));
+ const frames=[];
+ for(let i=0;i<total;i++){
+  const t=Math.min(duration-0.04,i/fps);
+  await seekVideo(video,t);ctx.drawImage(video,0,0,canvas.width,canvas.height);frames.push(ctx.getImageData(0,0,canvas.width,canvas.height));
+  setProgress("Préparation de la boucle : "+Math.round((i+1)/total*50)+" %");
+ }
+ const gif=new window.GIF({workers:2,quality:10,width:canvas.width,height:canvas.height,workerScript:"https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js",repeat:0});
+ for(const frame of frames)gif.addFrame(frame,{delay:125,copy:true});
+ for(let i=frames.length-2;i>0;i--)gif.addFrame(frames[i],{delay:125,copy:true});
+ return await new Promise((resolve,reject)=>{gif.on("progress",p=>setProgress("Encodage du GIF : "+Math.round(p*100)+" %"));gif.on("finished",resolve);gif.on("abort",()=>reject(new Error("Conversion GIF interrompue.")));gif.render();});
 }
+function seekVideo(video,time){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Délai dépassé pendant la lecture de la vidéo.")),12000);video.onseeked=()=>{clearTimeout(timer);resolve();};video.currentTime=time;});}
 
-function closeModal() {
-  if (!modal) return;
-  modal.hidden = true;
-  document.body.style.overflow = "";
-}
-
-openButton?.addEventListener("click", openModal);
-closeButton?.addEventListener("click", closeModal);
-modal?.addEventListener("click", event => {
-  if (event.target === modal) closeModal();
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && modal && !modal.hidden) closeModal();
+generate?.addEventListener("click",async()=>{
+ if(!sourceFile||busy)return;setBusy(true);revokeGif();say("Envoi de l’image au moteur vidéo gratuit…");setProgress("Connexion au GPU partagé…");
+ try{
+  const videoUrl=await generateVideo(sourceFile);setProgress("Vidéo reçue. Création de la boucle GIF…");
+  gifBlob=await videoToPingPongGif(videoUrl);if(gifBlob.size>20*1024*1024)throw new Error("Le GIF dépasse 20 Mo. Une optimisation supplémentaire sera nécessaire.");
+  gifUrl=URL.createObjectURL(gifBlob);preview.src=gifUrl;previewWrap.hidden=false;
+  say("GIF prêt ! Vérifie l’aperçu, puis valide ou recommence.");retry.disabled=false;validate.disabled=false;setProgress("Animation terminée : boucle aller-retour.");
+ }catch(e){console.error("AI GIF generation failed",e);say(e?.message||"Échec de la génération. Réessaie.",true);setProgress("");}
+ finally{setBusy(false);}
 });
 
-chatButton?.addEventListener("click", () => {
-  const theme = String(themeInput?.value || "").trim();
-  if (!theme) {
-    setStatus("Décris d’abord le thème ou le message à illustrer.", true);
-    themeInput?.focus();
-    return;
-  }
-  const prompt = visualStyle + "\n\nTHÈME / MESSAGE À ILLUSTRER :\n" + theme;
-  window.open("https://chatgpt.com/?q=" + encodeURIComponent(prompt), "_blank", "noopener,noreferrer");
-  setStatus("ChatGPT est ouvert. Génère ton image, enregistre-la, puis sélectionne-la à l’étape 2.");
+retry?.addEventListener("click",()=>{revokeGif();say("Prêt pour un nouvel essai. Relance la génération.");generate.disabled=!sourceFile;setProgress("");});
+validate?.addEventListener("click",async()=>{
+ if(!gifBlob||busy)return;setBusy(true);say("Hébergement du GIF sur Catbox…");
+ try{
+  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(error)throw error;
+  if(!sessionData?.session?.access_token)throw new Error("Connecte-toi pour héberger le GIF.");
+  const body=new FormData();body.append("file",gifBlob,"avantgarde.gif");
+  const {data,error:uploadError}=await supabase.functions.invoke("host-inspiration-gif",{body});if(uploadError)throw uploadError;
+  const url=String(data?.url||""),parsed=new URL(url);
+  if(parsed.protocol!=="https:"||parsed.hostname!=="files.catbox.moe"||!/\.gif$/i.test(parsed.pathname))throw new Error("Adresse d’hébergement inattendue.");
+  if(photo){photo.value=url;photo.dispatchEvent(new Event("input",{bubbles:true}));photo.dispatchEvent(new Event("change",{bubbles:true}));}
+  say("GIF hébergé et URL ajoutée à ta carte.");close();
+ }catch(e){say(e?.message||"Échec de l’hébergement.",true);}
+ finally{setBusy(false);}
 });
-
-sourceInput?.addEventListener("change", () => {
-  const file = sourceInput.files?.[0];
-  if (!file) return;
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
-    sourceInput.value = "";
-    setStatus("Choisis une image PNG, JPG ou WebP.", true);
-    return;
-  }
-  if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-  sourceUrl = URL.createObjectURL(file);
-  setStatus("Image source sélectionnée : " + file.name + ". Charge-la dans ton workflow Wan 2.2 dans ComfyUI.");
-});
-
-comfyButton?.addEventListener("click", () => {
-  window.open("http://127.0.0.1:8188", "_blank", "noopener,noreferrer");
-  setStatus("ComfyUI est ouvert si le serveur local fonctionne. Charge l’image source et lance ton workflow Wan 2.2.");
-});
-
-copyPromptButton?.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(wanPrompt.value);
-    setStatus("Prompt Wan 2.2 copié.");
-  } catch {
-    wanPrompt.focus();
-    wanPrompt.select();
-    setStatus("Sélectionne le prompt puis copie-le avec Ctrl+C.");
-  }
-});
-
-resultInput?.addEventListener("change", () => {
-  const file = resultInput.files?.[0];
-  if (!file) return;
-  if (file.type !== "image/gif" && !/\.gif$/i.test(file.name)) {
-    resetResult();
-    setStatus("Le fichier sélectionné n’est pas un GIF.", true);
-    return;
-  }
-  if (file.size > 20 * 1024 * 1024) {
-    resetResult();
-    setStatus("Le GIF dépasse la limite de 20 Mo pour cet envoi.", true);
-    return;
-  }
-  setPreview(file);
-});
-
-retryButton?.addEventListener("click", () => {
-  resetResult();
-  setStatus("Nouvel essai : exporte une nouvelle version depuis ComfyUI puis sélectionne-la.");
-  resultInput?.click();
-});
-
-validateButton?.addEventListener("click", async () => {
-  if (!selectedGif || uploading) return;
-  uploading = true;
-  validateButton.disabled = true;
-  retryButton.disabled = true;
-  setStatus("Hébergement du GIF sur Catbox…");
-  try {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (!sessionData?.session?.access_token) throw new Error("Connecte-toi pour héberger le GIF.");
-    const body = new FormData();
-    body.append("file", selectedGif, selectedGif.name || "avantgarde.gif");
-    const { data, error } = await supabase.functions.invoke("host-inspiration-gif", { body });
-    if (error) throw error;
-    const url = String(data?.url || "");
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || parsed.hostname !== "files.catbox.moe" || !/\.gif$/i.test(parsed.pathname)) {
-      throw new Error("Le service d’hébergement a renvoyé une adresse inattendue.");
-    }
-    if (photoInput) {
-      photoInput.value = url;
-      photoInput.dispatchEvent(new Event("input", { bubbles: true }));
-      photoInput.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    setStatus("GIF hébergé. Son URL a été ajoutée au formulaire de ta carte.");
-    closeModal();
-  } catch (error) {
-    console.error("Hébergement du GIF impossible :", error);
-    setStatus(error?.message || "Échec de l’hébergement. Réessaie.", true);
-    validateButton.disabled = false;
-    retryButton.disabled = false;
-  } finally {
-    uploading = false;
-  }
-});
-
-wanPrompt.value = wanInstructions;
+setBusy(false);
