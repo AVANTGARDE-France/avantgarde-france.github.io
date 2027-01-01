@@ -1290,7 +1290,7 @@ body.inspiration-create-open{overflow:hidden}
 #projectModal .inspiration-preview-toolbar #inspirationShareStatus{position:absolute!important;left:calc(100% + 8px)!important;bottom:0!important;width:max-content!important;max-width:190px!important}
 #projectModal .project-modal-back-close{position:fixed!important;top:20px!important;right:20px!important;z-index:100!important}
 #projectModal #inspirationSocialChooser{position:fixed!important;inset:0!important;z-index:100000!important}
-@media(max-width:620px){#projectModal .project-modal-panel{padding:52px 12px 20px!important}#projectModal .inspiration-preview-layout{width:100%;gap:9px;max-height:none}#projectModal .inspiration-preview-card-column{flex:1 1 auto;max-width:calc(100% - 52px);gap:12px}#projectModalCard{width:min(66vw,285px)!important}#projectModal .inspiration-preview-toolbar{flex-basis:40px;gap:7px;padding:8px 4px;margin-top:8px}#projectModal .inspiration-preview-toolbar button,#projectModal .inspiration-preview-toolbar .project-vote-button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}#projectModal .inspiration-preview-description{max-height:27vh;padding:13px}#projectModal .project-modal-back-close{top:10px!important;right:10px!important}}
+@media(max-width:620px){#projectModal .project-modal-panel{padding:52px 12px 20px!important}#projectModal .inspiration-preview-layout{width:100%;gap:9px;max-height:none}#projectModal .inspiration-preview-card-column{flex:1 1 auto;max-width:calc(100% - 52px);gap:12px}#projectModalCard{width:142.5px!important;height:178.125px!important;flex-basis:142.5px!important}#projectModal .inspiration-preview-toolbar{flex-basis:40px;gap:7px;padding:8px 4px;margin-top:8px}#projectModal .inspiration-preview-toolbar button,#projectModal .inspiration-preview-toolbar .project-vote-button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}#projectModal .inspiration-preview-description{max-height:27vh;padding:13px}#projectModal .project-modal-back-close{top:10px!important;right:10px!important}}
 </style><div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
@@ -1496,9 +1496,8 @@ function openInspirationCard(cardElement){
  const imageUrl=isVideoElement
   ? (sourceImage.getAttribute("poster")||posterImage?.currentSrc||posterImage?.src||"")
   : (sourceImage?.currentSrc||sourceImage?.src||sourceImage?.getAttribute("src")||"");
- let backArt=back.querySelector(".project-modal-back-art");
- if(!backArt){backArt=document.createElement("img");backArt.className="project-modal-back-art";backArt.alt="";backArt.setAttribute("aria-hidden","true");back.insertBefore(backArt,back.firstChild)}
- backArt.src=imageUrl;backArt.style.display=imageUrl?"block":"none";
+ const backGif=document.getElementById("projectModalBackGif");
+ if(backGif){backGif.src="image/verso%20effect.gif";backGif.alt="Verso animé de la carte";}
  modalTitle.textContent=item.titre||"";
  modalContent.dataset.itemId=String(item.id);modalContent.dataset.itemValidated=item.valide?"true":"false";
  modalContent.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
@@ -1532,16 +1531,16 @@ function openInspirationCard(cardElement){
  for(const shareButton of [document.getElementById("inspirationShareButton"),document.getElementById("inspirationMobileDownloadButton")]){if(shareButton){shareButton.hidden=draftCard;shareButton.style.display=draftCard?"none":"inline-flex";}}
  flip.classList.remove("is-flipped");
  modal.classList.remove("is-flipped");
- modalCard.style.width=rect.width+"px";
- modalCard.style.height=rect.height+"px";
+ modalCard.style.width="165px";
+ modalCard.style.height="206.25px";
  modal.dataset.cardStage="AGRANDISSEMENT";
  modal.classList.add("open");
  document.body.style.overflow="hidden";
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(modal.dataset.cardStage!=="AGRANDISSEMENT")return;
   cardElement.classList.add("is-enlarged");
-  modalCard.style.width=(rect.width*2)+"px";
-  modalCard.style.height=(rect.height*2)+"px";
+  modalCard.style.width="165px";
+  modalCard.style.height="206.25px";
  }));
  window.setTimeout(()=>{
   if(modal?.classList.contains("open")&&modal.dataset.cardStage==="AGRANDISSEMENT")modal.dataset.cardStage="RECTO_AGRANDI";
