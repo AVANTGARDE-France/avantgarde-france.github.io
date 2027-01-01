@@ -1614,18 +1614,43 @@ const modalPreviewInner=document.querySelector("#projectModalCard .project-modal
 if(modalPreviewInner&&!modalPreviewInner.querySelector(".preview-2-edge")){
  ["top","right","bottom","left"].forEach(side=>{const edge=document.createElement("i");edge.className="preview-2-edge preview-2-edge-"+side;edge.setAttribute("aria-hidden","true");modalPreviewInner.append(edge)});
 }
-modalPreviewCard?.addEventListener("pointermove",e=>{
- if(!modal?.classList.contains("open")||e.pointerType!=="mouse"||modalPreviewCard.classList.contains("is-dragging"))return;
- const r=modalPreviewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+let modalPreviewDrag=null;
+modalPreviewCard?.addEventListener("pointerdown",e=>{
+ if(!modal?.classList.contains("open")||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
  const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
+ modalPreviewDrag={id:e.pointerId,x:e.clientX,y:e.clientY,ry:parseFloat(inner?.style.getPropertyValue("--preview-rotate-y"))||0,rx:parseFloat(inner?.style.getPropertyValue("--preview-rotate-x"))||0,moved:false};
+ modalPreviewCard.classList.add("is-dragging");
+ try{modalPreviewCard.setPointerCapture(e.pointerId)}catch(_){}
+});
+modalPreviewCard?.addEventListener("pointermove",e=>{
+ if(!modal?.classList.contains("open"))return;
+ const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
+ if(modalPreviewDrag&&e.pointerId===modalPreviewDrag.id){
+  const dx=e.clientX-modalPreviewDrag.x,dy=e.clientY-modalPreviewDrag.y;
+  if(Math.abs(dx)+Math.abs(dy)>4)modalPreviewDrag.moved=true;
+  inner?.style.setProperty("--preview-rotate-y",(modalPreviewDrag.ry+dx*.75)+"deg");
+  inner?.style.setProperty("--preview-rotate-x",(modalPreviewDrag.rx-dy*.75)+"deg");
+  return;
+ }
+ if(e.pointerType!=="mouse")return;
+ const r=modalPreviewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
  if(inner){inner.style.setProperty("--preview-rotate-y",((x-.5)*48)+"deg");inner.style.setProperty("--preview-rotate-x",((.5-y)*38)+"deg");}
 });
+const endModalPreviewDrag=e=>{
+ if(!modalPreviewDrag||e.pointerId!==modalPreviewDrag.id)return;
+ if(modalPreviewDrag.moved)modalPreviewCard.dataset.dragged="true";
+ modalPreviewDrag=null;modalPreviewCard.classList.remove("is-dragging");
+ try{if(modalPreviewCard.hasPointerCapture?.(e.pointerId))modalPreviewCard.releasePointerCapture(e.pointerId)}catch(_){}
+};
+modalPreviewCard?.addEventListener("pointerup",endModalPreviewDrag);
+modalPreviewCard?.addEventListener("pointercancel",endModalPreviewDrag);
 modalPreviewCard?.addEventListener("pointerleave",()=>{
+ if(modalPreviewDrag)return;
  const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
  if(inner){inner.style.setProperty("--preview-rotate-y","0deg");inner.style.setProperty("--preview-rotate-x","0deg");}
 });
 
-function revealInspirationBack(){const flip=document.querySelector("#projectModalCard .project-modal-card-inner");if(!modal?.classList.contains("open")||!flip||!["RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))return;const showBack=modal.dataset.cardStage==="RECTO_AGRANDI";modal.dataset.cardStage=showBack?"VERSO":"RECTO_AGRANDI";flip.classList.toggle("is-flipped",showBack);modal.classList.toggle("is-flipped",showBack);modalFront?.setAttribute("aria-label",showBack?"Verso de la carte.":"Recto de la carte.");}
+function revealInspirationBack(){if(modalPreviewCard?.dataset.dragged==="true"){modalPreviewCard.dataset.dragged="false";return;}const flip=document.querySelector("#projectModalCard .project-modal-card-inner");if(!modal?.classList.contains("open")||!flip||!["RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))return;const showBack=modal.dataset.cardStage==="RECTO_AGRANDI";modal.dataset.cardStage=showBack?"VERSO":"RECTO_AGRANDI";flip.classList.toggle("is-flipped",showBack);modal.classList.toggle("is-flipped",showBack);modalFront?.setAttribute("aria-label",showBack?"Verso de la carte.":"Recto de la carte.");}
 modalFront?.addEventListener("click",e=>{if(!["RECTO_AGRANDI","VERSO"].includes(modal?.dataset.cardStage))return;if(e.target.closest("button,a,input,select,textarea,[contenteditable=true],iframe,.inspiration-platform-player"))return;e.preventDefault();e.stopPropagation();revealInspirationBack()});
 document.querySelector("#projectModalCard .project-modal-back")?.addEventListener("click",e=>{if(modal?.dataset.cardStage!=="VERSO")return;if(e.target.closest("button,a,input,select,textarea,[contenteditable=true]"))return;e.preventDefault();e.stopPropagation();revealInspirationBack()});
 
