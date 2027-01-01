@@ -1569,6 +1569,7 @@ function openInspirationCard(cardElement){
  for(const shareButton of [document.getElementById("inspirationShareButton"),document.getElementById("inspirationMobileDownloadButton")]){if(shareButton){shareButton.hidden=draftCard;shareButton.style.display=draftCard?"none":"inline-flex";}}
  flip.classList.remove("is-flipped");
  modal.classList.remove("is-flipped");
+ modalCard.dataset.dragged="false";
  modalCard.style.width="";
   modalCard.style.height="";
  modal.dataset.cardStage="AGRANDISSEMENT";
