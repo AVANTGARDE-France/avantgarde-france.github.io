@@ -1257,30 +1257,41 @@ body.inspiration-create-open{overflow:hidden}
 <div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
-  <h2 id="inspirationAiGifTitle">Créer un GIF animé avec l’IA</h2>
+  <h2 id="inspirationAiGifTitle">Utiliser l’IA</h2>
   <label class="inspiration-ai-gif-field">THÈME, SLOGAN OU CITATION
-   <textarea id="inspirationAiGifTheme" rows="3" maxlength="700" placeholder="Ex. : dénoncer la bureaucratie qui étouffe les initiatives…"></textarea>
+   <textarea id="inspirationAiGifTheme" rows="3" maxlength="700" placeholder="Décris ton idée, ton thème ou dicte ton slogan…"></textarea>
   </label>
-  <button type="button" id="inspirationAiGifChatGPT" class="inspiration-ai-gif-primary">1 · Créer mon image dans ChatGPT</button>
-  <div class="inspiration-ai-gif-step">
-   <strong>2 · Sélectionner l’image et générer le GIF</strong>
-   <input id="inspirationAiGifSource" type="file" accept="image/png,image/jpeg,image/webp">
-   <img id="inspirationAiGifSourcePreview" alt="Image source" hidden style="display:block;max-width:100%;max-height:180px;margin:10px auto;object-fit:contain">
-   <button type="button" id="inspirationAiGifGenerate" class="inspiration-ai-gif-primary" disabled hidden>Générer le GIF animé</button>
-   <div id="inspirationAiGifProgress" class="inspiration-ai-gif-status" role="status" aria-live="polite"></div>
+  <div class="inspiration-ai-gif-voice">
+   <button type="button" id="inspirationAiGifDictate" class="inspiration-ai-gif-secondary">🎙 Dicter</button>
+   <span id="inspirationAiGifDictationStatus" role="status" aria-live="polite">Tu peux aussi utiliser la dictée de ton clavier.</span>
   </div>
-  <div class="inspiration-ai-gif-step">
-   <strong>3 · Prévisualiser le résultat</strong>
-   <div id="inspirationAiGifPreviewWrap" class="inspiration-ai-gif-preview-wrap" hidden><img id="inspirationAiGifPreview" alt="Aperçu du GIF animé"></div>
-  </div>
-  <p id="inspirationAiGifStatus" class="inspiration-ai-gif-status" role="status" aria-live="polite"></p>
-  <div class="inspiration-ai-gif-actions">
-   <button type="button" id="inspirationAiGifRetry" class="inspiration-ai-gif-secondary" disabled>Nouvel essai</button>
-   <button type="button" id="inspirationAiGifValidate" class="inspiration-ai-gif-primary" disabled>Valider et héberger</button>
-  </div>
+  <section class="inspiration-ai-gif-feature">
+   <h3>Créer un GIF animé avec l’IA</h3>
+   <button type="button" id="inspirationAiGifChatGPT" class="inspiration-ai-gif-primary">1 · Créer mon image dans ChatGPT</button>
+   <div class="inspiration-ai-gif-step">
+    <strong>2 · Sélectionner l’image et générer le GIF</strong>
+    <input id="inspirationAiGifSource" type="file" accept="image/png,image/jpeg,image/webp">
+    <img id="inspirationAiGifSourcePreview" alt="Image source" hidden style="display:block;max-width:100%;max-height:180px;margin:10px auto;object-fit:contain">
+    <button type="button" id="inspirationAiGifGenerate" class="inspiration-ai-gif-primary" disabled hidden>Générer le GIF animé</button>
+    <div id="inspirationAiGifProgress" class="inspiration-ai-gif-status" role="status" aria-live="polite"></div>
+   </div>
+   <div class="inspiration-ai-gif-step">
+    <strong>3 · Prévisualiser le résultat</strong>
+    <div id="inspirationAiGifPreviewWrap" class="inspiration-ai-gif-preview-wrap" hidden><img id="inspirationAiGifPreview" alt="Aperçu du GIF animé"></div>
+   </div>
+   <p id="inspirationAiGifStatus" class="inspiration-ai-gif-status" role="status" aria-live="polite"></p>
+   <div class="inspiration-ai-gif-actions">
+    <button type="button" id="inspirationAiGifRetry" class="inspiration-ai-gif-secondary" disabled>Nouvel essai</button>
+    <button type="button" id="inspirationAiGifValidate" class="inspiration-ai-gif-primary" disabled>Valider et héberger</button>
+   </div>
+  </section>
+  <section class="inspiration-ai-gif-feature">
+   <h3>Trouvez l’inspiration avec l’IA</h3>
+   <button type="button" id="inspirationAiGifInspiration" class="inspiration-ai-gif-primary">Trouvez l’inspiration avec l’IA</button>
+   <p id="inspirationAiGifInspirationStatus" class="inspiration-ai-gif-status" role="status" aria-live="polite"></p>
+  </section>
  </section>
 </div>
-
 <div id="inspirationCreateModal" class="inspiration-create-modal" hidden>
   <section class="inspiration-create-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationCreateHeading">
     <button id="inspirationCreateCancelTop" class="inspiration-create-close" type="button" aria-label="Fermer">×</button>
@@ -1296,7 +1307,7 @@ body.inspiration-create-open{overflow:hidden}
             <option value="">Chargement des rubriques…</option>
           </select>
         </label>
-        <label class="inspiration-create-field inspiration-create-media-field"><span class="inspiration-create-media-label">IMAGE, GIF OU VIDÉO YOUTUBE <button type="button" id="inspirationCreateAiGifButton" class="inspiration-ai-gif-trigger">Créer un GIF animé avec l’IA</button></span>
+        <label class="inspiration-create-field inspiration-create-media-field"><span class="inspiration-create-media-label">IMAGE, GIF OU VIDÉO YOUTUBE <button type="button" id="inspirationCreateAiGifButton" class="inspiration-ai-gif-trigger">Utiliser l’IA</button></span>
           <input id="inspirationCreatePhoto" type="url" placeholder="https://…">
           <small>Ajoutez le lien direct d'une image ou d'un GIF, ou l'URL d'une vidéo YouTube.</small>
         </label>
@@ -1310,11 +1321,6 @@ body.inspiration-create-open{overflow:hidden}
             <option value="bottom">En bas</option>
           </select>
         </label>
-      </div>
-      <div class="inspiration-create-section-title">4 · TEXTE POUR LES RÉSEAUX SOCIAUX</div>
-      <div class="inspiration-create-ai-copy">
-        <button type="button" id="inspirationCreateAiCopyButton" class="inspiration-ai-gif-trigger">Demander à l’IA de l’inspiration</button>
-        <span id="inspirationCreateAiCopyStatus" role="status" aria-live="polite"></span>
       </div>
       <div class="inspiration-create-section-title">VERSO — CONTENU</div>
       <div id="inspirationCreateToolbar" class="inspiration-create-toolbar">
