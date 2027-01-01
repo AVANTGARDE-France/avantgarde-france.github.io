@@ -558,7 +558,7 @@ main.collection-page{padding-top:0!important}
  padding:0!important;
  border:0!important;
  border-radius:inherit!important;
- object-fit:cover!important;
+ object-fit:fill!important;
  object-position:center center!important;
  box-sizing:border-box!important;
 }
