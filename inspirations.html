@@ -1167,6 +1167,25 @@ body.inspiration-create-open{overflow:hidden}
 }
 </style>
 
+<style>
+.inspiration-create-media-label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.inspiration-ai-gif-trigger{border:1px solid #d6ad55;border-radius:999px;background:#d6ad55;color:#07152d;padding:8px 13px;font:700 11px Arial,sans-serif;cursor:pointer}
+.inspiration-ai-gif-modal[hidden]{display:none!important}.inspiration-ai-gif-modal{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:14px;background:#020813df;backdrop-filter:blur(7px)}
+.inspiration-ai-gif-panel{position:relative;width:min(720px,100%);max-height:92vh;overflow:auto;box-sizing:border-box;padding:28px 24px;background:#0d2344;border:1px solid #d6ad55;border-radius:16px;color:#f5f3ed;box-shadow:0 20px 70px #000b;font:14px/1.55 Arial,sans-serif}
+.inspiration-ai-gif-panel h2{margin:0 42px 10px 0;color:#f0d58a;text-align:center;font:700 25px Georgia,serif}
+.inspiration-ai-gif-intro,.inspiration-ai-gif-step p,.inspiration-ai-gif-note{color:#c6d0df;font-size:12px}
+.inspiration-ai-gif-close{position:absolute;right:13px;top:13px;width:34px;height:34px;border:1px solid #d6ad55;border-radius:50%;background:#07152d;color:#f0d58a;font-size:22px;cursor:pointer}
+.inspiration-ai-gif-field{display:block;margin:18px 0;color:#f0d58a;font:700 10px Arial,sans-serif;letter-spacing:1px}
+.inspiration-ai-gif-field textarea,.inspiration-ai-gif-step textarea{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border:1px solid #d6ad5570;border-radius:9px;background:#07152d;color:#fff;font:13px/1.5 Arial,sans-serif;letter-spacing:normal}
+.inspiration-ai-gif-step{margin:16px 0;padding:14px;border:1px solid #d6ad5545;border-radius:11px;background:#07152d88}
+.inspiration-ai-gif-primary,.inspiration-ai-gif-secondary{margin:5px 6px 5px 0;padding:10px 14px;border:1px solid #d6ad55;border-radius:999px;cursor:pointer;font:700 11px Arial,sans-serif}
+.inspiration-ai-gif-primary{background:#d6ad55;color:#07152d}.inspiration-ai-gif-secondary{background:transparent;color:#f0d58a}
+.inspiration-ai-gif-primary:disabled,.inspiration-ai-gif-secondary:disabled{opacity:.45;cursor:not-allowed}
+.inspiration-ai-gif-preview-wrap{margin-top:12px;padding:10px;text-align:center;border:1px solid #d6ad5570;border-radius:10px;background:#030d1d}
+.inspiration-ai-gif-preview-wrap img{display:block;max-width:100%;max-height:360px;margin:auto;object-fit:contain}
+.inspiration-ai-gif-status{min-height:18px;color:#f0d58a;font-size:12px}.inspiration-ai-gif-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:7px;margin-top:14px}
+@media(max-width:600px){.inspiration-ai-gif-panel{padding:24px 15px}.inspiration-ai-gif-panel h2{font-size:21px}}
+</style>
 </head>
 <body>
 <div id="site-header"></div>
@@ -1234,6 +1253,44 @@ body.inspiration-create-open{overflow:hidden}
 </div>
 </main>
 
+
+<div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
+ <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
+  <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
+  <h2 id="inspirationAiGifTitle">Créer un GIF animé avec l’IA</h2>
+  <p class="inspiration-ai-gif-intro">Décris le thème, la critique ou la citation à illustrer. Le visuel sera créé dans ChatGPT, puis animé dans ComfyUI avec Wan 2.2.</p>
+  <label class="inspiration-ai-gif-field">THÈME, SLOGAN OU CITATION
+   <textarea id="inspirationAiGifTheme" rows="3" maxlength="700" placeholder="Ex. : dénoncer la bureaucratie qui étouffe les initiatives…"></textarea>
+  </label>
+  <button type="button" id="inspirationAiGifChatGPT" class="inspiration-ai-gif-primary">1 · Créer le visuel dans ChatGPT</button>
+  <div class="inspiration-ai-gif-step">
+   <strong>2 · Sélectionner l’image source</strong>
+   <p>Enregistre l’image créée dans ChatGPT, puis sélectionne-la ici.</p>
+   <input id="inspirationAiGifSource" type="file" accept="image/png,image/jpeg,image/webp">
+  </div>
+  <div class="inspiration-ai-gif-step">
+   <strong>3 · Animer avec Wan 2.2 dans ComfyUI</strong>
+   <p>Cette étape nécessite un PC suffisamment puissant, avec ComfyUI et Wan 2.2 installés et configurés. Ouvre ComfyUI, charge l’image source et utilise le prompt ci-dessous dans ton workflow image-to-video.</p>
+   <button type="button" id="inspirationAiGifComfy" class="inspiration-ai-gif-secondary">Ouvrir ComfyUI sur ce PC</button>
+   <button type="button" id="inspirationAiGifCopyPrompt" class="inspiration-ai-gif-secondary">Copier le prompt Wan 2.2</button>
+   <textarea id="inspirationAiGifWanPrompt" rows="7" readonly></textarea>
+   <p class="inspiration-ai-gif-note">Dans ComfyUI, exporte la séquence de 5 secondes puis assemble-la avec sa lecture inversée pour obtenir une boucle aller-retour de 10 secondes.</p>
+  </div>
+  <div class="inspiration-ai-gif-step">
+   <strong>4 · Prévisualiser le GIF obtenu</strong>
+   <p>Sélectionne le GIF exporté depuis ComfyUI. Tu peux recommencer autant de fois que nécessaire avant validation.</p>
+   <input id="inspirationAiGifResult" type="file" accept="image/gif,.gif">
+   <div id="inspirationAiGifPreviewWrap" class="inspiration-ai-gif-preview-wrap" hidden><img id="inspirationAiGifPreview" alt="Aperçu du GIF animé généré"></div>
+  </div>
+  <p id="inspirationAiGifStatus" class="inspiration-ai-gif-status" role="status" aria-live="polite"></p>
+  <div class="inspiration-ai-gif-actions">
+   <button type="button" id="inspirationAiGifRetry" class="inspiration-ai-gif-secondary" disabled>Nouvel essai</button>
+   <button type="button" id="inspirationAiGifValidate" class="inspiration-ai-gif-primary" disabled>Valider et héberger le GIF</button>
+  </div>
+  <p class="inspiration-ai-gif-note">L’hébergement utilise Catbox, un service externe à Supabase. L’upload anonyme est documenté par Catbox ; aucune conservation sans limite absolue n’est garantie.</p>
+ </section>
+</div>
+
 <div id="inspirationCreateModal" class="inspiration-create-modal" hidden>
   <section class="inspiration-create-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationCreateHeading">
     <button id="inspirationCreateCancelTop" class="inspiration-create-close" type="button" aria-label="Fermer">×</button>
@@ -1249,7 +1306,7 @@ body.inspiration-create-open{overflow:hidden}
             <option value="">Chargement des rubriques…</option>
           </select>
         </label>
-        <label class="inspiration-create-field">IMAGE, GIF OU VIDÉO YOUTUBE
+        <label class="inspiration-create-field inspiration-create-media-field"><span class="inspiration-create-media-label">IMAGE, GIF OU VIDÉO YOUTUBE <button type="button" id="inspirationCreateAiGifButton" class="inspiration-ai-gif-trigger">Créer un GIF animé avec l’IA</button></span>
           <input id="inspirationCreatePhoto" type="url" placeholder="https://…">
           <small>Ajoutez le lien direct d'une image ou d'un GIF, ou l'URL d'une vidéo YouTube.</small>
         </label>
@@ -1812,6 +1869,7 @@ mobileDownloadButton?.addEventListener("click",event=>{
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
 <!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
 <script type="module" src="js/inspirations-create.js?v=20261228-auth-anon-fix-2"></script>
+<script type="module" src="js/inspirations-ai-gif.js?v=20270101-catbox-mvp-1"></script>
 
 </body>
 </html>
