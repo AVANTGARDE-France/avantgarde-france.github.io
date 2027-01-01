@@ -52,7 +52,8 @@ sourceInput?.addEventListener("change",()=>{
  if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>8*1024*1024){sourceInput.value="";say("Image invalide : PNG, JPG ou WebP de 8 Mo maximum.",true);return;}
  sourceFile=file;if(sourceObjectUrl)URL.revokeObjectURL(sourceObjectUrl);
  sourceObjectUrl=URL.createObjectURL(file);sourcePreview.src=sourceObjectUrl;sourcePreview.hidden=false;
- revokeGif();generate.disabled=busy?true:false;say("Image prête. Clique sur « Générer le GIF animé ».");
+ revokeGif();generate.disabled=busy?true:false;say("Image chargée. La génération du GIF démarre automatiquement.");
+ if(!busy)generate.click();
 });
 
 async function waitForGifLibrary(){
