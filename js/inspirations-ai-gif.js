@@ -67,8 +67,6 @@ async function generateVideo(file){
  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
  if(sessionError)throw sessionError;
  if(!sessionData?.session?.access_token)throw new Error("Connecte-toi pour lancer une génération.");
- const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
- if(sessionError)throw sessionError;
  const response=await fetch("https://wlhtegrciehmtxqecopv.supabase.co/functions/v1/generate-inspiration-video",{
   method:"POST",body:form,headers:{apikey:"sb_publishable_eBPx2UZFdHbLzxSgoBor-Q_FJobVvjs",Authorization:"Bearer "+sessionData.session.access_token}
  });
@@ -133,7 +131,7 @@ retry?.addEventListener("click",()=>{revokeGif();say("Prêt pour un nouvel essai
 validate?.addEventListener("click",async()=>{
  if(!gifBlob||busy)return;setBusy(true);say("Hébergement du GIF sur Catbox…");
  try{
-  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(error)throw error;
+  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;
   if(!sessionData?.session?.access_token)throw new Error("Connecte-toi pour héberger le GIF.");
   const body=new FormData();body.append("file",gifBlob,"avantgarde.gif");
   const {data,error:uploadError}=await supabase.functions.invoke("host-inspiration-gif",{body});if(uploadError)throw uploadError;
