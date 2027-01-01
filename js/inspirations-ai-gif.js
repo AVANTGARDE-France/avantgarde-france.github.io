@@ -62,6 +62,7 @@ async function waitForGifLibrary(){
  if(!window.GIF)throw new Error("Le moteur de conversion GIF n’est pas disponible.");
 }
 
+const NEGATIVE_PROMPT="色调艳丽, 过曝, 静态, 细节模糊不清, 字幕, 风格, 作品, 画作, 画面, 静止, 整体发灰, 最差质量, 低质量, JPEG压缩残留, 丑陋的, 残缺的, 多余的手指, 画得不好的手部, 画得不好的脸部, 畸形的, 毁容的, 形态畸形的肢体, 手指融合, 静止不动的画面, 杂乱的背景, 三条腿, 背景人很多, 倒着走";
 const HF_SPACE="https://cbensimon-wan2-2-fp8da-aoti-preview2.hf.space";
 const HF_FN_NAME="generate_video";
 
@@ -125,6 +126,20 @@ async function generateVideo(file){
      outputs=message.output?.data||null;completed=true;break;
     }
     if(message.msg==="estimation"||message.msg==="process_starts")setProgress("Wan 2.2 : génération en cours…");
+   }
+  }
+  if(!outputs&&buffer.trim()){
+   const tailLine=buffer.split(/\r?\n/).find(item=>item.startsWith("data:"));
+   if(tailLine){
+    try{
+     const tailMessage=JSON.parse(tailLine.slice(5).trim());
+     if(tailMessage.msg==="process_completed"&&tailMessage.success)outputs=tailMessage.output?.data||null;
+     else if(tailMessage.msg==="unexpected_error"){
+      const detail=tailMessage.message||tailMessage.error||JSON.stringify(tailMessage);
+      if(/ZeroGPU.*(runs limit|quota exceeded)|exceeded.*ZeroGPU/i.test(detail))throw new Error("Limite ZeroGPU atteinte pour cette adresse IP ou cette session. "+detail);
+      throw new Error("Erreur Gradio : "+String(detail).slice(0,900));
+     }
+    }catch(error){if(error instanceof Error)throw error;}
    }
   }
   if(!outputs)throw new Error("Le flux GPU s’est terminé sans résultat complet.");
