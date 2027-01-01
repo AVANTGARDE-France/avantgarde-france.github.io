@@ -34,7 +34,7 @@ function say(message,error=false){ if(status){status.textContent=message;status.
 function setProgress(message){if(progress)progress.textContent=message||"";}
 function revokeGif(){if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=null;gifBlob=null;preview.removeAttribute("src");previewWrap.hidden=true;validate.disabled=true;}
 function setBusy(value){busy=value;generate.disabled=value||!sourceFile;generate.hidden=!value;validate.disabled=value||!gifBlob;generate.textContent="Génération en cours…";}
-function open(){modal.hidden=false;document.body.style.overflow="hidden";say("Décris ton idée, puis choisis la fonctionnalité souhaitée.");}
+function open(){modal.hidden=false;document.body.style.overflow="hidden";}
 function close(){modal.hidden=true;document.body.style.overflow="";}
 
 const inspirationButton=$("inspirationAiGifInspiration");
