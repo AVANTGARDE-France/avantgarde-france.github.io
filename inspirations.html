@@ -1264,19 +1264,15 @@ body.inspiration-create-open{overflow:hidden}
   </label>
   <button type="button" id="inspirationAiGifChatGPT" class="inspiration-ai-gif-primary">1 · Créer mon image dans ChatGPT</button>
   <div class="inspiration-ai-gif-step">
-   <strong>2 · Sélectionner l’image créée</strong>
-   <p>Enregistre l’image ChatGPT puis sélectionne-la ici (PNG, JPG ou WebP, 8 Mo maximum).</p>
+   <strong>2 · Sélectionner l’image et générer le GIF</strong>
+   <p>Enregistre l’image ChatGPT puis sélectionne-la ici (PNG, JPG ou WebP, 8 Mo maximum). La génération démarre automatiquement dès que l’image est chargée.</p>
    <input id="inspirationAiGifSource" type="file" accept="image/png,image/jpeg,image/webp">
    <img id="inspirationAiGifSourcePreview" alt="Image source" hidden style="display:block;max-width:100%;max-height:180px;margin:10px auto;object-fit:contain">
-  </div>
-  <div class="inspiration-ai-gif-step">
-   <strong>3 · Générer automatiquement l’animation</strong>
-   <p>Wan 2.2 sur GPU partagé gratuit. Aucune installation ni compte supplémentaire. La disponibilité et le temps d’attente dépendent du serveur public.</p>
    <button type="button" id="inspirationAiGifGenerate" class="inspiration-ai-gif-primary" disabled>Générer le GIF animé</button>
    <div id="inspirationAiGifProgress" class="inspiration-ai-gif-status" role="status" aria-live="polite"></div>
   </div>
   <div class="inspiration-ai-gif-step">
-   <strong>4 · Prévisualiser le résultat</strong>
+   <strong>3 · Prévisualiser le résultat</strong>
    <div id="inspirationAiGifPreviewWrap" class="inspiration-ai-gif-preview-wrap" hidden><img id="inspirationAiGifPreview" alt="Aperçu du GIF animé"></div>
   </div>
   <p id="inspirationAiGifStatus" class="inspiration-ai-gif-status" role="status" aria-live="polite"></p>
@@ -1866,7 +1862,7 @@ mobileDownloadButton?.addEventListener("click",event=>{
 <script type="module" src="js/inspirations-video.js?v=20261111-15"></script>
 <!-- Téléchargement mobile intégré au moteur GIF/vidéo commun. -->
 <script type="module" src="js/inspirations-create.js?v=20261228-auth-anon-fix-2"></script>
-<script type="module" src="js/inspirations-ai-gif.js?v=20270101-wan22-direct-ip-3"></script>
+<script type="module" src="js/inspirations-ai-gif.js?v=20270101-wan22-auto-generate-1"></script>
 
 </body>
 </html>
