@@ -242,7 +242,7 @@ main.collection-page{padding-top:0!important}
 
 /* V35: verrouille la languette sur la même transform pendant et après l'animation. */
 .booster-pack.is-tearing .pack-tear-top{
-  animation: collection-tear-locked-v35 2.4s linear forwards!important;
+  animation: collection-tear-locked-v35 1.92s linear forwards!important;
   transition:none!important;
 }
 .booster-pack.is-opened .pack-tear-top{
