@@ -33,7 +33,7 @@ const motionPrompt=[
 function say(message,error=false){ if(status){status.textContent=message;status.style.color=error?"#ff8c82":"#f0d58a";}}
 function setProgress(message){if(progress)progress.textContent=message||"";}
 function revokeGif(){if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=null;gifBlob=null;preview.removeAttribute("src");previewWrap.hidden=true;retry.disabled=true;validate.disabled=true;}
-function setBusy(value){busy=value;generate.disabled=value||!sourceFile;retry.disabled=value||!gifBlob;validate.disabled=value||!gifBlob;generate.textContent=value?"Génération en cours…":"Générer le GIF animé";}
+function setBusy(value){busy=value;generate.disabled=value||!sourceFile;generate.hidden=!value;retry.disabled=value||!gifBlob;validate.disabled=value||!gifBlob;generate.textContent="Génération en cours…";}
 function open(){modal.hidden=false;document.body.style.overflow="hidden";say("Décris ton idée, puis crée ton image dans ChatGPT.");}
 function close(){modal.hidden=true;document.body.style.overflow="";}
 openButton?.addEventListener("click",open);
