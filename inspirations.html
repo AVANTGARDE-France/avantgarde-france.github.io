@@ -1321,7 +1321,7 @@ body.inspiration-create-open{overflow:hidden}
 #projectModalCard .project-modal-back{transform:rotateY(180deg) translateZ(1.5px)!important;padding:0!important}
 #projectModalCard .project-modal-back-gif{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;object-fit:fill!important;object-position:center!important}
 #projectModalFront>.project-card,#projectModalFront>.project-card:hover,#projectModalFront>.project-card.is-enlarged,#projectModalFront>.project-card.is-enlarged:hover{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;zoom:1!important;transform:none!important;scale:1!important;box-shadow:none!important}
-#projectModalCard .preview-2-edge{position:absolute!important;display:block!important;z-index:5!important;box-sizing:border-box!important;pointer-events:none!important;background:linear-gradient(180deg,#f0d58a 0%,#d6ad55 28%,#a9782c 52%,#e6bd68 78%,#b78335 100%)!important;border:1px solid #f0d58a!important;opacity:1!important;backface-visibility:hidden!important}
+#projectModalCard .preview-2-edge{position:absolute!important;display:block!important;z-index:5!important;box-sizing:border-box!important;pointer-events:none!important;background:linear-gradient(180deg,#f0d58a 0%,#d6ad55 28%,#a9782c 52%,#e6bd68 78%,#b78335 100%)!important;border:1px solid #f0d58a!important;opacity:0!important;backface-visibility:hidden!important;transition:opacity .12s ease!important}#projectModalCard.is-angled .preview-2-edge{opacity:1!important}
 #projectModalCard .preview-2-edge-top,#projectModalCard .preview-2-edge-bottom{left:0!important;width:100%!important;height:3px!important;transform-style:preserve-3d!important}
 #projectModalCard .preview-2-edge-top{top:-1.5px!important;transform:rotateX(90deg)!important}
 #projectModalCard .preview-2-edge-bottom{bottom:-1.5px!important;transform:rotateX(-90deg)!important}
@@ -1629,13 +1629,15 @@ modalPreviewCard?.addEventListener("pointermove",e=>{
  if(modalPreviewDrag&&e.pointerId===modalPreviewDrag.id){
   const dx=e.clientX-modalPreviewDrag.x,dy=e.clientY-modalPreviewDrag.y;
   if(Math.abs(dx)+Math.abs(dy)>4)modalPreviewDrag.moved=true;
-  inner?.style.setProperty("--preview-rotate-y",(modalPreviewDrag.ry+dx*.75)+"deg");
-  inner?.style.setProperty("--preview-rotate-x",(modalPreviewDrag.rx-dy*.75)+"deg");
+  const rotateY=modalPreviewDrag.ry+dx*.75,rotateX=modalPreviewDrag.rx-dy*.75;
+  inner?.style.setProperty("--preview-rotate-y",rotateY+"deg");
+  inner?.style.setProperty("--preview-rotate-x",rotateX+"deg");
+  modalPreviewCard.classList.toggle("is-angled",Math.abs(rotateY)>2||Math.abs(rotateX)>2);
   return;
  }
  if(e.pointerType!=="mouse")return;
  const r=modalPreviewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
- if(inner){inner.style.setProperty("--preview-rotate-y",((x-.5)*48)+"deg");inner.style.setProperty("--preview-rotate-x",((.5-y)*38)+"deg");}
+ if(inner){const rotateY=(x-.5)*48,rotateX=(.5-y)*38;inner.style.setProperty("--preview-rotate-y",rotateY+"deg");inner.style.setProperty("--preview-rotate-x",rotateX+"deg");modalPreviewCard.classList.toggle("is-angled",Math.abs(rotateY)>2||Math.abs(rotateX)>2);}
 });
 const endModalPreviewDrag=e=>{
  if(!modalPreviewDrag||e.pointerId!==modalPreviewDrag.id)return;
@@ -1648,7 +1650,7 @@ modalPreviewCard?.addEventListener("pointercancel",endModalPreviewDrag);
 modalPreviewCard?.addEventListener("pointerleave",()=>{
  if(modalPreviewDrag)return;
  const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
- if(inner){inner.style.setProperty("--preview-rotate-y","0deg");inner.style.setProperty("--preview-rotate-x","0deg");}
+ if(inner){inner.style.setProperty("--preview-rotate-y","0deg");inner.style.setProperty("--preview-rotate-x","0deg");}modalPreviewCard.classList.remove("is-angled");
 });
 
 function revealInspirationBack(){if(modalPreviewCard?.dataset.dragged==="true"){modalPreviewCard.dataset.dragged="false";return;}const flip=document.querySelector("#projectModalCard .project-modal-card-inner");if(!modal?.classList.contains("open")||!flip||!["RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))return;const showBack=modal.dataset.cardStage==="RECTO_AGRANDI";modal.dataset.cardStage=showBack?"VERSO":"RECTO_AGRANDI";flip.classList.toggle("is-flipped",showBack);modal.classList.toggle("is-flipped",showBack);modalFront?.setAttribute("aria-label",showBack?"Verso de la carte.":"Recto de la carte.");}
