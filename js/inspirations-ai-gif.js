@@ -127,17 +127,31 @@ async function videoToPingPongGif(videoUrl){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
  const maxW=640,scale=Math.min(1,maxW/video.videoWidth);canvas.width=Math.max(2,Math.round(video.videoWidth*scale));canvas.height=Math.max(2,Math.round(video.videoHeight*scale));
  const frames=[];
- for(let i=0;i<total;i++){
-  const t=Math.min(duration-0.04,i/fps);
-  await seekVideo(video,t);ctx.drawImage(video,0,0,canvas.width,canvas.height);frames.push(ctx.getImageData(0,0,canvas.width,canvas.height));
-  setProgress("Préparation de la boucle : "+Math.round((i+1)/total*50)+" %");
- }
+ await new Promise((resolve,reject)=>{
+  let nextFrame=0,raf=0;
+  const timeout=setTimeout(()=>{cancelAnimationFrame(raf);video.pause();reject(new Error("La lecture de la vidéo générée est trop lente pour préparer le GIF."));},15000);
+  const finish=()=>{clearTimeout(timeout);cancelAnimationFrame(raf);video.pause();resolve();};
+  const capture=()=>{
+   if(video.readyState>=2&&nextFrame<total&&video.currentTime+0.03>=nextFrame/fps){
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    frames.push(ctx.getImageData(0,0,canvas.width,canvas.height));
+    nextFrame++;
+    setProgress("Préparation de la boucle : "+Math.round(nextFrame/total*50)+" %");
+   }
+   if(nextFrame>=total||video.ended){finish();return;}
+   raf=requestAnimationFrame(capture);
+  };
+  video.currentTime=0;
+  video.play().then(()=>{raf=requestAnimationFrame(capture);}).catch(error=>{clearTimeout(timeout);reject(new Error("Impossible de lire la vidéo générée : "+(error?.message||"lecture refusée")));});
+ }); 
+ if(!frames.length)throw new Error("Aucune image n’a pu être extraite de la vidéo générée.");
+ while(frames.length<total)frames.push(frames[frames.length-1]);
  const gif=new window.GIF({workers:2,quality:10,width:canvas.width,height:canvas.height,workerScript:"https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js",repeat:0});
  for(const frame of frames)gif.addFrame(frame,{delay:125,copy:true});
  for(let i=frames.length-2;i>0;i--)gif.addFrame(frames[i],{delay:125,copy:true});
  return await new Promise((resolve,reject)=>{gif.on("progress",p=>setProgress("Encodage du GIF : "+Math.round(p*100)+" %"));gif.on("finished",resolve);gif.on("abort",()=>reject(new Error("Conversion GIF interrompue.")));gif.render();});
 }
-function seekVideo(video,time){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Délai dépassé pendant la lecture de la vidéo.")),12000);video.onseeked=()=>{clearTimeout(timer);resolve();};video.currentTime=time;});}
+
 
 generate?.addEventListener("click",async()=>{
  if(!sourceFile||busy)return;setBusy(true);revokeGif();say("Envoi de l’image au moteur vidéo gratuit…");setProgress("Connexion au GPU partagé…");
