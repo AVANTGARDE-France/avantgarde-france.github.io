@@ -74,26 +74,47 @@ async function generateVideo(file){
  return await readSse(response.body);
 }
 
+function errorMessage(value){
+ if(value==null)return "";
+ if(typeof value==="string")return value.trim();
+ if(Array.isArray(value))return value.map(errorMessage).filter(Boolean).join(" — ");
+ if(typeof value==="object"){
+  for(const key of ["message","error","detail","description","exception","title"])if(value[key])return errorMessage(value[key]);
+  try{return JSON.stringify(value);}catch{return String(value);}
+ }
+ return String(value);
+}
+
 async function readSse(stream){
  const reader=stream.getReader(),decoder=new TextDecoder();let buffer="";
+ const handleChunk=chunk=>{
+  const lines=chunk.split(/\r?\n/);
+  const event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"message";
+  const payload=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");
+  if(event==="error"){
+   let parsed=payload;try{parsed=JSON.parse(payload);}catch{}
+   const detail=errorMessage(parsed)||payload||"Le moteur Wan 2.2 a signalé une erreur sans fournir de détail.";
+   throw new Error("Wan 2.2 : "+detail);
+  }
+  if(event==="complete"){
+   let tuple;try{tuple=JSON.parse(payload);}catch{throw new Error("Réponse finale Wan 2.2 illisible : "+payload.slice(0,500));}
+   const item=Array.isArray(tuple)?tuple[0]:tuple;
+   const url=typeof item==="string"?item:item?.url||(item?.path?"https://cbensimon-wan2-2-fp8da-aoti-preview2.hf.space/gradio_api/file="+item.path:null);
+   if(!url)throw new Error("Wan 2.2 a terminé sans fournir d’adresse vidéo : "+errorMessage(item).slice(0,500));
+   return url;
+  }
+  if(event==="progress"||event==="status"||event==="generating")setProgress("Wan 2.2 : génération en cours…");
+  return null;
+ };
  while(true){
-  const {value,done}=await reader.read();if(done)break;
+  const {value,done}=await reader.read();
+  if(done)break;
   buffer+=decoder.decode(value,{stream:true});
   const chunks=buffer.split(/\r?\n\r?\n/);buffer=chunks.pop()||"";
-  for(const chunk of chunks){
-   const lines=chunk.split(/\r?\n/),event=lines.find(x=>x.startsWith("event:"))?.slice(6).trim()||"message";
-   const payload=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");
-   if(event==="error"){let msg=payload;try{msg=JSON.parse(payload);}catch{}throw new Error(String(msg||"Erreur du moteur vidéo."));}
-   if(event==="complete"){
-    const tuple=JSON.parse(payload),item=Array.isArray(tuple)?tuple[0]:null;
-    const url=typeof item==="string"?item:item?.url||(item?.path?"https://cbensimon-wan2-2-fp8da-aoti-preview2.hf.space/gradio_api/file="+item.path:null);
-    if(!url)throw new Error("La vidéo a été générée mais son URL est introuvable.");
-    return url;
-   }
-   setProgress("Le GPU traite l’image… le premier démarrage peut prendre 1 à 2 minutes.");
-  }
+  for(const chunk of chunks){const result=handleChunk(chunk);if(result)return result;}
  }
- throw new Error("Le flux de génération s’est interrompu avant la fin. Réessaie.");
+ if(buffer.trim()){const result=handleChunk(buffer);if(result)return result;}
+ throw new Error("Le flux Wan 2.2 s’est fermé sans événement final. Consulte les journaux techniques avant de relancer.");
 }
 
 async function videoToPingPongGif(videoUrl){
