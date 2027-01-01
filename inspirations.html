@@ -1258,36 +1258,33 @@ body.inspiration-create-open{overflow:hidden}
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
   <h2 id="inspirationAiGifTitle">Créer un GIF animé avec l’IA</h2>
-  <p class="inspiration-ai-gif-intro">Décris le thème, la critique ou la citation à illustrer. Le visuel sera créé dans ChatGPT, puis animé dans ComfyUI avec Wan 2.2.</p>
+  <p class="inspiration-ai-gif-intro">Décris ton thème, génère ton image dans ChatGPT, puis laisse Avant-gardE créer automatiquement l’animation et le GIF.</p>
   <label class="inspiration-ai-gif-field">THÈME, SLOGAN OU CITATION
    <textarea id="inspirationAiGifTheme" rows="3" maxlength="700" placeholder="Ex. : dénoncer la bureaucratie qui étouffe les initiatives…"></textarea>
   </label>
-  <button type="button" id="inspirationAiGifChatGPT" class="inspiration-ai-gif-primary">1 · Créer le visuel dans ChatGPT</button>
+  <button type="button" id="inspirationAiGifChatGPT" class="inspiration-ai-gif-primary">1 · Créer mon image dans ChatGPT</button>
   <div class="inspiration-ai-gif-step">
-   <strong>2 · Sélectionner l’image source</strong>
-   <p>Enregistre l’image créée dans ChatGPT, puis sélectionne-la ici.</p>
+   <strong>2 · Sélectionner l’image créée</strong>
+   <p>Enregistre l’image ChatGPT puis sélectionne-la ici (PNG, JPG ou WebP, 8 Mo maximum).</p>
    <input id="inspirationAiGifSource" type="file" accept="image/png,image/jpeg,image/webp">
+   <img id="inspirationAiGifSourcePreview" alt="Image source" hidden style="display:block;max-width:100%;max-height:180px;margin:10px auto;object-fit:contain">
   </div>
   <div class="inspiration-ai-gif-step">
-   <strong>3 · Animer avec Wan 2.2 dans ComfyUI</strong>
-   <p>Cette étape nécessite un PC suffisamment puissant, avec ComfyUI et Wan 2.2 installés et configurés. Ouvre ComfyUI, charge l’image source et utilise le prompt ci-dessous dans ton workflow image-to-video.</p>
-   <button type="button" id="inspirationAiGifComfy" class="inspiration-ai-gif-secondary">Ouvrir ComfyUI sur ce PC</button>
-   <button type="button" id="inspirationAiGifCopyPrompt" class="inspiration-ai-gif-secondary">Copier le prompt Wan 2.2</button>
-   <textarea id="inspirationAiGifWanPrompt" rows="7" readonly></textarea>
-   <p class="inspiration-ai-gif-note">Dans ComfyUI, exporte la séquence de 5 secondes puis assemble-la avec sa lecture inversée pour obtenir une boucle aller-retour de 10 secondes.</p>
+   <strong>3 · Générer automatiquement l’animation</strong>
+   <p>Wan 2.2 sur GPU partagé gratuit. Aucune installation ni compte supplémentaire. La disponibilité et le temps d’attente dépendent du serveur public.</p>
+   <button type="button" id="inspirationAiGifGenerate" class="inspiration-ai-gif-primary" disabled>Générer le GIF animé</button>
+   <div id="inspirationAiGifProgress" class="inspiration-ai-gif-status" role="status" aria-live="polite"></div>
   </div>
   <div class="inspiration-ai-gif-step">
-   <strong>4 · Prévisualiser le GIF obtenu</strong>
-   <p>Sélectionne le GIF exporté depuis ComfyUI. Tu peux recommencer autant de fois que nécessaire avant validation.</p>
-   <input id="inspirationAiGifResult" type="file" accept="image/gif,.gif">
-   <div id="inspirationAiGifPreviewWrap" class="inspiration-ai-gif-preview-wrap" hidden><img id="inspirationAiGifPreview" alt="Aperçu du GIF animé généré"></div>
+   <strong>4 · Prévisualiser le résultat</strong>
+   <div id="inspirationAiGifPreviewWrap" class="inspiration-ai-gif-preview-wrap" hidden><img id="inspirationAiGifPreview" alt="Aperçu du GIF animé"></div>
   </div>
   <p id="inspirationAiGifStatus" class="inspiration-ai-gif-status" role="status" aria-live="polite"></p>
   <div class="inspiration-ai-gif-actions">
    <button type="button" id="inspirationAiGifRetry" class="inspiration-ai-gif-secondary" disabled>Nouvel essai</button>
-   <button type="button" id="inspirationAiGifValidate" class="inspiration-ai-gif-primary" disabled>Valider et héberger le GIF</button>
+   <button type="button" id="inspirationAiGifValidate" class="inspiration-ai-gif-primary" disabled>Valider et héberger</button>
   </div>
-  <p class="inspiration-ai-gif-note">L’hébergement utilise Catbox, un service externe à Supabase. L’upload anonyme est documenté par Catbox ; aucune conservation sans limite absolue n’est garantie.</p>
+  <p class="inspiration-ai-gif-note">Le moteur gratuit utilise un GPU public partagé : il peut être lent, saturé ou temporairement indisponible. Le GIF est hébergé hors Supabase sur Catbox.</p>
  </section>
 </div>
 
@@ -1306,7 +1303,7 @@ body.inspiration-create-open{overflow:hidden}
             <option value="">Chargement des rubriques…</option>
           </select>
         </label>
-        <label class="inspiration-create-field inspiration-create-media-field"><span class="inspiration-create-media-label">IMAGE, GIF OU VIDÉO YOUTUBE <button type="button" id="inspirationCreateAiGifButton" class="inspiration-ai-gif-trigger">Créer un GIF animé avec l’IA · PC puissant requis</button></span>
+        <label class="inspiration-create-field inspiration-create-media-field"><span class="inspiration-create-media-label">IMAGE, GIF OU VIDÉO YOUTUBE <button type="button" id="inspirationCreateAiGifButton" class="inspiration-ai-gif-trigger">Créer un GIF animé avec l’IA</button></span>
           <input id="inspirationCreatePhoto" type="url" placeholder="https://…">
           <small>Ajoutez le lien direct d'une image ou d'un GIF, ou l'URL d'une vidéo YouTube.</small>
         </label>
