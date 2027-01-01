@@ -142,9 +142,9 @@ resultInput?.addEventListener("change", () => {
     setStatus("Le fichier sélectionné n’est pas un GIF.", true);
     return;
   }
-  if (file.size > 150 * 1024 * 1024) {
+  if (file.size > 20 * 1024 * 1024) {
     resetResult();
-    setStatus("Le GIF dépasse la limite de 150 Mo pour cet envoi.", true);
+    setStatus("Le GIF dépasse la limite de 20 Mo pour cet envoi.", true);
     return;
   }
   setPreview(file);
