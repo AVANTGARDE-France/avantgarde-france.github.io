@@ -1314,6 +1314,7 @@ body.inspiration-create-open{overflow:hidden}
 </style><style id="inspiration-preview-v3-collection-3d">
 #projectModal .inspiration-preview-card-column{width:min(760px,96vw)!important;flex:1 1 auto!important;max-width:calc(100% - 66px)!important}
 #projectModalCard{position:relative!important;left:auto!important;top:auto!important;width:clamp(230px,34vw,330px)!important;height:auto!important;aspect-ratio:4/5!important;flex:0 0 auto!important;margin:0!important;overflow:visible!important;perspective:1400px!important;filter:drop-shadow(0 24px 32px #0009)!important;zoom:1.25!important;cursor:grab!important;touch-action:pan-y!important}
+#projectModal .inspiration-preview-toolbar{position:relative!important;z-index:60!important;isolation:isolate!important;pointer-events:auto!important}#projectModal .inspiration-preview-toolbar button{position:relative!important;z-index:61!important;pointer-events:auto!important}#projectModalCard{z-index:1!important}
 #projectModalCard:active{cursor:grabbing!important}
 #projectModalCard .project-modal-card-inner{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform-style:preserve-3d!important;overflow:visible!important;transition:transform .18s ease-out!important;--preview-flip:0deg;transform:rotateY(var(--preview-rotate-y,0deg)) rotateX(var(--preview-rotate-x,0deg))!important}
 #projectModalCard .project-modal-card-inner.is-flipped{transform:rotateY(calc(var(--preview-rotate-y,0deg) + 180deg)) rotateX(var(--preview-rotate-x,0deg))!important}
@@ -1842,9 +1843,7 @@ async function runShare(actionButton){
  const modal=document.getElementById("projectModal");
  const source=document.getElementById("projectModalFront");
  const card=source?.querySelector(":scope > .project-card")||source?.querySelector(".project-card");
- const flipState=document.querySelector("#projectModalCard .project-modal-card-inner");
- const isVerso=modal?.classList.contains("is-flipped")||flipState?.classList.contains("is-flipped")||modal?.dataset.cardStage==="VERSO";
- if(!source||!card||!modal?.classList.contains("open")||!isVerso){status("Ouvre le verso d’une carte Inspiration avant de partager.");return}
+ if(!source||!card||!modal?.classList.contains("open")){status("Ouvre une carte Inspiration avant de partager.");return}
  modal.dataset.cardStage="VERSO";
   if(document.getElementById("projectModalContent")?.dataset.itemValidated!=="true"){status("Cette carte est encore en brouillon : elle ne peut pas être partagée.");return}
  const isMobileDownload=actionButton===mobileDownloadButton;
