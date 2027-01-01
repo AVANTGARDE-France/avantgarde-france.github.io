@@ -34,45 +34,66 @@ function say(message,error=false){ if(status){status.textContent=message;status.
 function setProgress(message){if(progress)progress.textContent=message||"";}
 function revokeGif(){if(gifUrl)URL.revokeObjectURL(gifUrl);gifUrl=null;gifBlob=null;preview.removeAttribute("src");previewWrap.hidden=true;retry.disabled=true;validate.disabled=true;}
 function setBusy(value){busy=value;generate.disabled=value||!sourceFile;generate.hidden=!value;retry.disabled=value||!gifBlob;validate.disabled=value||!gifBlob;generate.textContent="Génération en cours…";}
-function open(){modal.hidden=false;document.body.style.overflow="hidden";say("Décris ton idée, puis crée ton image dans ChatGPT.");}
+function open(){modal.hidden=false;document.body.style.overflow="hidden";say("Décris ton idée, puis choisis la fonctionnalité souhaitée.");}
 function close(){modal.hidden=true;document.body.style.overflow="";}
 
-const aiCopyButton=$("inspirationCreateAiCopyButton");
-const aiCopyStatus=$("inspirationCreateAiCopyStatus");
-aiCopyButton?.addEventListener("click",()=>{
+const inspirationButton=$("inspirationAiGifInspiration");
+const inspirationStatus=$("inspirationAiGifInspirationStatus");
+inspirationButton?.addEventListener("click",()=>{
  const title=String($("inspirationCreateTitle")?.value||"").trim();
- const themeText=String(theme?.value||"").trim();
- const quote=String($("inspirationCreateQuote")?.value||"").trim();
- if(!title&&!themeText&&!quote){
-  if(aiCopyStatus)aiCopyStatus.textContent="Renseigne au moins le titre, le thème ou l’accroche de ta carte.";
-  return;
- }
+ const idea=String(theme?.value||"").trim();
+ if(!title&&!idea){if(inspirationStatus)inspirationStatus.textContent="Renseigne le titre de la carte ou le thème, slogan ou citation.";return;}
  const prompt=`Tu es le porte-parole éditorial d’Avant-gardE. Rédige UN seul texte court destiné aux réseaux sociaux, directement publiable, à partir des éléments ci-dessous.
 
 TITRE DE LA CARTE : ${title||"Non renseigné"}
-THÈME UTILISÉ POUR L’IMAGE : ${themeText||"Non renseigné"}
-SLOGAN / CITATION / ACCROCHE : ${quote||"Non renseigné"}
+THÈME, SLOGAN OU CITATION FOURNI PAR LE CRÉATEUR : ${idea||"Non renseigné"}
 
 LIGNE ÉDITORIALE
-- Le texte doit être court, polarisant, convaincant, incisif et mémorable.
+- Texte court, polarisant, convaincant, incisif et mémorable.
 - Défends clairement les positions d’Avant-gardE. Tu es son porte-parole, pas un observateur neutre.
 - Évite la langue de bois, les fausses symétries, les précautions inutiles et les formules creuses.
-- Fais ressortir une idée forte, un angle ou une contradiction concrète. Ne transforme pas le texte en exposé.
-- Le texte doit rester compréhensible, naturel et efficace sur les réseaux sociaux.
-- N’invente jamais une position officielle, une citation, un fait ou une statistique.
-- Tu peux intégrer une position officielle pertinente si elle est réellement documentée dans les sources d’Avant-gardE.
-- Tu peux ajouter un chiffre ou une statistique uniquement s’il est vérifiable, actuel si nécessaire, et issu d’une source fiable. Vérifie-le avant de l’utiliser ; sinon, n’ajoute aucun chiffre.
-- Si le thème ne correspond à aucune position explicitement documentée, reste sur un angle compatible sans attribuer à Avant-gardE une position officielle inexistante.
-- Ne répète pas simplement le titre ou le slogan : développe leur idée avec une formulation plus forte.
-- Pas de préambule, pas d’explication de ta méthode, pas de variantes, pas de hashtags automatiques. Donne uniquement le texte final.
+- Fais ressortir une idée forte, un angle ou une contradiction concrète.
+- N’invente jamais une position officielle, un fait, une citation ou une statistique.
+- Intègre une position officielle uniquement si elle est documentée sur le site d’Avant-gardE.
+- Ajoute des chiffres uniquement s’ils sont vérifiables et issus de sources fiables ; sinon, n’en ajoute pas.
+- Si aucune position officielle ne couvre précisément le thème, reste compatible avec la ligne du mouvement sans lui attribuer une position inexistante.
+- Ne paraphrase pas simplement les éléments fournis : transforme-les en message convaincant et publiable.
+- Donne uniquement le texte final, sans préambule, sans explication, sans variantes ni hashtags automatiques.
 
-SOURCES À CONSULTER EN PRIORITÉ
-Manifeste officiel : https://avantgarde-france.github.io/manifeste.html
-Site officiel : https://avantgarde-france.github.io/
-Appuie-toi sur ces sources pour les positions d’Avant-gardE. Pour tout chiffre ou fait extérieur, vérifie une source fiable et récente avant de l’affirmer.`;
- const url="https://chatgpt.com/?q="+encodeURIComponent(prompt);
- const win=window.open(url,"_blank","noopener,noreferrer");
- if(aiCopyStatus)aiCopyStatus.textContent=win?"ChatGPT est ouvert avec le titre, le thème et l’accroche de ta carte.":"Autorise l’ouverture de la fenêtre ChatGPT dans ton navigateur.";
+SOURCES OFFICIELLES À CONSULTER
+Manifeste : https://avantgarde-france.github.io/manifeste.html
+Site : https://avantgarde-france.github.io/
+Vérifie les positions dans ces sources et toute statistique dans une source fiable et récente avant de l’utiliser.`;
+ const win=window.open("https://chatgpt.com/?q="+encodeURIComponent(prompt),"_blank","noopener,noreferrer");
+ if(inspirationStatus)inspirationStatus.textContent=win?"ChatGPT est ouvert avec le titre et le texte saisi.":"Autorise l’ouverture de ChatGPT dans ton navigateur.";
+});
+
+const dictateButton=$("inspirationAiGifDictate");
+const dictationStatus=$("inspirationAiGifDictationStatus");
+let recognition=null,dictating=false;
+dictateButton?.addEventListener("click",()=>{
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  if(dictationStatus)dictationStatus.textContent="La dictée directe n’est pas disponible dans ce navigateur. Utilise le micro de ton clavier (sur iPhone : touche micro).";
+  theme?.focus();return;
+ }
+ if(dictating){recognition?.stop();return;}
+ recognition=new SpeechRecognition();
+ recognition.lang="fr-FR";recognition.continuous=true;recognition.interimResults=true;
+ const initial=String(theme?.value||"").trim();
+ let finalTranscript="";
+ recognition.onstart=()=>{dictating=true;dictateButton.textContent="■ Arrêter la dictée";if(dictationStatus)dictationStatus.textContent="Je t’écoute…";};
+ recognition.onresult=event=>{
+  let interim="";
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   const transcript=event.results[i][0]?.transcript||"";
+   if(event.results[i].isFinal)finalTranscript+=transcript+" ";else interim+=transcript;
+  }
+  if(theme)theme.value=[initial,finalTranscript.trim(),interim.trim()].filter(Boolean).join(" ");
+ };
+ recognition.onerror=event=>{if(dictationStatus)dictationStatus.textContent=event.error==="not-allowed"?"Autorise l’accès au microphone dans ton navigateur.":"Dictée interrompue : "+event.error;};
+ recognition.onend=()=>{dictating=false;dictateButton.textContent="🎙 Dicter";if(dictationStatus&&dictationStatus.textContent==="Je t’écoute…")dictationStatus.textContent="Dictée terminée.";};
+ try{recognition.start();}catch(error){if(dictationStatus)dictationStatus.textContent="Impossible de démarrer la dictée. Utilise le micro de ton clavier.";}
 });
 
 openButton?.addEventListener("click",open);
