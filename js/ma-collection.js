@@ -45,8 +45,7 @@ function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
  b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
  const back=document.createElement("span");back.className="hand-card-back";const backImage=document.createElement("img");backImage.src="image/verso%20card.png";backImage.alt="";backImage.draggable=false;back.append(backImage);
- const front=document.createElement("span");front.className="hand-card-front";const img=document.createElement("img");if(item.photo_url&&!isVideo(item.photo_url))img.src=item.photo_url;img.alt="";
- const caption=document.createElement("strong");caption.textContent=text(item.titre);front.append(img,caption);b.append(back,front);
+ const front=document.createElement("span");front.className="hand-card-front";front.append(buildInspirationFront(item));b.append(back,front);
  b.addEventListener("click",()=>openPreview(index));return b;
 }
 function buildInspirationFront(item){
@@ -192,7 +191,7 @@ async function openBooster(){
  if(phase!=="ready"||!sourceCards.length)return;const token=++generation;setPhase("tearing");if(ui.open)ui.open.hidden=true;if(ui.hint)ui.hint.textContent="";play("tear",.9);
  await wait(1500);if(token!==generation)return;play("release",.75);cards=drawCards();selected=-1;ui.collected.replaceChildren();
  if(ui.hint)ui.hint.hidden=true;ui.reveal.hidden=false;ui.reveal.classList.remove("is-recap");setPhase("pile");
- await wait(500);if(token===generation)renderPile(token);
+ if(token===generation)renderPile(token);
 }
 async function loadCards(){
  const [contentResult,menuResult,subResult]=await Promise.all([
