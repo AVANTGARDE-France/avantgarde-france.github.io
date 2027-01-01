@@ -1329,6 +1329,11 @@ body.inspiration-create-open{overflow:hidden}
 #projectModalCard .preview-2-edge-left{left:-1.5px!important;transform:rotateY(-90deg)!important}
 #projectModalCard .preview-2-edge-right{right:-1.5px!important;transform:rotateY(90deg)!important}
 @media(max-width:620px){#projectModal .inspiration-preview-card-column{width:min(96vw,760px)!important;max-width:calc(100% - 54px)!important}#projectModalCard{width:min(66vw,270px)!important}}
+</style><style id="inspiration-preview-pointer-hand">
+#projectModalCard,#projectModalCard *{ -webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important; }
+#projectModalCard{cursor:grab!important;touch-action:none!important; }
+#projectModalCard.is-dragging{cursor:grabbing!important; }
+#projectModalCard img,#projectModalCard .project-card{ -webkit-user-drag:none!important;user-select:none!important; }
 </style><div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
@@ -1615,43 +1620,71 @@ const modalPreviewInner=document.querySelector("#projectModalCard .project-modal
 if(modalPreviewInner&&!modalPreviewInner.querySelector(".preview-2-edge")){
  ["top","right","bottom","left"].forEach(side=>{const edge=document.createElement("i");edge.className="preview-2-edge preview-2-edge-"+side;edge.setAttribute("aria-hidden","true");modalPreviewInner.append(edge)});
 }
-let modalPreviewDrag=null;
+let modalPreviewDrag=null,modalPreviewVelocityX=0,modalPreviewVelocityY=0,modalPreviewLastPoint=null,modalPreviewInertiaFrame=0;
+const stopModalPreviewInertia=()=>{if(modalPreviewInertiaFrame)cancelAnimationFrame(modalPreviewInertiaFrame);modalPreviewInertiaFrame=0;};
+const renderModalPreviewRotation=(ry,rx)=>{
+ const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
+ if(inner){inner.style.setProperty("--preview-rotate-y",ry+"deg");inner.style.setProperty("--preview-rotate-x",rx+"deg");}
+ modalPreviewCard.classList.toggle("is-angled",Math.abs(ry)>2||Math.abs(rx)>2);
+};
+const startModalPreviewInertia=()=>{
+ if(Math.abs(modalPreviewVelocityX)<.012&&Math.abs(modalPreviewVelocityY)<.012)return;
+ const tick=()=>{
+  modalPreviewVelocityY*=.94;modalPreviewVelocityX*=.94;
+  const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
+  const ry=(parseFloat(inner?.style.getPropertyValue("--preview-rotate-y"))||0)+modalPreviewVelocityY*16;
+  const rx=(parseFloat(inner?.style.getPropertyValue("--preview-rotate-x"))||0)+modalPreviewVelocityX*16;
+  renderModalPreviewRotation(ry,rx);
+  if(Math.abs(modalPreviewVelocityX)<.012&&Math.abs(modalPreviewVelocityY)<.012){modalPreviewInertiaFrame=0;return;}
+  modalPreviewInertiaFrame=requestAnimationFrame(tick);
+ };
+ modalPreviewInertiaFrame=requestAnimationFrame(tick);
+};
 modalPreviewCard?.addEventListener("pointerdown",e=>{
- if(!modal?.classList.contains("open")||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
+ if(!modal?.classList.contains("open")||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0)||modalPreviewDrag)return;
+ e.preventDefault();e.stopPropagation();stopModalPreviewInertia();
  const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
  modalPreviewDrag={id:e.pointerId,x:e.clientX,y:e.clientY,ry:parseFloat(inner?.style.getPropertyValue("--preview-rotate-y"))||0,rx:parseFloat(inner?.style.getPropertyValue("--preview-rotate-x"))||0,moved:false};
+ modalPreviewVelocityX=0;modalPreviewVelocityY=0;
+ modalPreviewLastPoint={x:e.clientX,y:e.clientY,time:performance.now()};
  modalPreviewCard.classList.add("is-dragging");
  try{modalPreviewCard.setPointerCapture(e.pointerId)}catch(_){}
 });
 modalPreviewCard?.addEventListener("pointermove",e=>{
  if(!modal?.classList.contains("open"))return;
- const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
- if(modalPreviewDrag&&e.pointerId===modalPreviewDrag.id){
-  const dx=e.clientX-modalPreviewDrag.x,dy=e.clientY-modalPreviewDrag.y;
-  if(Math.abs(dx)+Math.abs(dy)>4)modalPreviewDrag.moved=true;
-  const rotateY=modalPreviewDrag.ry+dx*.75,rotateX=modalPreviewDrag.rx-dy*.75;
-  inner?.style.setProperty("--preview-rotate-y",rotateY+"deg");
-  inner?.style.setProperty("--preview-rotate-x",rotateX+"deg");
-  modalPreviewCard.classList.toggle("is-angled",Math.abs(rotateY)>2||Math.abs(rotateX)>2);
+ if(modalPreviewDrag){
+  if(e.pointerId!==modalPreviewDrag.id)return;
+  e.preventDefault();e.stopPropagation();
+  const now=performance.now(),dt=modalPreviewLastPoint?Math.max(1,now-modalPreviewLastPoint.time):16;
+  const dx=e.clientX-modalPreviewLastPoint.x,dy=e.clientY-modalPreviewLastPoint.y;
+  if(Math.abs(e.clientX-modalPreviewDrag.x)+Math.abs(e.clientY-modalPreviewDrag.y)>4)modalPreviewDrag.moved=true;
+  modalPreviewVelocityY=modalPreviewVelocityY*.35+(dx*.9/dt)*.65;
+  modalPreviewVelocityX=modalPreviewVelocityX*.35+(-dy*.9/dt)*.65;
+  modalPreviewLastPoint={x:e.clientX,y:e.clientY,time:now};
+  renderModalPreviewRotation(modalPreviewDrag.ry+(e.clientX-modalPreviewDrag.x)*.9,modalPreviewDrag.rx-(e.clientY-modalPreviewDrag.y)*.9);
   return;
  }
- if(e.pointerType!=="mouse")return;
+ if(e.pointerType!=="mouse"||modalPreviewInertiaFrame)return;
  const r=modalPreviewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
- if(inner){const rotateY=(x-.5)*48,rotateX=(.5-y)*38;inner.style.setProperty("--preview-rotate-y",rotateY+"deg");inner.style.setProperty("--preview-rotate-x",rotateX+"deg");modalPreviewCard.classList.toggle("is-angled",Math.abs(rotateY)>2||Math.abs(rotateX)>2);}
+ renderModalPreviewRotation((x-.5)*48,(.5-y)*38);
 });
 const endModalPreviewDrag=e=>{
  if(!modalPreviewDrag||e.pointerId!==modalPreviewDrag.id)return;
+ e.preventDefault?.();e.stopPropagation?.();
+ const id=modalPreviewDrag.id;
  if(modalPreviewDrag.moved)modalPreviewCard.dataset.dragged="true";
- modalPreviewDrag=null;modalPreviewCard.classList.remove("is-dragging");
- try{if(modalPreviewCard.hasPointerCapture?.(e.pointerId))modalPreviewCard.releasePointerCapture(e.pointerId)}catch(_){}
+ modalPreviewDrag=null;modalPreviewLastPoint=null;modalPreviewCard.classList.remove("is-dragging");
+ try{if(modalPreviewCard.hasPointerCapture?.(id))modalPreviewCard.releasePointerCapture(id)}catch(_){}
+ startModalPreviewInertia();
 };
 modalPreviewCard?.addEventListener("pointerup",endModalPreviewDrag);
 modalPreviewCard?.addEventListener("pointercancel",endModalPreviewDrag);
+modalPreviewCard?.addEventListener("lostpointercapture",endModalPreviewDrag);
 modalPreviewCard?.addEventListener("pointerleave",()=>{
- if(modalPreviewDrag)return;
- const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
- if(inner){inner.style.setProperty("--preview-rotate-y","0deg");inner.style.setProperty("--preview-rotate-x","0deg");}modalPreviewCard.classList.remove("is-angled");
+ if(modalPreviewDrag||modalPreviewInertiaFrame)return;
+ renderModalPreviewRotation(0,0);
 });
+modalPreviewCard?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();},{capture:true});
 
 function revealInspirationBack(){if(modalPreviewCard?.dataset.dragged==="true"){modalPreviewCard.dataset.dragged="false";return;}const flip=document.querySelector("#projectModalCard .project-modal-card-inner");if(!modal?.classList.contains("open")||!flip||!["RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))return;const showBack=modal.dataset.cardStage==="RECTO_AGRANDI";modal.dataset.cardStage=showBack?"VERSO":"RECTO_AGRANDI";flip.classList.toggle("is-flipped",showBack);modal.classList.toggle("is-flipped",showBack);modalFront?.setAttribute("aria-label",showBack?"Verso de la carte.":"Recto de la carte.");}
 modalFront?.addEventListener("click",e=>{if(!["RECTO_AGRANDI","VERSO"].includes(modal?.dataset.cardStage))return;if(e.target.closest("button,a,input,select,textarea,[contenteditable=true],iframe,.inspiration-platform-player"))return;e.preventDefault();e.stopPropagation();revealInspirationBack()});
