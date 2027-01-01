@@ -1684,7 +1684,7 @@ modalPreviewCard?.addEventListener("pointerleave",()=>{
  if(modalPreviewDrag||modalPreviewInertiaFrame)return;
  renderModalPreviewRotation(0,0);
 });
-modalPreviewCard?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();},{capture:true});
+modalPreviewCard?.addEventListener("click",e=>{if(modalPreviewCard.dataset.dragged==="true"){e.preventDefault();e.stopPropagation();modalPreviewCard.dataset.dragged="false";}},{capture:true});
 
 function revealInspirationBack(){if(modalPreviewCard?.dataset.dragged==="true"){modalPreviewCard.dataset.dragged="false";return;}const flip=document.querySelector("#projectModalCard .project-modal-card-inner");if(!modal?.classList.contains("open")||!flip||!["RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))return;const showBack=modal.dataset.cardStage==="RECTO_AGRANDI";modal.dataset.cardStage=showBack?"VERSO":"RECTO_AGRANDI";flip.classList.toggle("is-flipped",showBack);modal.classList.toggle("is-flipped",showBack);modalFront?.setAttribute("aria-label",showBack?"Verso de la carte.":"Recto de la carte.");}
 modalFront?.addEventListener("click",e=>{if(!["RECTO_AGRANDI","VERSO"].includes(modal?.dataset.cardStage))return;if(e.target.closest("button,a,input,select,textarea,[contenteditable=true],iframe,.inspiration-platform-player"))return;e.preventDefault();e.stopPropagation();revealInspirationBack()});
