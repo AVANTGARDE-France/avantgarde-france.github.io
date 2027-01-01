@@ -1310,6 +1310,25 @@ body.inspiration-create-open{overflow:hidden}
  #projectModalFront>.project-card.is-enlarged{zoom:1!important}
  #projectModal .inspiration-preview-description{width:285px;max-width:100%}
 }
+</style><style id="inspiration-preview-v3-collection-3d">
+#projectModal .inspiration-preview-card-column{width:min(760px,96vw)!important;flex:1 1 auto!important;max-width:calc(100% - 66px)!important}
+#projectModalCard{position:relative!important;left:auto!important;top:auto!important;width:clamp(230px,34vw,330px)!important;height:auto!important;aspect-ratio:4/5!important;flex:0 0 auto!important;margin:0!important;overflow:visible!important;perspective:1400px!important;filter:drop-shadow(0 24px 32px #0009)!important;cursor:grab!important;touch-action:pan-y!important}
+#projectModalCard:active{cursor:grabbing!important}
+#projectModalCard .project-modal-card-inner{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform-style:preserve-3d!important;overflow:visible!important;transition:transform .18s ease-out!important;--preview-flip:0deg;transform:rotateY(var(--preview-rotate-y,0deg)) rotateX(var(--preview-rotate-x,0deg))!important}
+#projectModalCard .project-modal-card-inner.is-flipped{transform:rotateY(calc(var(--preview-rotate-y,0deg) + 180deg)) rotateX(var(--preview-rotate-x,0deg))!important}
+#projectModalCard .project-modal-face{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;box-sizing:border-box!important;overflow:hidden!important;border:1px solid rgba(240,213,138,.8)!important;border-radius:16px!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;background:#07152d!important}
+#projectModalCard .project-modal-front{transform:translateZ(1.5px)!important}
+#projectModalCard .project-modal-back{transform:rotateY(180deg) translateZ(1.5px)!important;padding:0!important}
+#projectModalCard .project-modal-back-gif{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;object-fit:fill!important;object-position:center!important}
+#projectModalFront>.project-card,#projectModalFront>.project-card:hover,#projectModalFront>.project-card.is-enlarged,#projectModalFront>.project-card.is-enlarged:hover{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;zoom:1!important;transform:none!important;scale:1!important;box-shadow:none!important}
+#projectModalCard .preview-2-edge{position:absolute!important;display:block!important;z-index:5!important;box-sizing:border-box!important;pointer-events:none!important;background:linear-gradient(180deg,#f0d58a 0%,#d6ad55 28%,#a9782c 52%,#e6bd68 78%,#b78335 100%)!important;border:1px solid #f0d58a!important;opacity:1!important;backface-visibility:hidden!important}
+#projectModalCard .preview-2-edge-top,#projectModalCard .preview-2-edge-bottom{left:0!important;width:100%!important;height:3px!important;transform-style:preserve-3d!important}
+#projectModalCard .preview-2-edge-top{top:-1.5px!important;transform:rotateX(90deg)!important}
+#projectModalCard .preview-2-edge-bottom{bottom:-1.5px!important;transform:rotateX(-90deg)!important}
+#projectModalCard .preview-2-edge-left,#projectModalCard .preview-2-edge-right{top:0!important;width:3px!important;height:100%!important}
+#projectModalCard .preview-2-edge-left{left:-1.5px!important;transform:rotateY(-90deg)!important}
+#projectModalCard .preview-2-edge-right{right:-1.5px!important;transform:rotateY(90deg)!important}
+@media(max-width:620px){#projectModal .inspiration-preview-card-column{width:min(96vw,760px)!important;max-width:calc(100% - 54px)!important}#projectModalCard{width:min(66vw,270px)!important}}
 </style><div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
@@ -1507,9 +1526,7 @@ function openInspirationCard(cardElement){
  front.replaceChildren(cardElement);
  front.dataset.accrochePosition=item.accroche_position||"center";
  front.setAttribute("aria-label","Recto agrandi. Touchez la carte pour la retourner.");
- cardElement.style.cssText+=";position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:"+rect.width+"px!important;height:"+rect.height+"px!important;min-width:0!important;max-width:none!important;aspect-ratio:4/5!important;margin:0!important;box-sizing:border-box!important;transform:translate(-50%,-50%) scale(2)!important;transform-origin:center!important;pointer-events:auto!important";
-  front.style.setProperty("--inspiration-native-width",rect.width+"px");
-  front.style.setProperty("--inspiration-native-height",rect.height+"px");
+ cardElement.style.cssText+=";position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;aspect-ratio:4/5!important;margin:0!important;box-sizing:border-box!important;transform:none!important;zoom:1!important;pointer-events:auto!important";
  const sourceImage=cardElement.querySelector(".project-card-image");
  const mediaWrap=cardElement.querySelector(".project-card-image-wrap");
  const isVideoElement=sourceImage?.tagName==="VIDEO";
@@ -1552,16 +1569,16 @@ function openInspirationCard(cardElement){
  for(const shareButton of [document.getElementById("inspirationShareButton"),document.getElementById("inspirationMobileDownloadButton")]){if(shareButton){shareButton.hidden=draftCard;shareButton.style.display=draftCard?"none":"inline-flex";}}
  flip.classList.remove("is-flipped");
  modal.classList.remove("is-flipped");
- modalCard.style.width=(rect.width*2)+"px";
-  modalCard.style.height=(rect.height*2)+"px";
+ modalCard.style.width="";
+  modalCard.style.height="";
  modal.dataset.cardStage="AGRANDISSEMENT";
  modal.classList.add("open");
  document.body.style.overflow="hidden";
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   if(modal.dataset.cardStage!=="AGRANDISSEMENT")return;
-  cardElement.classList.add("is-enlarged");
-  modalCard.style.width=(rect.width*2)+"px";
-  modalCard.style.height=(rect.height*2)+"px";
+  cardElement.classList.remove("is-enlarged");
+  modalCard.style.width="";
+  modalCard.style.height="";
  }));
  window.setTimeout(()=>{
   if(modal?.classList.contains("open")&&modal.dataset.cardStage==="AGRANDISSEMENT")modal.dataset.cardStage="RECTO_AGRANDI";
@@ -1592,6 +1609,22 @@ grid.addEventListener("pointermove",e=>{const c=e.target.closest(".project-card"
 grid.addEventListener("pointerout",e=>{const c=e.target.closest(".project-card");if(c&&!c.contains(e.relatedTarget)){c.style.removeProperty("--shine-x");c.style.removeProperty("--shine-y")}});
 grid.addEventListener("click",e=>{const c=e.target.closest(".project-card");if(c)openInspirationCard(c)});
 const modalFront=document.getElementById("projectModalFront");
+const modalPreviewCard=document.getElementById("projectModalCard");
+const modalPreviewInner=document.querySelector("#projectModalCard .project-modal-card-inner");
+if(modalPreviewInner&&!modalPreviewInner.querySelector(".preview-2-edge")){
+ ["top","right","bottom","left"].forEach(side=>{const edge=document.createElement("i");edge.className="preview-2-edge preview-2-edge-"+side;edge.setAttribute("aria-hidden","true");modalPreviewInner.append(edge)});
+}
+modalPreviewCard?.addEventListener("pointermove",e=>{
+ if(!modal?.classList.contains("open")||e.pointerType!=="mouse"||modalPreviewCard.classList.contains("is-dragging"))return;
+ const r=modalPreviewCard.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
+ if(inner){inner.style.setProperty("--preview-rotate-y",((x-.5)*48)+"deg");inner.style.setProperty("--preview-rotate-x",((.5-y)*38)+"deg");}
+});
+modalPreviewCard?.addEventListener("pointerleave",()=>{
+ const inner=modalPreviewCard.querySelector(".project-modal-card-inner");
+ if(inner){inner.style.setProperty("--preview-rotate-y","0deg");inner.style.setProperty("--preview-rotate-x","0deg");}
+});
+
 function revealInspirationBack(){const flip=document.querySelector("#projectModalCard .project-modal-card-inner");if(!modal?.classList.contains("open")||!flip||!["RECTO_AGRANDI","VERSO"].includes(modal.dataset.cardStage))return;const showBack=modal.dataset.cardStage==="RECTO_AGRANDI";modal.dataset.cardStage=showBack?"VERSO":"RECTO_AGRANDI";flip.classList.toggle("is-flipped",showBack);modal.classList.toggle("is-flipped",showBack);modalFront?.setAttribute("aria-label",showBack?"Verso de la carte.":"Recto de la carte.");}
 modalFront?.addEventListener("click",e=>{if(!["RECTO_AGRANDI","VERSO"].includes(modal?.dataset.cardStage))return;if(e.target.closest("button,a,input,select,textarea,[contenteditable=true],iframe,.inspiration-platform-player"))return;e.preventDefault();e.stopPropagation();revealInspirationBack()});
 document.querySelector("#projectModalCard .project-modal-back")?.addEventListener("click",e=>{if(modal?.dataset.cardStage!=="VERSO")return;if(e.target.closest("button,a,input,select,textarea,[contenteditable=true]"))return;e.preventDefault();e.stopPropagation();revealInspirationBack()});
