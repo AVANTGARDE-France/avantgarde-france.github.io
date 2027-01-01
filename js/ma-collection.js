@@ -223,7 +223,33 @@ ui.pack.addEventListener("click",openBooster);
 ui.pack.addEventListener("pointerdown",e=>{touchStartY=e.clientY;});
 ui.pack.addEventListener("pointerup",e=>{if(touchStartY===null)return;const dy=e.clientY-touchStartY;touchStartY=null;if(dy<-28)openBooster();});
 ui.detail.addEventListener("click",()=>closePreview());
-ui.add.addEventListener("click",()=>{if(phase!=="fan")return;setPhase("next");play("gather",.55);ui.nextModule.scrollIntoView({behavior:"smooth",block:"start"});});
+
+function launchJackpot(){
+ const overlay=document.createElement("div");overlay.className="collection-jackpot";overlay.setAttribute("aria-hidden","true");
+ const burst=document.createElement("div");burst.className="jackpot-burst";overlay.append(burst);
+ const headline=document.createElement("div");headline.className="jackpot-headline";headline.textContent="BRAVO !";overlay.append(headline);
+ const items=Array.from({length:12},(_,i)=>cards[i%Math.max(1,cards.length)]).filter(Boolean);
+ const width=window.innerWidth,height=window.innerHeight;
+ items.forEach((item,i)=>{
+  const card=document.createElement("div");card.className="jackpot-card";
+  const img=document.createElement("img");if(item.photo_url&&!isVideo(item.photo_url))img.src=item.photo_url;img.alt="";
+  const title=document.createElement("strong");title.textContent=text(item.titre);
+  card.append(img,title);
+  const col=i%4,row=Math.floor(i/4);
+  card.style.left=(12+col*25)+"%";card.style.top=(22+row*23)+"%";
+  card.style.setProperty("--jackpot-x",(width/2-(width*(.12+col*.25)))+"px");
+  card.style.setProperty("--jackpot-y",(height+180-(height*(.22+row*.23)))+"px");
+  card.style.setProperty("--jackpot-rot",((i%2?1:-1)*(150+i*9))+"deg");
+  card.style.animationDelay=(i*22)+"ms";overlay.append(card);
+ });
+ for(let i=0;i<100;i++){const p=document.createElement("i");p.className="jackpot-confetti";p.style.left=(Math.random()*100)+"%";p.style.top=(Math.random()*55)+"%";p.style.setProperty("--confetti-x",((Math.random()-.5)*420)+"px");p.style.setProperty("--confetti-y",(180+Math.random()*height*.75)+"px");p.style.animationDelay=(Math.random()*450)+"ms";overlay.append(p);}
+ document.body.append(overlay);
+ const messages=["BRAVO !","FÉLICITATIONS !","VICTOIRE !"];let step=0;
+ const timer=window.setInterval(()=>{step++;if(step<messages.length){headline.textContent=messages[step];headline.classList.remove("jackpot-pop");void headline.offsetWidth;headline.classList.add("jackpot-pop");}else{window.clearInterval(timer);}},850);
+ try{const AudioContext=window.AudioContext||window.webkitAudioContext;if(AudioContext){const ctx=new AudioContext();const start=ctx.currentTime;[0,1,2,3,4,5].forEach((n)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="triangle";osc.frequency.setValueAtTime(240+n*115,start+n*.12);osc.frequency.exponentialRampToValueAtTime(700+n*95,start+n*.12+.18);gain.gain.setValueAtTime(.0001,start+n*.12);gain.gain.exponentialRampToValueAtTime(.16,start+n*.12+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+n*.12+.24);osc.connect(gain);gain.connect(ctx.destination);osc.start(start+n*.12);osc.stop(start+n*.12+.26);});[880,1175,1480].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,start+1.05);g.gain.exponentialRampToValueAtTime(.12,start+1.1);g.gain.exponentialRampToValueAtTime(.0001,start+2.1);o.connect(g);g.connect(ctx.destination);o.start(start+1.05);o.stop(start+2.15);});window.setTimeout(()=>ctx.close().catch(()=>{}),3500);}}catch(_){}
+ window.setTimeout(()=>overlay.remove(),3900);
+}
+ui.add.addEventListener("click",()=>{if(phase!=="fan")return;setPhase("next");launchJackpot();play("gather",.55);ui.nextModule.scrollIntoView({behavior:"smooth",block:"start"});});
 
 ui.card.addEventListener("click",()=>{ui.card.classList.toggle("is-flipped");play("flip",.8);});
 ui.card.addEventListener("pointerenter",()=>play("foil",.3));
