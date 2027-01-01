@@ -62,19 +62,88 @@ async function waitForGifLibrary(){
  if(!window.GIF)throw new Error("Le moteur de conversion GIF n’est pas disponible.");
 }
 
+const HF_SPACE="https://cbensimon-wan2-2-fp8da-aoti-preview2.hf.space";
+const HF_FN_NAME="generate_video";
+
 async function generateVideo(file){
- const form=new FormData();form.append("image",file,file.name||"avantgarde.png");form.append("prompt",motionPrompt);
- const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
- if(sessionError)throw sessionError;
- if(!sessionData?.session?.access_token)throw new Error("Connecte-toi pour lancer une génération.");
- const response=await fetch("https://wlhtegrciehmtxqecopv.supabase.co/functions/v1/generate-inspiration-video",{
-  method:"POST",body:form,headers:{apikey:"sb_publishable_eBPx2UZFdHbLzxSgoBor-Q_FJobVvjs",Authorization:"Bearer "+sessionData.session.access_token}
- });
- if(!response.ok||!response.body){let detail="";try{detail=(await response.clone().json()).error||"";}catch{}throw new Error(detail||"Le moteur vidéo est indisponible ("+response.status+").");}
- const videoBlob=await response.blob();
- if(!videoBlob.size||videoBlob.size>18*1024*1024)throw new Error("MP4 vide ou trop volumineux.");
- if(!videoBlob.type.includes("video"))throw new Error("Le moteur Wan 2.2 n’a pas retourné une vidéo MP4 valide.");
- return videoBlob;
+ let stage="connexion directe à Hugging Face";
+ const checked=async(response,label)=>{
+  if(!response.ok)throw new Error(label+" HTTP "+response.status+" : "+(await response.text().catch(()=>"")).slice(0,700));
+  return response;
+ };
+ try{
+  stage="lecture de la configuration Wan 2.2";
+  const configResponse=await fetch(HF_SPACE+"/config",{cache:"no-store",credentials:"omit"});
+  await checked(configResponse,"Configuration Hugging Face");
+  const config=await configResponse.json();
+  const apiPrefix=config.api_prefix||"/gradio_api";
+  const dependency=(config.dependencies||[]).find(item=>item.api_name==="/"+HF_FN_NAME||item.api_name===HF_FN_NAME);
+  if(!dependency||typeof dependency.id!=="number")throw new Error("Endpoint /"+HF_FN_NAME+" absent de la configuration Gradio.");
+  stage="transfert direct de l’image vers Hugging Face";
+  const upload=new FormData();upload.append("files",file,file.name||"avantgarde.png");
+  const uploadResponse=await fetch(HF_SPACE+apiPrefix+"/upload",{method:"POST",body:upload,cache:"no-store",credentials:"omit"});
+  await checked(uploadResponse,"Upload de l’image");
+  const paths=await uploadResponse.json();
+  if(!Array.isArray(paths)||!paths[0])throw new Error("Hugging Face n’a retourné aucun chemin d’image.");
+  const inputImage={path:paths[0],url:HF_SPACE+apiPrefix+"/file="+paths[0],orig_name:file.name||"avantgarde.png",size:file.size,mime_type:file.type,meta:{_type:"gradio.FileData"}};
+  stage="mise en file d’attente Wan 2.2";
+  const sessionHash="avtg"+crypto.randomUUID().replaceAll("-","");
+  const data=[inputImage,null,motionPrompt,4,NEGATIVE_PROMPT,2.5,1,1,42,true,6,"UniPCMultistep",3.0,16,false,true];
+  const joinResponse=await fetch(HF_SPACE+apiPrefix+"/queue/join",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({data,fn_index:dependency.id,event_data:null,trigger_id:null,session_hash:sessionHash}),
+   cache:"no-store",credentials:"omit"
+  });
+  await checked(joinResponse,"File d’attente Wan");
+  const joinResult=await joinResponse.json();
+  if(joinResult?.success===false)throw new Error("Gradio a refusé la tâche : "+JSON.stringify(joinResult).slice(0,700));
+  stage="attente du GPU Wan 2.2";
+  const queueResponse=await fetch(HF_SPACE+apiPrefix+"/queue/data?session_hash="+encodeURIComponent(sessionHash),{
+   headers:{Accept:"text/event-stream"},cache:"no-store",credentials:"omit"
+  });
+  await checked(queueResponse,"Flux de file Wan");
+  if(!queueResponse.body)throw new Error("Le flux de progression est inaccessible.");
+  const reader=queueResponse.body.getReader(),decoder=new TextDecoder();
+  let buffer="",outputs=null,completed=false;
+  while(!completed){
+   const {value,done}=await reader.read();
+   if(done)break;
+   buffer+=decoder.decode(value,{stream:true});
+   const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||"";
+   for(const event of events){
+    const line=event.split(/\r?\n/).find(item=>item.startsWith("data:"));
+    if(!line)continue;
+    const raw=line.slice(5).trim();if(!raw)continue;
+    let message;try{message=JSON.parse(raw);}catch{continue;}
+    if(message.msg==="unexpected_error"){
+     const detail=message.message||message.error||JSON.stringify(message);
+     if(/ZeroGPU.*(runs limit|quota exceeded)|exceeded.*ZeroGPU/i.test(detail))throw new Error("Limite ZeroGPU atteinte pour cette adresse IP ou cette session. "+detail);
+     throw new Error("Erreur Gradio : "+String(detail).slice(0,900));
+    }
+    if(message.msg==="process_completed"){
+     if(!message.success)throw new Error("La tâche GPU a échoué : "+JSON.stringify(message.output||message).slice(0,900));
+     outputs=message.output?.data||null;completed=true;break;
+    }
+    if(message.msg==="estimation"||message.msg==="process_starts")setProgress("Wan 2.2 : génération en cours…");
+   }
+  }
+  if(!outputs)throw new Error("Le flux GPU s’est terminé sans résultat complet.");
+  stage="récupération du MP4";
+  const videoFile=outputs[0]||outputs[1];
+  if(!videoFile||typeof videoFile!=="object")throw new Error("Wan 2.2 n’a retourné aucun fichier vidéo.");
+  let videoUrl=videoFile.url;
+  if(!videoUrl&&videoFile.path)videoUrl=HF_SPACE+apiPrefix+"/file="+videoFile.path;
+  else if(videoUrl&&videoUrl.startsWith("/"))videoUrl=HF_SPACE+videoUrl;
+  if(!videoUrl)throw new Error("Adresse du MP4 absente de la réponse Gradio.");
+  const videoResponse=await fetch(videoUrl,{cache:"no-store",credentials:"omit"});
+  await checked(videoResponse,"Téléchargement MP4");
+  const videoBlob=await videoResponse.blob();
+  if(!videoBlob.size||videoBlob.size>18*1024*1024)throw new Error("MP4 vide ou trop volumineux.");
+  return videoBlob;
+ }catch(error){
+  if(error instanceof TypeError&&/fetch/i.test(error.message))throw new Error("Connexion directe à Hugging Face impossible. Le navigateur a peut-être bloqué la requête CORS ou la connexion au Space. Étape : "+stage+".");
+  throw new Error("Échec pendant : "+stage+". "+(error?.message||String(error)));
+ }
 }
 
 function errorMessage(value){
