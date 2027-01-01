@@ -155,7 +155,7 @@ async function videoToPingPongGif(videoUrl){
  }); 
  if(!frames.length)throw new Error("Aucune image n’a pu être extraite de la vidéo générée.");
  while(frames.length<total)frames.push(frames[frames.length-1]);
- const gif=new window.GIF({workers:2,quality:10,width:canvas.width,height:canvas.height,workerScript:"https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js",repeat:0});
+ const gif=new window.GIF({workers:2,quality:10,width:canvas.width,height:canvas.height,workerScript:new URL("./gif.worker.js",import.meta.url).href,repeat:0});
  for(const frame of frames)gif.addFrame(frame,{delay:125,copy:true});
  for(let i=frames.length-2;i>0;i--)gif.addFrame(frames[i],{delay:125,copy:true});
  try{
