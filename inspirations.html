@@ -1291,6 +1291,20 @@ body.inspiration-create-open{overflow:hidden}
 #projectModal .project-modal-back-close{position:fixed!important;top:20px!important;right:20px!important;z-index:100!important}
 #projectModal #inspirationSocialChooser{position:fixed!important;inset:0!important;z-index:100000!important}
 @media(max-width:620px){#projectModal .project-modal-panel{padding:52px 12px 20px!important}#projectModal .inspiration-preview-layout{width:100%;gap:9px;max-height:none}#projectModal .inspiration-preview-card-column{flex:1 1 auto;max-width:calc(100% - 52px);gap:12px}#projectModalCard{width:142.5px!important;height:178.125px!important;flex-basis:142.5px!important}#projectModal .inspiration-preview-toolbar{flex-basis:40px;gap:7px;padding:8px 4px;margin-top:8px}#projectModal .inspiration-preview-toolbar button,#projectModal .inspiration-preview-toolbar .project-vote-button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}#projectModal .inspiration-preview-description{max-height:27vh;padding:13px}#projectModal .project-modal-back-close{top:10px!important;right:10px!important}}
+</style><style id="inspiration-preview-v2-layout-fix">
+#projectModal .project-modal-panel{pointer-events:none!important}
+#projectModal .inspiration-preview-layout,#projectModal .inspiration-preview-layout *{pointer-events:auto}
+#projectModal .inspiration-preview-card-column{width:330px;flex:0 0 330px}
+#projectModalCard{width:165px!important;height:206.25px!important;flex-basis:165px!important}
+#projectModalFront>.project-card{width:100%!important;height:100%!important;zoom:2!important;transform:none!important}
+#projectModal .inspiration-preview-description{width:330px;max-width:100%}
+#projectModal .inspiration-preview-toolbar{z-index:10}
+@media(max-width:620px){
+ #projectModal .inspiration-preview-card-column{width:285px;flex:0 1 285px}
+ #projectModalCard{width:142.5px!important;height:178.125px!important;flex-basis:142.5px!important}
+ #projectModalFront>.project-card{zoom:2!important}
+ #projectModal .inspiration-preview-description{width:285px;max-width:100%}
+}
 </style><div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
@@ -1488,7 +1502,7 @@ function openInspirationCard(cardElement){
  front.replaceChildren(cardElement);
  front.dataset.accrochePosition=item.accroche_position||"center";
  front.setAttribute("aria-label","Recto agrandi. Touchez la carte pour la retourner.");
- cardElement.style.cssText+=";position:absolute!important;inset:0 auto auto 0!important;width:"+rect.width+"px!important;height:"+rect.height+"px!important;min-width:0!important;max-width:none!important;aspect-ratio:4/5!important;margin:0!important;box-sizing:border-box!important;pointer-events:auto!important";
+ cardElement.style.cssText+=";position:absolute!important;inset:0 auto auto 0!important;width:100%!important;height:100%!important;min-width:0!important;max-width:none!important;aspect-ratio:4/5!important;margin:0!important;box-sizing:border-box!important;pointer-events:auto!important";
  const sourceImage=cardElement.querySelector(".project-card-image");
  const mediaWrap=cardElement.querySelector(".project-card-image-wrap");
  const isVideoElement=sourceImage?.tagName==="VIDEO";
