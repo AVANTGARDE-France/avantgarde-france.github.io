@@ -94,18 +94,18 @@ async function readSse(stream){
   if(event==="error"){
    let parsed=payload;try{parsed=JSON.parse(payload);}catch{}
    const detail=parsed===null||payload==="null"||payload==="" 
-    ?"Le serveur GPU Wan 2.2 a interrompu la tâche sans fournir de motif (réponse Gradio : data=null). La cause n’est pas transmise par le service public."
-    :errorMessage(parsed)||payload||"Le moteur Wan 2.2 a signalé une erreur sans fournir de détail.";
+    ?"Le serveur GPU PixelSter a interrompu la tâche sans fournir de motif (réponse Gradio : data=null). La cause n’est pas transmise par le service public."
+    :errorMessage(parsed)||payload||"Le moteur PixelSter a signalé une erreur sans fournir de détail.";
    throw new Error(detail);
   }
   if(event==="complete"){
-   let tuple;try{tuple=JSON.parse(payload);}catch{throw new Error("Réponse finale Wan 2.2 illisible : "+payload.slice(0,500));}
+   let tuple;try{tuple=JSON.parse(payload);}catch{throw new Error("Réponse finale PixelSter illisible : "+payload.slice(0,500));}
    const item=Array.isArray(tuple)?tuple[0]:tuple;
-   const url=typeof item==="string"?item:item?.url||(item?.path?"https://cbensimon-wan2-2-fp8da-aoti-preview2.hf.space/gradio_api/file="+item.path:null);
-   if(!url)throw new Error("Wan 2.2 a terminé sans fournir d’adresse vidéo : "+errorMessage(item).slice(0,500));
+   const url=typeof item==="string"?item:item?.url||(item?.path?item.path:null);
+   if(!url)throw new Error("PixelSter a terminé sans fournir d’adresse vidéo : "+errorMessage(item).slice(0,500));
    return url;
   }
-  if(event==="progress"||event==="status"||event==="generating")setProgress("Wan 2.2 : génération en cours…");
+  if(event==="progress"||event==="status"||event==="generating")setProgress("PixelSter : génération en cours…");
   return null;
  };
  while(true){
@@ -116,7 +116,7 @@ async function readSse(stream){
   for(const chunk of chunks){const result=handleChunk(chunk);if(result)return result;}
  }
  if(buffer.trim()){const result=handleChunk(buffer);if(result)return result;}
- throw new Error("Le flux Wan 2.2 s’est fermé sans événement final. Consulte les journaux techniques avant de relancer.");
+ throw new Error("Le flux PixelSter s’est fermé sans événement final. Consulte les journaux techniques avant de relancer.");
 }
 
 async function videoToPingPongGif(videoUrl){
