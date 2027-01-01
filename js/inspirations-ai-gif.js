@@ -93,8 +93,10 @@ async function readSse(stream){
   const payload=lines.filter(x=>x.startsWith("data:")).map(x=>x.slice(5).trim()).join("\n");
   if(event==="error"){
    let parsed=payload;try{parsed=JSON.parse(payload);}catch{}
-   const detail=errorMessage(parsed)||payload||"Le moteur Wan 2.2 a signalé une erreur sans fournir de détail.";
-   throw new Error("Wan 2.2 : "+detail);
+   const detail=parsed===null||payload==="null"||payload==="" 
+    ?"Le serveur GPU Wan 2.2 a interrompu la tâche sans fournir de motif (réponse Gradio : data=null). La cause n’est pas transmise par le service public."
+    :errorMessage(parsed)||payload||"Le moteur Wan 2.2 a signalé une erreur sans fournir de détail.";
+   throw new Error(detail);
   }
   if(event==="complete"){
    let tuple;try{tuple=JSON.parse(payload);}catch{throw new Error("Réponse finale Wan 2.2 illisible : "+payload.slice(0,500));}
