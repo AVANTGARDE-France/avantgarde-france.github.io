@@ -190,7 +190,7 @@ function renderPile(token){ui.pile.replaceChildren();ui.hand.replaceChildren();c
 window.addEventListener("resize",()=>{[...ui.hand.children].forEach(node=>setFanPosition(node,Number(node.dataset.cardIndex)));});
 async function openBooster(){
  if(phase!=="ready"||!sourceCards.length)return;const token=++generation;setPhase("tearing");if(ui.open)ui.open.hidden=true;if(ui.hint)ui.hint.textContent="";play("tear",.9);
- await wait(2000);if(token!==generation)return;play("release",.75);cards=drawCards();selected=-1;ui.collected.replaceChildren();
+ await wait(1500);if(token!==generation)return;play("release",.75);cards=drawCards();selected=-1;ui.collected.replaceChildren();
  if(ui.hint)ui.hint.hidden=true;ui.reveal.hidden=false;ui.reveal.classList.remove("is-recap");setPhase("pile");
  await wait(500);if(token===generation)renderPile(token);
 }
