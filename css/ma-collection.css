@@ -575,3 +575,29 @@ main.collection-page{padding-top:0!important}
 .pile-card-front>.project-card{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important;transform:scale(.86)!important;transform-origin:center center!important}
 .pile-card.is-flipped .pile-card-back{transform:rotateY(-180deg)}
 .pile-card.is-flipped .pile-card-front{transform:rotateY(0)!important}
+
+/* Eventail : même ratio 4:5 que la carte native. Le cadre externe est agrandi de 20 % ;
+   le recto partagé remplit ce cadre à 100 %, sans scale empirique ni déformation. */
+.card-hand .hand-card{
+ width:clamp(98.4px,14.4vw,158.4px)!important;
+ aspect-ratio:4/5!important;
+}
+.card-hand .hand-card-front{
+ display:block!important;
+}
+.card-hand .hand-card-front>.project-card{
+ position:absolute!important;
+ inset:0!important;
+ width:100%!important;
+ height:100%!important;
+ min-width:0!important;
+ min-height:0!important;
+ max-width:none!important;
+ aspect-ratio:4/5!important;
+ margin:0!important;
+ transform:none!important;
+ transform-origin:center center!important;
+}
+@media(max-width:600px){
+ .card-hand .hand-card{width:clamp(84px,24vw,124.8px)!important;aspect-ratio:4/5!important}
+}
