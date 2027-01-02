@@ -112,7 +112,7 @@
 /* Preview branchée directement sur le rendu et le contenu de la table Inspirations. */
 .card-display{display:none!important}
 .card-detail-grid{width:min(720px,94vw);gap:clamp(10px,2vw,20px)}
-.card-detail-side{aspect-ratio:4/5;min-height:0}
+.card-detail-side{aspect-ratio:2/3;min-height:0}
 .card-detail-back{right:1%!important;left:auto!important;top:auto!important;bottom:1%!important;transform:none!important}
 
 /* Compactage de l’en-tête pour remonter le booster. */
@@ -172,7 +172,7 @@ main.collection-page{padding-top:0!important}
 /* Preview 2.0 — carte flottante recto-verso et fiche éditoriale sous la carte. */
 .card-detail-panel{overflow-y:auto;justify-content:flex-start!important;align-items:center!important;padding:clamp(18px,4vh,42px) 14px 28px!important;background:rgba(3,10,22,.94)!important;cursor:default!important}
 .preview-2-stage{width:min(760px,96vw);display:flex;flex-direction:column;align-items:center;gap:22px;perspective:1400px}
-.preview-2-card{width:clamp(230px,34vw,330px);aspect-ratio:4/5;position:relative;transform:translate3d(var(--preview-x,0px),var(--preview-y,0px),0);transition:transform .12s ease-out;cursor:grab;touch-action:pan-y;filter:drop-shadow(0 24px 32px #0009)}
+.preview-2-card{width:clamp(230px,34vw,330px);aspect-ratio:2/3;position:relative;transform:translate3d(var(--preview-x,0px),var(--preview-y,0px),0);transition:transform .12s ease-out;cursor:grab;touch-action:pan-y;filter:drop-shadow(0 24px 32px #0009)}
 .preview-2-card:active{cursor:grabbing}
 .preview-2-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .18s ease-out}
 .preview-2-face{position:absolute;inset:0;overflow:hidden;border:1px solid rgba(240,213,138,.8);border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#07152d}
@@ -216,7 +216,7 @@ main.collection-page{padding-top:0!important}
  perspective:1200px;overflow:visible!important;
 }
 .preview-2-card{
- width:clamp(245px,34vw,350px)!important;aspect-ratio:4/5!important;
+ width:clamp(245px,34vw,350px)!important;aspect-ratio:2/3!important;
  position:relative!important;transform:translateZ(0);
  transform-style:preserve-3d;will-change:transform;
  animation:preview-card-float 4.2s ease-in-out infinite;
@@ -477,7 +477,7 @@ main.collection-page{padding-top:0!important}
 .collection-jackpot{position:fixed;inset:0;z-index:10050;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(214,173,85,.23),rgba(7,21,45,.22) 48%,rgba(2,7,17,.58));animation:jackpot-backdrop 3.8s ease forwards}
 .jackpot-burst{position:absolute;left:50%;top:43%;width:min(85vw,720px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff8d8 0,rgba(240,213,138,.75) 3%,rgba(214,173,85,.28) 22%,transparent 67%);transform:translate(-50%,-50%) scale(.1);animation:jackpot-burst 1.1s cubic-bezier(.12,.7,.2,1) forwards}
 .jackpot-headline{position:absolute;z-index:4;left:0;right:0;top:7%;text-align:center;color:#fff4c8;font:900 clamp(32px,8vw,76px)/1.1 Georgia,serif;letter-spacing:.08em;text-shadow:0 3px 0 #80551c,0 0 12px #f0d58a,0 0 38px #d6ad55;animation:jackpot-pop .5s cubic-bezier(.16,1.5,.4,1) both}
-.jackpot-card{position:absolute;width:clamp(62px,13vw,112px);aspect-ratio:4/5;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;border:2px solid #f0d58a;border-radius:9px;background:linear-gradient(145deg,#173b63,#07152d);box-shadow:0 0 12px #f0d58a,0 10px 24px #000b;transform:translate(-50%,-50%) scale(.82);animation:jackpot-flight 2.45s cubic-bezier(.18,.72,.28,1) forwards}
+.jackpot-card{position:absolute;width:clamp(62px,13vw,112px);aspect-ratio:2/3;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;border:2px solid #f0d58a;border-radius:9px;background:linear-gradient(145deg,#173b63,#07152d);box-shadow:0 0 12px #f0d58a,0 10px 24px #000b;transform:translate(-50%,-50%) scale(.82);animation:jackpot-flight 2.45s cubic-bezier(.18,.72,.28,1) forwards}
 .jackpot-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .jackpot-card strong{position:relative;padding:5px 4px;color:#fff4d1;background:linear-gradient(transparent,#07152df2);font:700 clamp(7px,1.5vw,11px)/1.2 Arial,sans-serif;text-align:center}
 .jackpot-confetti{position:absolute;width:7px;height:12px;background:linear-gradient(135deg,#fff1ad,#d6ad55);box-shadow:0 0 7px #f0d58a;animation:jackpot-confetti-fall 2.8s ease-in forwards}
@@ -492,7 +492,7 @@ main.collection-page{padding-top:0!important}
 
 
 /* Fan cards use the exact native Inspirations recto; no separate thumbnail face or typography. */
-.hand-card{aspect-ratio:4/5!important;transform-style:flat!important;-webkit-transform-style:flat!important}
+.hand-card{aspect-ratio:2/3!important;transform-style:flat!important;-webkit-transform-style:flat!important}
 .hand-card-front{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;padding:0!important;overflow:hidden!important;transform:none!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
 .hand-card-front>.project-card{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:8px!important}
 .hand-card-front .project-card-image-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
@@ -555,7 +555,7 @@ main.collection-page{padding-top:0!important}
   margin:0!important;overflow:hidden!important;border-radius:9px!important;
 }
 /* L'éventail conserve son gabarit d'origine. Seul le recto natif est réduit à l'intérieur. */
-.hand-card{width:clamp(98.4px,14.4vw,158.4px)!important;aspect-ratio:4/5!important}
+.hand-card{width:clamp(98.4px,14.4vw,158.4px)!important;aspect-ratio:2/3!important}
 .hand-card-front>.project-card{transform:none!important;transform-origin:top left!important}
 @media(max-width:600px){
  .hand-card{width:clamp(84px,24vw,124.8px)!important}
@@ -571,7 +571,7 @@ main.collection-page{padding-top:0!important}
    le recto partagé remplit ce cadre à 100 %, sans scale empirique ni déformation. */
 .card-hand .hand-card{
  width:clamp(98.4px,14.4vw,158.4px)!important;
- aspect-ratio:4/5!important;
+ aspect-ratio:2/3!important;
 }
 .card-hand .hand-card-front{
  display:block!important;
@@ -584,11 +584,11 @@ main.collection-page{padding-top:0!important}
  min-width:0!important;
  min-height:0!important;
  max-width:none!important;
- aspect-ratio:4/5!important;
+ aspect-ratio:2/3!important;
  margin:0!important;
  transform:none!important;
  transform-origin:center center!important;
 }
 @media(max-width:600px){
- .card-hand .hand-card{width:clamp(84px,24vw,124.8px)!important;aspect-ratio:4/5!important}
+ .card-hand .hand-card{width:clamp(84px,24vw,124.8px)!important;aspect-ratio:2/3!important}
 }
