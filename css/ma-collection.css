@@ -617,3 +617,13 @@ main.collection-page{padding-top:0!important}
 
 /* Même orientation de dégradé que le flanc droit du preview Inspirations. */
 .preview-2-edge-right{background:linear-gradient(180deg,#ef4135 0 33.333%,#f5f3ed 33.333% 66.666%,#0055a4 66.666% 100%)!important}
+
+
+/* Ordre des couleurs corrigé sur les deux chants dont l'axe est inversé en 3D.
+   Le dégradé est défini dans le repère visible de chaque flanc. */
+.preview-2-edge-bottom{
+ background:linear-gradient(90deg,#ef4135 0 33.333%,#f5f3ed 33.333% 66.666%,#0055a4 66.666% 100%)!important;
+}
+.preview-2-edge-right{
+ background:linear-gradient(180deg,#0055a4 0 33.333%,#f5f3ed 33.333% 66.666%,#ef4135 66.666% 100%)!important;
+}
