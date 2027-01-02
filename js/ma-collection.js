@@ -90,10 +90,40 @@ function buildInspirationBack(item){
  const content=document.createElement("div");content.className="project-modal-content";content.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
  back.append(title,content);return back;
 }
+/* Fige les GIF du fan pendant l’inspection : une capture canvas par image,
+   puis restauration des mêmes éléments img à la fermeture (pas de nouvelle URL). */
+let frozenFanImages=[];
+function freezeFanGifAnimations(){
+ restoreFanGifAnimations();
+ ui.hand.querySelectorAll(".hand-card .project-card-image").forEach(img=>{
+  const src=img.currentSrc||img.src;
+  if(!/\.gif(?:[?#]|$)/i.test(src)||!img.complete||!img.naturalWidth||!img.naturalHeight)return;
+  try{
+   const canvas=document.createElement("canvas");
+   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   canvas.className=img.className;canvas.style.cssText=img.style.cssText;
+   canvas.setAttribute("aria-hidden","true");
+   canvas.getContext("2d",{alpha:true}).drawImage(img,0,0,canvas.width,canvas.height);
+   const parent=img.parentNode;
+   if(!parent)return;
+   parent.replaceChild(canvas,img);
+   frozenFanImages.push({parent,img,canvas});
+  }catch(error){
+   /* Une image distante sans autorisation CORS ne peut pas être capturée :
+      on la laisse intacte plutôt que de casser le visuel de la carte. */
+  }
+  });
+}
+function restoreFanGifAnimations(){
+ frozenFanImages.forEach(({parent,img,canvas})=>{
+  if(canvas.parentNode===parent)parent.replaceChild(img,canvas);
+ });
+ frozenFanImages=[];
+}
 function openPreview(index){
  if(!["fan","preview"].includes(phase)||!cards[index])return;
  if(phase==="preview"&&selected===index){closePreview();return;}
- selected=index;const item=cards[index];
+ selected=index;freezeFanGifAnimations();const item=cards[index];
  ui.detailFront.replaceChildren(buildInspirationFront(item));
  // Quatre chants physiques relient les deux faces dans le même espace 3D.
  ui.previewInner.querySelectorAll(".preview-2-edge").forEach(edge=>edge.remove());
