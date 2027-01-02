@@ -196,3 +196,31 @@
  :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-center{padding-left:24px!important;padding-right:25px!important}
  :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .inspiration-card-brand{padding-left:27px!important}
 }
+
+
+/* Decorative native frame element is present in the shared HTML; restore its
+   metallic double-line finish for grid, fan and both previews. */
+:is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card>.project-card-finish{
+ position:absolute!important;inset:0!important;z-index:4!important;display:block!important;
+ border-radius:inherit!important;pointer-events:none!important;overflow:hidden!important;
+ box-shadow:inset 0 0 0 1px #fff0c9,inset 0 0 0 3px #07152dce,
+ inset 0 0 0 4px #e7bd6a,inset 0 0 0 6px #07152d8a,
+ inset 0 0 24px 5px #07152d88!important;
+ background:
+ radial-gradient(circle at 12px 12px,#fff1c9 0 1px,transparent 1.8px),
+ radial-gradient(circle at calc(100% - 12px) 12px,#fff1c9 0 1px,transparent 1.8px),
+ radial-gradient(circle at 12px calc(100% - 12px),#f5d58b 0 1px,transparent 1.8px),
+ radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#fff1c9 0 1px,transparent 1.8px),
+ radial-gradient(ellipse at 0 0,#f8dfa04a,transparent 23%),
+ radial-gradient(ellipse at 100% 0,#f8dfa038,transparent 23%),
+ radial-gradient(ellipse at 0 100%,#e8bd6a32,transparent 22%),
+ radial-gradient(ellipse at 100% 100%,#fff0c938,transparent 22%)!important;
+}
+:is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card>.project-card-finish:before{
+ content:""!important;position:absolute!important;inset:7px!important;display:block!important;
+ border:1px solid #f5d997a8!important;border-radius:10px!important;pointer-events:none!important;
+ background:linear-gradient(90deg,#ffe6a8 0 12px,transparent 12px calc(100% - 12px),#ffe6a8 calc(100% - 12px)) top/100% 1px no-repeat,
+ linear-gradient(90deg,#c08b42 0 12px,transparent 12px calc(100% - 12px),#c08b42 calc(100% - 12px)) bottom/100% 1px no-repeat,
+ linear-gradient(180deg,#ffe6a8 0 12px,transparent 12px calc(100% - 12px),#ffe6a8 calc(100% - 12px)) left/1px 100% no-repeat,
+ linear-gradient(180deg,#c08b42 0 12px,transparent 12px calc(100% - 12px),#c08b42 calc(100% - 12px)) right/1px 100% no-repeat!important;
+}
