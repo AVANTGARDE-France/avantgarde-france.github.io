@@ -593,3 +593,9 @@ main.collection-page{padding-top:0!important}
 @media(max-width:600px){
  .card-hand .hand-card{width:clamp(84px,24vw,124.8px)!important;aspect-ratio:2/3!important}
 }
+
+/* Tranches 3D : extrémités arrondies selon le rayon des faces (13px). */
+.preview-2-edge-top{border-radius:13px 13px 0 0!important}
+.preview-2-edge-bottom{border-radius:0 0 13px 13px!important}
+.preview-2-edge-left{border-radius:13px 0 0 13px!important}
+.preview-2-edge-right{border-radius:0 13px 13px 0!important}
