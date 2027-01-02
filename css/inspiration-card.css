@@ -239,3 +239,16 @@
 
 /* The small fan cards keep the native recto, but disable the grid hover lift. */
 .hand-card-front>.project-card:hover{transform:none!important;}
+
+
+/* Exact native tricolour accent: fixed 38px, centered under the brand signature. */
+:is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .inspiration-card-brand:after{
+ left:50%!important;right:auto!important;width:38px!important;height:2px!important;
+ bottom:2px!important;transform:translateX(-50%)!important;
+}
+@media(max-width:620px){
+ :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .inspiration-card-brand:after{
+  left:50%!important;right:auto!important;width:38px!important;bottom:0!important;
+  transform:translateX(-50%)!important;
+ }
+}
