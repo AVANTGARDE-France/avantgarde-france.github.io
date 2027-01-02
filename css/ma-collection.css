@@ -629,6 +629,21 @@ main.collection-page{padding-top:0!important}
 }
 
 
+/* Géométrie des flancs : les parties droites s'arrêtent avant les coins arrondis.
+   Évite les bandes pleine largeur qui produisent des angles rectangulaires en perspective. */
+.preview-2-edge-top,.preview-2-edge-bottom{
+ left:16px!important;width:calc(100% - 32px)!important;
+ height:2.1px!important;border-radius:2.1px!important;clip-path:none!important;
+}
+.preview-2-edge-left,.preview-2-edge-right{
+ top:16px!important;height:calc(100% - 32px)!important;
+ width:2.1px!important;border-radius:2.1px!important;clip-path:none!important;
+}
+.preview-2-edge-top{top:-1.05px!important}
+.preview-2-edge-bottom{bottom:-1.05px!important}
+.preview-2-edge-left{left:-1.05px!important}
+.preview-2-edge-right{right:-1.05px!important}
+
 /* Les quatre extrémités de chaque tranche suivent le rayon de la carte.
    Un arrondi sur les seuls coins extérieurs laissait des bouts rectangulaires. */
 .preview-2-edge-top,.preview-2-edge-bottom,
