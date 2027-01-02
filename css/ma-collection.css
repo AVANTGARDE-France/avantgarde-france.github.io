@@ -555,7 +555,7 @@ main.collection-page{padding-top:0!important}
   transform:rotateY(180deg);
   transform-style:flat!important;
 }
-.pile-card.is-flipped .pile-card-front{transform:rotateY(0)}
+
 .pile-card-front>.project-card{
   position:absolute!important;inset:0!important;
   display:block!important;width:100%!important;height:100%!important;
