@@ -1305,6 +1305,15 @@ body.inspiration-create-open{overflow:hidden}
 #projectModalCard .preview-2-edge-bottom{border-radius:0 0 16px 16px!important}
 #projectModalCard .preview-2-edge-left{border-radius:16px 0 0 16px!important}
 #projectModalCard .preview-2-edge-right{border-radius:0 16px 16px 0!important}
+/* Chaque tranche 3D épouse le rayon des deux extrémités de la carte.
+   Les coins intérieurs doivent aussi être arrondis pour éviter les bouts carrés. */
+#projectModalCard .preview-2-edge-top,
+#projectModalCard .preview-2-edge-bottom,
+#projectModalCard .preview-2-edge-left,
+#projectModalCard .preview-2-edge-right{
+ border-radius:16px!important;
+ clip-path:inset(0 round 16px)!important;
+}
 </style><div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
