@@ -1008,6 +1008,7 @@ html.inspiration-gif-capturing #projectModalFront .project-card *{animation-play
 /* Stabilisation stricte de la géométrie pendant la capture GIF. */
 html.inspiration-gif-capturing #projectModalCard,
 html.inspiration-gif-capturing #projectModalCard *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.inspiration-gif-capturing #projectModalCard .project-modal-card-inner{transform:none!important}
 html.inspiration-gif-capturing #projectModalFront>.project-card,
 html.inspiration-gif-capturing #projectModalFront>.project-card:hover,
 html.inspiration-gif-capturing #projectModalFront>.project-card.is-enlarged,
@@ -1648,6 +1649,7 @@ modalPreviewCard?.addEventListener("pointerdown",e=>{
  try{modalPreviewCard.setPointerCapture(e.pointerId)}catch(_){}
 });
 modalPreviewCard?.addEventListener("pointermove",e=>{
+ if(document.documentElement.classList.contains("inspiration-gif-capturing"))return;
  if(!modal?.classList.contains("open"))return;
  if(modalPreviewDrag){
   if(e.pointerId!==modalPreviewDrag.id)return;
@@ -1861,6 +1863,10 @@ async function runShare(actionButton){
    document.getElementById("projectModalFront")?.setAttribute("aria-label","Recto de la carte.");
   }
   try{
+   stopModalPreviewInertia();
+   modalPreviewDrag=null;modalPreviewLastPoint=null;
+   modalPreviewCard?.classList.remove("is-dragging","is-angled");
+   renderModalPreviewRotation(0,0);
    document.documentElement.classList.add("inspiration-gif-capturing");
    capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
   }catch(captureError){
