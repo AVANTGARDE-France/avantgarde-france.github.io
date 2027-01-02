@@ -538,16 +538,11 @@ main.collection-page{padding-top:0!important}
 @media(prefers-reduced-motion:reduce){.jackpot-card,.jackpot-confetti,.jackpot-burst,.jackpot-headline{animation-duration:.01ms!important}}
 
 
-/* Canonical fan face: render the exact shared native card recto, not a thumbnail substitute. */
-.hand-card{transform-style:preserve-3d!important;-webkit-transform-style:preserve-3d!important}
-.hand-card-front{transform:rotateY(0deg)!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
-.hand-card-back{transform:rotateY(180deg)!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
-.hand-card-front>.project-card{display:flex!important;position:relative!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:4/5!important;box-sizing:border-box!important;border-radius:8px!important;overflow:hidden!important}
-.hand-card-front .project-card-image-wrap{position:absolute!important;inset:0!important}
-.hand-card-front .project-card-image{width:100%!important;height:100%!important;object-fit:contain!important}
-.hand-card-front .project-card-title{font-size:clamp(5px,1.1vw,8px)!important;letter-spacing:.5px!important}
-.hand-card-front .project-card-tagline{font-size:clamp(7px,1.5vw,11px)!important;line-height:1.2!important}
-.hand-card-front .inspiration-card-brand{font-size:clamp(6px,1.1vw,9px)!important}
+/* Fan cards use the exact native Inspirations recto; no separate thumbnail face or typography. */
+.hand-card{aspect-ratio:4/5!important;transform-style:flat!important;-webkit-transform-style:flat!important}
+.hand-card-front{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;padding:0!important;overflow:hidden!important;transform:none!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
+.hand-card-front>.project-card{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:8px!important}
+.hand-card-front .project-card-image-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
 
-/* Single effective tear duration, synchronized with openBooster() in ma-collection.js. */
-.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-locked-v35 1.5s linear forwards!important}
+/* Single effective tear duration; JS wait and visible flap animation both end at 1.5s. */
+.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-organic 1.5s cubic-bezier(.36,.02,.22,1)!important}
