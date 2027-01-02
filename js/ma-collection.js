@@ -176,8 +176,8 @@ function makePileCard(item,index,token){
  const b=document.createElement("button");b.type="button";b.className="pile-card";
  b.setAttribute("aria-label","Carte face cachée "+(index+1)+". Premier clic : retourner. Second clic : placer dans l’éventail.");
  const back=document.createElement("span");back.className="pile-card-back";const backImage=document.createElement("img");backImage.src="image/verso%20card.png";backImage.alt="";backImage.draggable=false;back.append(backImage);
- const front=document.createElement("span");front.className="pile-card-front";const img=document.createElement("img");if(item.photo_url&&!isVideo(item.photo_url))img.src=item.photo_url;img.alt="";
- const label=document.createElement("strong");label.textContent=text(item.titre);front.append(img,label);b.append(back,front);
+ const front=document.createElement("span");front.className="pile-card-front";
+ front.append(buildInspirationFront(item));b.append(back,front);
  b.addEventListener("click",async()=>{
   if(token!==generation||phase!=="pile"||b.classList.contains("is-moving"))return;
   if(!b.classList.contains("is-flipped")){b.classList.add("is-flipped");b.setAttribute("aria-label","Carte retournée. Clique encore pour la placer dans l’éventail.");play("flip",.85);return;}
