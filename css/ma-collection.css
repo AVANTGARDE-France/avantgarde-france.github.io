@@ -564,10 +564,10 @@ main.collection-page{padding-top:0!important}
   margin:0!important;overflow:hidden!important;border-radius:9px!important;
 }
 /* L'éventail conserve son gabarit d'origine. Seul le recto natif est réduit à l'intérieur. */
-.hand-card{width:clamp(82px,12vw,132px)!important;aspect-ratio:4/5!important}
+.hand-card{width:clamp(98.4px,14.4vw,158.4px)!important;aspect-ratio:4/5!important}
 .hand-card-front>.project-card{transform:scale(.86)!important;transform-origin:center center!important}
 @media(max-width:600px){
- .hand-card{width:clamp(70px,20vw,104px)!important}
+ .hand-card{width:clamp(84px,24vw,124.8px)!important}
  .hand-card-front>.project-card{transform:scale(.86)!important;transform-origin:center center!important}
 }
 /* La pile utilise le même rendu natif complet, réduit proportionnellement dans son cadre. */
