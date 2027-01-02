@@ -563,7 +563,15 @@ main.collection-page{padding-top:0!important}
   aspect-ratio:auto!important;box-sizing:border-box!important;
   margin:0!important;overflow:hidden!important;border-radius:9px!important;
 }
-/* Dézoom propre à l'éventail : indépendant du déplacement et de la rotation
-   calculés en JavaScript, et sans modifier l'aperçu agrandi. */
-.hand-card{scale:none!important;width:clamp(68px,10vw,108px)!important}
-@media(max-width:600px){.hand-card{width:clamp(56px,16vw,82px)!important}}
+/* L'éventail conserve son gabarit d'origine. Seul le recto natif est réduit à l'intérieur. */
+.hand-card{width:clamp(82px,12vw,132px)!important;aspect-ratio:4/5!important}
+.hand-card-front>.project-card{transform:scale(.86)!important;transform-origin:center center!important}
+@media(max-width:600px){
+ .hand-card{width:clamp(70px,20vw,104px)!important}
+ .hand-card-front>.project-card{transform:scale(.86)!important;transform-origin:center center!important}
+}
+/* La pile utilise le même rendu natif complet, réduit proportionnellement dans son cadre. */
+.pile-card-front{position:absolute!important;inset:0!important;display:block!important;padding:0!important;overflow:hidden!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;transform:rotateY(180deg);transform-style:flat!important;background:#07152d!important}
+.pile-card-front>.project-card{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important;transform:scale(.86)!important;transform-origin:center center!important}
+.pile-card.is-flipped .pile-card-back{transform:rotateY(-180deg)}
+.pile-card.is-flipped .pile-card-front{transform:rotateY(0)!important}
