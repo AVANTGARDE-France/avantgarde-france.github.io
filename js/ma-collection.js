@@ -61,7 +61,9 @@ function buildInspirationFront(item){
 function fitNativeCardToFrame(front,frame){
  const card=front?.querySelector(":scope > .project-card");
  if(!card||!frame)return;
- const nativeWidth=window.matchMedia("(max-width:620px)").matches?285:330;
+ const mobile=window.matchMedia("(max-width:620px)").matches;
+ const nativeFrameWidth=mobile?Math.min(window.innerWidth*.66,270):Math.max(230,Math.min(window.innerWidth*.34,330));
+ const nativeWidth=nativeFrameWidth*1.25; // include the 1.25 preview zoom used by Inspirations
  const targetWidth=frame.getBoundingClientRect().width;
  if(!targetWidth){requestAnimationFrame(()=>fitNativeCardToFrame(front,frame));return;}
  const factor=targetWidth/nativeWidth;
@@ -208,7 +210,10 @@ function makePileCard(item,index,token){
  });return b;
 }
 function renderPile(token){ui.pile.replaceChildren();ui.hand.replaceChildren();cards.forEach((item,index)=>ui.pile.append(makePileCard(item,index,token)));}
-window.addEventListener("resize",()=>{[...ui.hand.children].forEach(node=>setFanPosition(node,Number(node.dataset.cardIndex)));});
+window.addEventListener("resize",()=>{
+ [...ui.hand.children].forEach(node=>{setFanPosition(node,Number(node.dataset.cardIndex));fitNativeCardToFrame(node.querySelector(".hand-card-front"),node);});
+ [...ui.pile.children].forEach(node=>fitNativeCardToFrame(node.querySelector(".pile-card-front"),node));
+});
 async function openBooster(){
  if(phase!=="ready"||!sourceCards.length)return;const token=++generation;setPhase("tearing");if(ui.open)ui.open.hidden=true;if(ui.hint)ui.hint.textContent="";play("tear",.9);
  await wait(1500);if(token!==generation)return;play("release",.75);cards=drawCards();selected=-1;ui.collected.replaceChildren();
