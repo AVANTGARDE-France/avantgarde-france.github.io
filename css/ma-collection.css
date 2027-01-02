@@ -614,3 +614,6 @@ main.collection-page{padding-top:0!important}
 
 /* Orientation visuelle corrigée du flanc droit : le plan 3D inverse l'axe vertical à l'affichage. */
 .preview-2-edge-right{background:linear-gradient(180deg,#ef4135 0 33.333%,#f5f3ed 33.333% 66.666%,#0055a4 66.666% 100%)!important}
+
+/* Même orientation de dégradé que le flanc droit du preview Inspirations. */
+.preview-2-edge-right{background:linear-gradient(180deg,#ef4135 0 33.333%,#f5f3ed 33.333% 66.666%,#0055a4 66.666% 100%)!important}
