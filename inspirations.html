@@ -1933,7 +1933,7 @@ async function runShare(actionButton){
   }
   if(!isMobileDownload&&hasGif){
    if(label)label.textContent="Extraction du GIF en MP4…";
-   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20261229-real-timestamps-1");
+   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20270102-60fps");
    const blob=await gifVideoShare.generateGifVideoShare({
     source,capturePromise,
     onProgress:message=>{if(label)label.textContent=message}
