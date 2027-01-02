@@ -103,7 +103,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   const signatures=[],bufferedFrames=[],minLag=15,windowSize=6,started=performance.now();
   let encodedFrames=0,cycleLag=0;
   const encodeFrame=async(frame,index)=>{
-   const bitmap=await createImageBitmap(frame.blob);
+   const bitmap=frame.bitmap;
    try{
     ctx.clearRect(0,0,width,height);
     ctx.drawImage(bitmap,0,0,width,height);
@@ -112,10 +112,9 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
     await videoSource.add(frame.elapsed/1000,duration);encodedFrames++;
    }finally{bitmap.close?.()}
   };
-  const saveFrame=()=>new Promise((resolve,reject)=>{
-   const elapsed=performance.now()-started;
-   canvas.toBlob(blob=>blob?resolve({blob,elapsed}):reject(new Error("Impossible de mémoriser une image du GIF.")),"image/jpeg",0.92);
-  });
+  // Mémoriser directement les images en mémoire : toBlob(JPEG) à chaque
+  // échantillon ralentissait fortement la boucle et faisait chuter les FPS.
+  const saveFrame=async()=>({bitmap:await createImageBitmap(canvas),elapsed:performance.now()-started});
   // Analyser uniquement la zone réellement animée du GIF, pas toute la carte :
   // le texte, les bordures et le décor fixes empêchaient de distinguer les cycles.
   const gifImage=gifImages[0];
@@ -198,8 +197,9 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   stop();
   for(let frame=0;frame<cycleLag;frame++){
    await encodeFrame(bufferedFrames[frame],frame);
-   if(frame%30===0)onProgress("Encodage : "+(frame/30).toFixed(1)+" / "+(cycleLag/30).toFixed(1)+" s…");
+   if(frame%60===0)onProgress("Encodage : "+(frame/60).toFixed(1)+" / "+(cycleLag/60).toFixed(1)+" s…");
   }
+  for(let frame=cycleLag;frame<bufferedFrames.length;frame++)bufferedFrames[frame].bitmap?.close?.();
   if(encodedFrames<2)throw new Error("Le GIF ne contient pas assez d'images pour créer une vidéo.");
   videoSource.close();
   // Toutes les images sont déjà copiées dans la source MP4 : arrêter immédiatement
