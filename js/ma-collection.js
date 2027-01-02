@@ -46,7 +46,7 @@ function makeFanCard(item,index){
  b.setAttribute("aria-label","Afficher le recto de la carte "+(index+1)+" : "+text(item.titre));
  const front=document.createElement("span");front.className="hand-card-front";
  front.append(buildInspirationFront(item));
- b.append(front);
+ b.append(front);fitNativeCardToFrame(front,b);
  b.addEventListener("click",()=>openPreview(index));return b;
 }
 function buildInspirationFront(item){
@@ -55,6 +55,27 @@ function buildInspirationFront(item){
  const template=document.createElement("template");
  template.innerHTML=buildInspirationCardMarkup(item,{menuName,subName,interactive:false});
  return template.content.firstElementChild;
+}
+/* Scale the complete native card as one unit to its actual destination frame.
+   Native preview reference: 330px desktop, 285px mobile. */
+function fitNativeCardToFrame(front,frame){
+ const card=front?.querySelector(":scope > .project-card");
+ if(!card||!frame)return;
+ const nativeWidth=window.matchMedia("(max-width:620px)").matches?285:330;
+ const targetWidth=frame.clientWidth;
+ if(!targetWidth)return;
+ const factor=targetWidth/nativeWidth;
+ card.style.setProperty("position","absolute","important");
+ card.style.setProperty("left","0","important");
+ card.style.setProperty("top","0","important");
+ card.style.setProperty("width",nativeWidth+"px","important");
+ card.style.setProperty("height",(nativeWidth*5/4)+"px","important");
+ card.style.setProperty("min-width",nativeWidth+"px","important");
+ card.style.setProperty("max-width","none","important");
+ card.style.setProperty("aspect-ratio","4/5","important");
+ card.style.setProperty("margin","0","important");
+ card.style.setProperty("zoom",String(factor),"important");
+ card.style.setProperty("transform","none","important");
 }
 function buildInspirationBack(item){
  const back=document.createElement("div");back.className="collection-inspiration-back";
@@ -177,7 +198,7 @@ function makePileCard(item,index,token){
  b.setAttribute("aria-label","Carte face cachée "+(index+1)+". Premier clic : retourner. Second clic : placer dans l’éventail.");
  const back=document.createElement("span");back.className="pile-card-back";const backImage=document.createElement("img");backImage.src="image/verso%20card.png";backImage.alt="";backImage.draggable=false;back.append(backImage);
  const front=document.createElement("span");front.className="pile-card-front";
- front.append(buildInspirationFront(item));b.append(back,front);
+ front.append(buildInspirationFront(item));b.append(back,front);fitNativeCardToFrame(front,b);
  b.addEventListener("click",async()=>{
   if(token!==generation||phase!=="pile"||b.classList.contains("is-moving"))return;
   if(!b.classList.contains("is-flipped")){b.classList.add("is-flipped");b.setAttribute("aria-label","Carte retournée. Clique encore pour la placer dans l’éventail.");play("flip",.85);return;}
