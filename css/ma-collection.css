@@ -627,3 +627,12 @@ main.collection-page{padding-top:0!important}
 .preview-2-edge-right{
  background:linear-gradient(180deg,#0055a4 0 33.333%,#f5f3ed 33.333% 66.666%,#ef4135 66.666% 100%)!important;
 }
+
+
+/* Les quatre extrémités de chaque tranche suivent le rayon de la carte.
+   Un arrondi sur les seuls coins extérieurs laissait des bouts rectangulaires. */
+.preview-2-edge-top,.preview-2-edge-bottom,
+.preview-2-edge-left,.preview-2-edge-right{
+ border-radius:13px!important;
+ clip-path:inset(0 round 13px)!important;
+}
