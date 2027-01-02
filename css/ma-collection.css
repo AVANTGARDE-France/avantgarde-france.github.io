@@ -531,3 +531,18 @@ main.collection-page{padding-top:0!important}
   transform:translate3d(-1px,-1px,0) rotate(-10deg)!important;
   animation:none!important;
 }
+
+/* The pile reveal uses the same native recto markup as the fan and preview. */
+.pile-card-front{position:absolute!important;inset:0!important;display:block!important;overflow:hidden!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;transform:rotateY(180deg)!important;background:#07152d!important}
+.pile-card-front>.project-card{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;border-radius:9px!important;box-sizing:border-box!important;overflow:hidden!important}
+.pile-card-front .project-card-image-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+.pile-card-front .project-card-top .project-card-title{width:260px!important;font-size:5px!important}
+.pile-card-front .project-card-taxonomy{width:260px!important;font-size:4px!important}
+.pile-card-front .project-card-center{padding-left:9px!important;padding-right:9px!important}
+.pile-card-front .project-card-tagline{font-size:5px!important;line-height:1.05!important}
+.pile-card-front .project-card-center:before{font-size:22px!important}
+.pile-card-front .inspiration-card-brand{padding-left:0!important;padding-bottom:5px!important;bottom:1px!important}
+.pile-card-front .inspiration-card-brand .brand-name{font-size:6px!important}
+.pile-card-front .inspiration-card-brand .brand-middle{font-size:5px!important}
+.pile-card-front .inspiration-card-brand .brand-principles{font-size:2.5px!important}
+.pile-card-front .inspiration-card-brand:after{width:18px!important;height:1px!important;bottom:1px!important}
