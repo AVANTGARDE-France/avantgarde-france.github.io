@@ -14,12 +14,12 @@ const ui = {
 };
 for(const [key,value] of Object.entries(ui)) if(!["hint","open","counter","previous","next","recap","newBooster"].includes(key)&&!value) throw new Error("Ma Collection : élément manquant "+key);
 const COUNT=6;let inspirationMenus=[],inspirationSubmenus=[];const AUDIO_BASE="https://politi-cards.com/audio/boosters/";
-const sounds=Object.fromEntries(["tear","release","slide","flip","turn","foil","gather"].map(n=>[n,new Audio(AUDIO_BASE+n+".mp3")]));
+const sounds=Object.fromEntries(["tear","release","slide","flip","turn","foil","gather"].map(n=>{const audio=new Audio(AUDIO_BASE+n+".mp3");audio.preload="auto";audio.load();return[n,audio];}));
 let sourceCards=[],cards=[],creatorProfiles=new Map(),phase="loading",selected=-1,recapVisible=false,touchStartY=null,generation=0;
 const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
 const text=value=>String(value??"").replace(/\s+/g," ").trim();
 const isVideo=url=>/(?:youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|dai\.ly)|\.(?:mp4|m4v|webm|ogv|ogg|mov|m3u8)(?:[?#]|$)/i.test(String(url||""));
-function play(name,volume=.7){const original=sounds[name];if(!original)return;try{const a=original.cloneNode();a.volume=volume;a.play().catch(()=>{});}catch(_){}}
+function play(name,volume=.7){const audio=sounds[name];if(!audio)return;try{audio.pause();audio.currentTime=0;audio.volume=volume;const playback=audio.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});}catch(_){}}
 function shuffle(values){const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function drawCards(){if(!sourceCards.length)return[];const a=shuffle(sourceCards).slice(0,COUNT);while(a.length<COUNT)a.push(sourceCards[a.length%sourceCards.length]);return a.map(item=>({...item}));}
 function setPhase(value){
