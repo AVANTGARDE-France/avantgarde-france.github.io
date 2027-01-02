@@ -62,8 +62,8 @@ function fitNativeCardToFrame(front,frame){
  const card=front?.querySelector(":scope > .project-card");
  if(!card||!frame)return;
  const nativeWidth=window.matchMedia("(max-width:620px)").matches?285:330;
- const targetWidth=frame.clientWidth;
- if(!targetWidth)return;
+ const targetWidth=frame.getBoundingClientRect().width;
+ if(!targetWidth){requestAnimationFrame(()=>fitNativeCardToFrame(front,frame));return;}
  const factor=targetWidth/nativeWidth;
  card.style.setProperty("position","absolute","important");
  card.style.setProperty("left","0","important");
