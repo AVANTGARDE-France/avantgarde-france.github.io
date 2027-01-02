@@ -141,11 +141,17 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   };
   const makeSignature=()=>{
    const crop=getGifCrop();
-   ctx.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,width,height);
-   signatureContext.drawImage(canvas,0,0,width,height,0,0,24,24);
+   // Réduire directement le flux vidéo dans le petit canvas d'analyse :
+   // éviter un rendu 1080p complet + une seconde réduction à chaque échantillon.
+   signatureContext.clearRect(0,0,24,24);
+   signatureContext.drawImage(video,crop.x,crop.y,crop.w,crop.h,0,0,24,24);
    const rgba=signatureContext.getImageData(0,0,24,24).data,signature=new Uint8Array(576);
    for(let p=0;p<576;p++){const k=p*4;signature[p]=Math.round(rgba[k]*.299+rgba[k+1]*.587+rgba[k+2]*.114)}
    return signature;
+  };
+  const saveFrame=async()=>{
+   const crop=getGifCrop();
+   return {bitmap:await createImageBitmap(video,crop.x,crop.y,crop.w,crop.h),elapsed:performance.now()-started};
   };
   // Dès qu'une séquence de six images réapparaît, la première boucle est
   // complète. On conserve les images depuis le tout premier rendu et on
