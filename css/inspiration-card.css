@@ -153,21 +153,21 @@
  pointer-events:none!important;z-index:7!important;
 }
 :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-top .project-card-title{
- position:absolute!important;left:6px!important;top:50%!important;right:auto!important;bottom:auto!important;
- width:min(125px,58%)!important;max-width:none!important;margin:0!important;padding:0 4px!important;
+ position:absolute!important;left:7px!important;top:50%!important;right:auto!important;bottom:auto!important;
+ width:260px!important;max-width:none!important;margin:0!important;padding:0!important;
  transform:translate(-50%,-50%) rotate(-90deg)!important;transform-origin:center center!important;
  color:rgba(245,243,237,.84)!important;font:italic 500 9px/1.15 Georgia,"Times New Roman",serif!important;
  letter-spacing:.65px!important;text-align:center!important;text-transform:none!important;
- white-space:normal!important;overflow:hidden!important;display:-webkit-box!important;
- -webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;text-shadow:0 1px 4px #000!important;
+ white-space:nowrap!important;overflow:visible!important;display:block!important;
+ text-overflow:clip!important;text-shadow:0 1px 4px #000!important;
 }
 :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-taxonomy{
- position:absolute!important;right:6px!important;top:50%!important;width:min(110px,52%)!important;
+ position:absolute!important;right:7px!important;top:50%!important;width:260px!important;
  max-width:none!important;transform:translate(50%,-50%) rotate(-90deg)!important;
  transform-origin:center center!important;color:rgba(245,243,237,.67)!important;
- font:italic 400 6.5px/1.15 Georgia,"Times New Roman",serif!important;
+ font:italic 400 10px/1.15 Georgia,"Times New Roman",serif!important;
  letter-spacing:.45px!important;text-align:center!important;white-space:nowrap!important;
- overflow:hidden!important;text-overflow:ellipsis!important;text-shadow:0 1px 4px #000!important;
+ overflow:visible!important;text-overflow:clip!important;text-shadow:0 1px 4px #000!important;
  z-index:7!important;pointer-events:none!important;
 }
 :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-center{
@@ -180,7 +180,7 @@
 }
 :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .inspiration-card-brand{
  left:0!important;right:0!important;width:100%!important;box-sizing:border-box!important;
- justify-content:flex-start!important;padding-left:27px!important;bottom:5px!important;
+ justify-content:flex-start!important;padding-left:32px!important;bottom:5px!important;
  padding-bottom:12px!important;
 }
 :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .inspiration-card-brand:after{
@@ -224,3 +224,18 @@
  linear-gradient(180deg,#ffe6a8 0 12px,transparent 12px calc(100% - 12px),#ffe6a8 calc(100% - 12px)) left/1px 100% no-repeat,
  linear-gradient(180deg,#c08b42 0 12px,transparent 12px calc(100% - 12px),#c08b42 calc(100% - 12px)) right/1px 100% no-repeat!important;
 }
+
+/* Native oversized red opening quote, identical to Inspirations. */
+:is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-center:before{
+ content:"“"!important;display:block!important;position:absolute!important;z-index:5!important;
+ top:-8%!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ color:#EF4135!important;font-size:64px!important;line-height:.72!important;
+}
+@media(max-width:620px){
+ :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-center:before{font-size:58px!important}
+ :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-top .project-card-title{width:260px!important;font-size:11px!important;white-space:nowrap!important}
+ :is(#projectGrid,#projectModalFront,#cardDetailFront,.hand-card-front) .project-card-taxonomy{width:260px!important;font-size:9.5px!important;white-space:nowrap!important}
+}
+
+/* The small fan cards keep the native recto, but disable the grid hover lift. */
+.hand-card-front>.project-card:hover{transform:none!important;}
