@@ -112,9 +112,6 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
     await videoSource.add(frame.elapsed/1000,duration);encodedFrames++;
    }finally{bitmap.close?.()}
   };
-  // Mémoriser directement les images en mémoire : toBlob(JPEG) à chaque
-  // échantillon ralentissait fortement la boucle et faisait chuter les FPS.
-  const saveFrame=async()=>({bitmap:await createImageBitmap(canvas),elapsed:performance.now()-started});
   // Analyser uniquement la zone réellement animée du GIF, pas toute la carte :
   // le texte, les bordures et le décor fixes empêchaient de distinguer les cycles.
   const gifImage=gifImages[0];
