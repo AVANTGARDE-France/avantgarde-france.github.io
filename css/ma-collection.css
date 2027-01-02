@@ -17,9 +17,7 @@
 .booster-intro.is-tearing{animation:none}
 .booster-intro.is-tearing .booster-pack{animation:none}
 .booster-intro.is-tearing .booster-pack-body-window::after{animation:none;opacity:0}
-.booster-pack.is-tearing .pack-tear-top{opacity:1;visibility:visible;animation:collection-tear 2.4s cubic-bezier(.42,0,.24,1) forwards}
 .booster-intro.is-opened .booster-pack-body-window::after{animation:none;opacity:0}
-.booster-pack.is-opened .pack-tear-top{opacity:1;visibility:visible;animation:none;transform:translate3d(-1px,-1px,0) rotate(-10deg)}
 .booster-intro.is-opened{animation:none}.booster-intro.is-opened .booster-pack{animation:none}
 .booster-hint{margin:0;color:#f0d58a;font:700 10px Arial,sans-serif;letter-spacing:2px;text-align:center}
 .open-booster-button,.new-booster-button{min-height:46px;padding:13px 22px;border:1px solid #d6ad55;border-radius:3px;background:linear-gradient(135deg,#f0d58a,#c28d37);color:#07152d;font:700 10px Arial,sans-serif;letter-spacing:1.5px;cursor:pointer;box-shadow:0 8px 24px #0005;transition:transform .2s,filter .2s}
@@ -96,8 +94,7 @@
 .collection-test-note{margin:26px auto 0;text-align:center;color:#8190a3;font:700 8px Arial,sans-serif;letter-spacing:1.5px}
 @keyframes collection-float{0%,100%{translate:0 0}50%{translate:0 -11px}}
 @keyframes collection-vibrate{0%,3%{transform:translateX(0) rotate(0)}5%{transform:translateX(-2.2px) rotate(-.55deg)}7%{transform:translateX(2.4px) rotate(.6deg)}9%{transform:translateX(-1.8px) rotate(-.4deg)}11%{transform:translateX(1.7px) rotate(.35deg)}13%{transform:translateX(-.8px) rotate(-.18deg)}15%,100%{transform:translateX(0) rotate(0)}}
-@keyframes collection-shine{0%,12%{background-position:100% 0;opacity:0}20%{opacity:.95}65%{background-position:0 0;opacity:.95}78%,100%{background-position:0 0;opacity:0}}
-@keyframes collection-tear{0%{transform:translate3d(0,0,0) rotate(0deg)}20%{transform:translate3d(-.2px,-.2px,0) rotate(-2deg)}40%{transform:translate3d(-.4px,-.4px,0) rotate(-4deg)}60%{transform:translate3d(-.6px,-.6px,0) rotate(-6deg)}80%{transform:translate3d(-.8px,-.8px,0) rotate(-8deg)}100%{transform:translate3d(-1px,-1px,0) rotate(-10deg)}}5%{transform:translate3d(-.05px,-.05px,0) rotate(-0.6666666666666666deg)}10%{transform:translate3d(-.1px,-.1px,0) rotate(-1.6666666666666667deg)}15%{transform:translate3d(-.15px,-.15px,0) rotate(-2.6666666666666665deg)}20%{transform:translate3d(-.2px,-.2px,0) rotate(-3.6666666666666665deg)}25%{transform:translate3d(-.25px,-.25px,0) rotate(-4.666666666666667deg)}30%{transform:translate3d(-.3px,-.3px,0) rotate(-5.666666666666667deg)}35%{transform:translate3d(-.35px,-.35px,0) rotate(-6.666666666666667deg)}40%{transform:translate3d(-.4px,-.4px,0) rotate(-7.666666666666667deg)}45%{transform:translate3d(-.45px,-.45px,0) rotate(-8.666666666666666deg)}50%{transform:translate3d(-.5px,-.5px,0) rotate(-10deg)}55%{transform:translate3d(-.55px,-.55px,0) rotate(-11deg)}60%{transform:translate3d(-.6px,-.6px,0) rotate(-12deg)}65%{transform:translate3d(-.65px,-.65px,0) rotate(-13deg)}70%{transform:translate3d(-.7px,-.7px,0) rotate(-14deg)}75%{transform:translate3d(-.75px,-.75px,0) rotate(-15.333333333333334deg)}80%{transform:translate3d(-.8px,-.8px,0) rotate(-16.666666666666668deg)}85%{transform:translate3d(-.85px,-.85px,0) rotate(-17.666666666666668deg)}90%{transform:translate3d(-.9px,-.9px,0) rotate(-18.666666666666668deg)}95%{transform:translate3d(-.95px,-.95px,0) rotate(-19.333333333333332deg)}100%{transform:translate3d(-1px,-1px,0) rotate(-10deg)}}
+@keyframes collection-shine{0%,12%{background-position:100% 0;opacity:0}20%{opacity:.95}65%{background-position:0 0;opacity:.95}78%,100%{background-position:0 0;opacity:0}}5%{transform:translate3d(-.05px,-.05px,0) rotate(-0.6666666666666666deg)}10%{transform:translate3d(-.1px,-.1px,0) rotate(-1.6666666666666667deg)}15%{transform:translate3d(-.15px,-.15px,0) rotate(-2.6666666666666665deg)}20%{transform:translate3d(-.2px,-.2px,0) rotate(-3.6666666666666665deg)}25%{transform:translate3d(-.25px,-.25px,0) rotate(-4.666666666666667deg)}30%{transform:translate3d(-.3px,-.3px,0) rotate(-5.666666666666667deg)}35%{transform:translate3d(-.35px,-.35px,0) rotate(-6.666666666666667deg)}40%{transform:translate3d(-.4px,-.4px,0) rotate(-7.666666666666667deg)}45%{transform:translate3d(-.45px,-.45px,0) rotate(-8.666666666666666deg)}50%{transform:translate3d(-.5px,-.5px,0) rotate(-10deg)}55%{transform:translate3d(-.55px,-.55px,0) rotate(-11deg)}60%{transform:translate3d(-.6px,-.6px,0) rotate(-12deg)}65%{transform:translate3d(-.65px,-.65px,0) rotate(-13deg)}70%{transform:translate3d(-.7px,-.7px,0) rotate(-14deg)}75%{transform:translate3d(-.75px,-.75px,0) rotate(-15.333333333333334deg)}80%{transform:translate3d(-.8px,-.8px,0) rotate(-16.666666666666668deg)}85%{transform:translate3d(-.85px,-.85px,0) rotate(-17.666666666666668deg)}90%{transform:translate3d(-.9px,-.9px,0) rotate(-18.666666666666668deg)}95%{transform:translate3d(-.95px,-.95px,0) rotate(-19.333333333333332deg)}100%{transform:translate3d(-1px,-1px,0) rotate(-10deg)}}
 @keyframes collection-flash{0%{opacity:0;transform:scale(.7)}45%{opacity:.8}100%{opacity:0;transform:scale(1.15)}}
 @keyframes collection-fan-arrive{0%{opacity:0;transform:translateX(calc(-50% + var(--fan-x))) translateY(80px) rotate(0) scale(.72)}100%{opacity:1;transform:translateX(calc(-50% + var(--fan-x))) translateY(var(--fan-y)) rotate(var(--fan-rot)) scale(1)}}
 @keyframes collection-holo{0%{background-position:100% 0}100%{background-position:-100% 0}}
@@ -122,11 +119,6 @@
 .collection-heading{margin:0 auto 4px!important;padding:4px 0 0!important;gap:0!important}
 .collection-heading h1{margin:0!important;line-height:1.08}
 .booster-stage{margin-top:0!important;padding-top:0!important}
-
-/* Final booster flap geometry: neutralize inherited transforms and animation displacement. */
-.booster-pack.is-tearing .pack-tear-top{transform-origin:8% 100%!important;animation:collection-tear-near 2s cubic-bezier(.45,0,.2,1) forwards!important}
-.booster-pack.is-opened .pack-tear-top{transform:translate3d(-1px,-1px,0) rotate(-10deg)!important}
-@keyframes collection-tear-near{0%{transform:translate3d(0,0,0) rotate(0)}8%{transform:translate3d(-.08px,-.08px,0) rotate(-3deg)}16%{transform:translate3d(-.16px,-.16px,0) rotate(-7deg)}24%{transform:translate3d(-.24px,-.24px,0) rotate(-11deg)}32%{transform:translate3d(-.32px,-.32px,0) rotate(-16deg)}40%{transform:translate3d(-.4px,-.4px,0) rotate(-21deg)}48%{transform:translate3d(-.48px,-.48px,0) rotate(-27deg)}56%{transform:translate3d(-.56px,-.56px,0) rotate(-33deg)}64%{transform:translate3d(-.64px,-.64px,0) rotate(-39deg)}72%{transform:translate3d(-.72px,-.72px,0) rotate(-45deg)}80%{transform:translate3d(-.8px,-.8px,0) rotate(-51deg)}88%{transform:translate3d(-.88px,-.88px,0) rotate(-56deg)}94%{transform:translate3d(-.94px,-.94px,0) rotate(-59deg)}100%{transform:translate3d(-1px,-1px,0) rotate(-60deg)}}
 .hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))!important}
 @media(max-width:600px){.hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))!important}}
 .card-detail-front{z-index:5}.card-detail-back{z-index:4}
@@ -158,19 +150,6 @@ main.collection-page{padding-top:0!important}
  -webkit-clip-path:polygon(0 0,100% 0,100% 86%,96% 86.8%,91% 85.6%,86% 87.2%,80% 85.8%,74% 87%,68% 85.5%,62% 87.1%,56% 85.7%,50% 87.3%,44% 85.8%,38% 87%,32% 85.5%,26% 87.1%,20% 85.7%,14% 87%,8% 85.6%,0 86.8%)!important;
  transform-origin:8% 86%!important;
 }
-.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-organic 1.5s cubic-bezier(.36,.02,.22,1) forwards!important}
-.booster-pack.is-opened .pack-tear-top{transform:translate3d(-1px,-1px,0) rotate(-42deg)!important}
-@keyframes collection-tear-organic{
- 0%{transform:translate3d(0,0,0) rotate(0)}
- 12%{transform:translate3d(-.1px,-.1px,0) rotate(-3deg)}
- 25%{transform:translate3d(-.2px,-.25px,0) rotate(-9deg)}
- 38%{transform:translate3d(-.3px,-.35px,0) rotate(-16deg)}
- 52%{transform:translate3d(-.45px,-.5px,0) rotate(-23deg)}
- 66%{transform:translate3d(-.6px,-.65px,0) rotate(-30deg)}
- 80%{transform:translate3d(-.75px,-.8px,0) rotate(-36deg)}
- 92%{transform:translate3d(-.9px,-.9px,0) rotate(-40deg)}
- 100%{transform:translate3d(-1px,-1px,0) rotate(-42deg)}
-}
 
 /* Booster tear repair: only the upper strip is allowed to rotate. */
 .booster-pack.is-tearing .booster-pack-art,
@@ -184,35 +163,9 @@ main.collection-page{padding-top:0!important}
  -webkit-clip-path:inset(0 0 86.5% 0)!important;
  transform-origin:8% 100%!important;
 }
-.booster-pack.is-tearing .pack-tear-top{
- animation:collection-tear 2.4s cubic-bezier(.42,0,.24,1) forwards!important;
-}
-.booster-pack.is-opened .pack-tear-top{
- transform:translate3d(-1px,-1px,0) rotate(-10deg)!important;
-}
 @media(max-width:600px){
  .card-hand{left:50%!important;width:100%!important;overflow:visible!important}
  .hand-card{transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot))!important}
-}
-
-
-/* V35: verrouille la languette sur la même transform pendant et après l'animation. */
-.booster-pack.is-tearing .pack-tear-top{
-  animation: collection-tear-locked-v35 1.92s linear forwards!important;
-  transition:none!important;
-}
-.booster-pack.is-opened .pack-tear-top{
-  animation:none!important;
-  transition:none!important;
-  transform:translate3d(-1px,-1px,0) rotate(-10deg)!important;
-}
-@keyframes collection-tear-locked-v35{
-  0%{transform:translate3d(0,0,0) rotate(0deg)}
-  20%{transform:translate3d(-.2px,-.2px,0) rotate(-2deg)}
-  40%{transform:translate3d(-.4px,-.4px,0) rotate(-4deg)}
-  60%{transform:translate3d(-.6px,-.6px,0) rotate(-6deg)}
-  80%{transform:translate3d(-.8px,-.8px,0) rotate(-8deg)}
-  100%{transform:translate3d(-1px,-1px,0) rotate(-10deg)}
 }
 
 
@@ -544,5 +497,24 @@ main.collection-page{padding-top:0!important}
 .hand-card-front>.project-card{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:8px!important}
 .hand-card-front .project-card-image-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
 
-/* Single effective tear duration; JS wait and visible flap animation both end at 1.5s. */
-.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-organic 1.5s cubic-bezier(.36,.02,.22,1)!important}
+
+/* Booster tear — single source of truth. Preserve original full flap rotation, use 1.5s. */
+.pack-tear-top{transform-origin:8% 86%}
+.booster-pack.is-tearing .pack-tear-top{animation:collection-tear-final 1.5s cubic-bezier(.45,0,.2,1) forwards}
+.booster-pack.is-opened .pack-tear-top{animation:none;transform:translate3d(-1px,-1px,0) rotate(-60deg)}
+@keyframes collection-tear-final{
+ 0%{transform:translate3d(0,0,0) rotate(0deg)}
+ 8%{transform:translate3d(-.08px,-.08px,0) rotate(-3deg)}
+ 16%{transform:translate3d(-.16px,-.16px,0) rotate(-7deg)}
+ 24%{transform:translate3d(-.24px,-.24px,0) rotate(-11deg)}
+ 32%{transform:translate3d(-.32px,-.32px,0) rotate(-16deg)}
+ 40%{transform:translate3d(-.4px,-.4px,0) rotate(-21deg)}
+ 48%{transform:translate3d(-.48px,-.48px,0) rotate(-27deg)}
+ 56%{transform:translate3d(-.56px,-.56px,0) rotate(-33deg)}
+ 64%{transform:translate3d(-.64px,-.64px,0) rotate(-39deg)}
+ 72%{transform:translate3d(-.72px,-.72px,0) rotate(-45deg)}
+ 80%{transform:translate3d(-.8px,-.8px,0) rotate(-51deg)}
+ 88%{transform:translate3d(-.88px,-.88px,0) rotate(-56deg)}
+ 94%{transform:translate3d(-.94px,-.94px,0) rotate(-59deg)}
+ 100%{transform:translate3d(-1px,-1px,0) rotate(-60deg)}
+}
