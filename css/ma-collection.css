@@ -536,16 +536,7 @@ main.collection-page{padding-top:0!important}
 .pile-card-front{position:absolute!important;inset:0!important;display:block!important;overflow:hidden!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;transform:rotateY(180deg)!important;background:#07152d!important}
 .pile-card-front>.project-card{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;margin:0!important;border-radius:9px!important;box-sizing:border-box!important;overflow:hidden!important}
 .pile-card-front .project-card-image-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
-.pile-card-front .project-card-top .project-card-title{width:260px!important;font-size:5px!important}
-.pile-card-front .project-card-taxonomy{width:260px!important;font-size:4px!important}
-.pile-card-front .project-card-center{padding-left:9px!important;padding-right:9px!important}
-.pile-card-front .project-card-tagline{font-size:5px!important;line-height:1.05!important}
-.pile-card-front .project-card-center:before{font-size:22px!important}
-.pile-card-front .inspiration-card-brand{padding-left:0!important;padding-bottom:5px!important;bottom:1px!important}
-.pile-card-front .inspiration-card-brand .brand-name{font-size:6px!important}
-.pile-card-front .inspiration-card-brand .brand-middle{font-size:5px!important}
-.pile-card-front .inspiration-card-brand .brand-principles{font-size:2.5px!important}
-.pile-card-front .inspiration-card-brand:after{width:18px!important;height:1px!important;bottom:1px!important}
+/* Native pile typography is scaled as a single unit by fitNativeCardToFrame(). */
 
 /* Recto natif dans la pile : la face 3D garde son retournement,
    tandis que la carte partagée remplit exactement son cadre intérieur. */
@@ -565,10 +556,10 @@ main.collection-page{padding-top:0!important}
 }
 /* L'éventail conserve son gabarit d'origine. Seul le recto natif est réduit à l'intérieur. */
 .hand-card{width:clamp(98.4px,14.4vw,158.4px)!important;aspect-ratio:4/5!important}
-.hand-card-front>.project-card{transform:scale(.86)!important;transform-origin:center center!important}
+.hand-card-front>.project-card{transform:none!important;transform-origin:top left!important}
 @media(max-width:600px){
  .hand-card{width:clamp(84px,24vw,124.8px)!important}
- .hand-card-front>.project-card{transform:scale(.86)!important;transform-origin:center center!important}
+ .hand-card-front>.project-card{transform:none!important;transform-origin:top left!important}
 }
 /* La pile utilise le même rendu natif complet, réduit proportionnellement dans son cadre. */
 .pile-card-front{position:absolute!important;inset:0!important;display:block!important;padding:0!important;overflow:hidden!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;transform:rotateY(180deg);transform-style:flat!important;background:#07152d!important}
