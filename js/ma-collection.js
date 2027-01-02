@@ -43,9 +43,10 @@ function updateCard(index){
 function setFanPosition(button,index){const mobile=window.matchMedia("(max-width: 600px)").matches;const cardWidth=button.getBoundingClientRect().width||(mobile?84:132);const safeStep=Math.max(0,(window.innerWidth-cardWidth-32)/5);const step=Math.min(mobile?41:84,safeStep);const offset=index-2.5;const arcY=-(2.5-Math.abs(offset))*(mobile?10:13.5);button.style.setProperty("--fan-x",(offset*step)+"px");button.style.setProperty("--fan-y",arcY+"px");button.style.setProperty("--fan-rot",(offset*(mobile?17:19))+"deg");}
 function makeFanCard(item,index){
  const b=document.createElement("button");b.type="button";b.className="hand-card";b.dataset.cardIndex=String(index);setFanPosition(b,index);
- b.setAttribute("aria-label","Afficher le recto et le verso de la carte "+(index+1)+" : "+text(item.titre));
- const back=document.createElement("span");back.className="hand-card-back";const backImage=document.createElement("img");backImage.src="image/verso%20card.png";backImage.alt="";backImage.draggable=false;back.append(backImage);
- const front=document.createElement("span");front.className="hand-card-front";front.append(buildInspirationFront(item));b.append(back,front);
+ b.setAttribute("aria-label","Afficher le recto de la carte "+(index+1)+" : "+text(item.titre));
+ const front=document.createElement("span");front.className="hand-card-front";
+ front.append(buildInspirationFront(item));
+ b.append(front);
  b.addEventListener("click",()=>openPreview(index));return b;
 }
 function buildInspirationFront(item){
