@@ -1281,11 +1281,16 @@ body.inspiration-create-open{overflow:hidden}
 #projectModalCard .preview-2-edge{display:none!important;opacity:0!important}
 #projectModalFront>.project-card{
   border:0!important;
+  background:#0d2344!important;
+  background-image:none!important;
   box-shadow:none!important;
   outline:0!important;
 }
-#projectModalFront>.project-card:before{display:none!important;content:none!important}
-#projectModalFront>.project-card>.project-card-finish{display:none!important}
+#projectModalFront>.project-card:before,
+#projectModalFront>.project-card:after{display:none!important;content:none!important}
+#projectModalFront>.project-card .project-card-finish,
+#projectModalFront>.project-card .project-card-inner{box-shadow:none!important}
+#projectModalFront>.project-card .project-card-finish{display:none!important}
 </style><div id="inspirationAiGifModal" class="inspiration-ai-gif-modal" hidden>
  <section class="inspiration-ai-gif-panel" role="dialog" aria-modal="true" aria-labelledby="inspirationAiGifTitle">
   <button type="button" class="inspiration-ai-gif-close" id="inspirationAiGifClose" aria-label="Fermer">×</button>
