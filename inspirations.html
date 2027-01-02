@@ -1863,10 +1863,6 @@ async function runShare(actionButton){
    document.getElementById("projectModalFront")?.setAttribute("aria-label","Recto de la carte.");
   }
   try{
-   stopModalPreviewInertia();
-   modalPreviewDrag=null;modalPreviewLastPoint=null;
-   modalPreviewCard?.classList.remove("is-dragging","is-angled");
-   renderModalPreviewRotation(0,0);
    document.documentElement.classList.add("inspiration-gif-capturing");
    capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
   }catch(captureError){
