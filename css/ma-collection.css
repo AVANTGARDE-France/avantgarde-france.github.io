@@ -611,3 +611,6 @@ main.collection-page{padding-top:0!important}
 .preview-2-edge-right{right:-1.05px!important;transform:rotateY(90deg)!important;border-radius:13px!important}
 .preview-2-front{transform:translateZ(1.05px)!important}
 .preview-2-back{transform:rotateY(180deg) translateZ(1.05px)!important}
+
+/* Orientation visuelle corrigée du flanc droit : le plan 3D inverse l'axe vertical à l'affichage. */
+.preview-2-edge-right{background:linear-gradient(180deg,#ef4135 0 33.333%,#f5f3ed 33.333% 66.666%,#0055a4 66.666% 100%)!important}
