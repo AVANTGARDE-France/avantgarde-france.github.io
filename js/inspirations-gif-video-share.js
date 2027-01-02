@@ -86,7 +86,7 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   output.addVideoTrack(videoSource,{frameRate:60});
   await output.start();
   onProgress(elementCrop?"Capture directe de la carte (Region Capture)…":"Capture du GIF (recadrage de secours)…");
-  const frameMs=1000/30,signatureCanvas=document.createElement("canvas");
+  const frameMs=1000/60,signatureCanvas=document.createElement("canvas");
   signatureCanvas.width=24;signatureCanvas.height=24;
   const signatureContext=signatureCanvas.getContext("2d",{willReadFrequently:true});
   // Forcer un vrai rechargement réseau du GIF après validation de l'onglet.
