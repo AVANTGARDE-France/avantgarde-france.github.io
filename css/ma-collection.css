@@ -436,15 +436,15 @@ main.collection-page{padding-top:0!important}
 .preview-2-back{transform:rotateY(180deg) translateZ(3px)!important}
 
 
-/* V50 — tranche 3D réduite de moitié : 3 px au total. */
-.preview-2-edge-top,.preview-2-edge-bottom{height:3px!important}
-.preview-2-edge-left,.preview-2-edge-right{width:3px!important}
-.preview-2-edge-top{top:-1.5px!important}
-.preview-2-edge-bottom{bottom:-1.5px!important}
-.preview-2-edge-left{left:-1.5px!important}
-.preview-2-edge-right{right:-1.5px!important}
-.preview-2-front{transform:translateZ(1.5px)!important}
-.preview-2-back{transform:rotateY(180deg) translateZ(1.5px)!important}
+/* Épaisseur réduite de 30 % : 2,1 px au lieu de 3 px. */
+.preview-2-edge-top,.preview-2-edge-bottom{height:2.1px!important}
+.preview-2-edge-left,.preview-2-edge-right{width:2.1px!important}
+.preview-2-edge-top{top:-1.05px!important}
+.preview-2-edge-bottom{bottom:-1.05px!important}
+.preview-2-edge-left{left:-1.05px!important}
+.preview-2-edge-right{right:-1.05px!important}
+.preview-2-front{transform:translateZ(1.05px)!important}
+.preview-2-back{transform:rotateY(180deg) translateZ(1.05px)!important}
 
 
 /* V51 — le GIF est ancré aux quatre bords de la face verso, pas au flux/padding. */
