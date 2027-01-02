@@ -518,3 +518,16 @@ main.collection-page{padding-top:0!important}
  94%{transform:translate3d(-.94px,-.94px,0) rotate(-9.8deg)}
  100%{transform:translate3d(-1px,-1px,0) rotate(-10deg)}
 }
+/* Flap visibility — hidden only before the tear; visible throughout and after. */
+.booster-pack.is-tearing .pack-tear-top,
+.booster-pack.is-opened .pack-tear-top{
+  opacity:1!important;visibility:visible!important;z-index:6!important;
+}
+.booster-pack.is-tearing .pack-tear-top{
+  animation:collection-tear-final 1.5s cubic-bezier(.45,0,.2,1) forwards!important;
+}
+.booster-pack.is-opened .pack-tear-top{
+  opacity:1!important;visibility:visible!important;
+  transform:translate3d(-1px,-1px,0) rotate(-10deg)!important;
+  animation:none!important;
+}
