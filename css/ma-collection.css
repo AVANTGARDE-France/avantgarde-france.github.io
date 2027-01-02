@@ -41,7 +41,7 @@
 .pile-card-front{background:#0d2344;transform:rotateY(180deg);color:#fff}
 .pile-card-front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pile-card-front strong{position:absolute;left:8px;right:8px;bottom:10px;padding:7px;background:#07152dcc;font:700 10px Arial,sans-serif}
-.pile-card.is-flipped .pile-card-back{transform:rotateY(-180deg)}.pile-card.is-flipped .pile-card-front{transform:rotateY(0)}
+.pile-card.is-flipped .pile-card-back{transform:rotateY(-180deg)}.pile-card.is-flipped .pile-card-front{transform:rotateY(0)!important}
 .pile-card.is-moving{opacity:0;transform:translateY(-100px) scale(.7) rotate(8deg)}
 .card-hand{position:absolute;z-index:14;left:50%;top:6%;width:min(920px,94vw);height:250px;transform:translateX(-50%);pointer-events:none}
 .hand-card{position:absolute;left:50%;top:0;width:clamp(82px,12vw,132px);aspect-ratio:2/3;padding:0;border:1px solid #d6ad55;border-radius:9px;background:transparent;overflow:hidden;box-shadow:0 12px 28px #0008;pointer-events:auto;cursor:pointer;transform:translate(calc(-50% + var(--fan-x)),var(--fan-y)) rotate(var(--fan-rot));transform-origin:50% 115%;opacity:0}
@@ -565,5 +565,5 @@ main.collection-page{padding-top:0!important}
 }
 /* Dézoom propre à l'éventail : indépendant du déplacement et de la rotation
    calculés en JavaScript, et sans modifier l'aperçu agrandi. */
-.hand-card{scale:.82}
-@media(max-width:600px){.hand-card{scale:.76}}
+.hand-card{scale:none!important;width:clamp(68px,10vw,108px)!important}
+@media(max-width:600px){.hand-card{width:clamp(56px,16vw,82px)!important}}
