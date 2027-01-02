@@ -1300,6 +1300,20 @@ body.inspiration-create-open{overflow:hidden}
   z-index:2!important;
 }
 
+/* Géométrie des flancs : les parties droites commencent après les quarts arrondis.
+   Des bandes sur toute la largeur/hauteur recréaient visuellement des angles carrés. */
+#projectModalCard .preview-2-edge-top,#projectModalCard .preview-2-edge-bottom{
+ left:16px!important;width:calc(100% - 32px)!important;
+ height:2.1px!important;border-radius:2.1px!important;clip-path:none!important;
+}
+#projectModalCard .preview-2-edge-left,#projectModalCard .preview-2-edge-right{
+ top:16px!important;height:calc(100% - 32px)!important;
+ width:2.1px!important;border-radius:2.1px!important;clip-path:none!important;
+}
+#projectModalCard .preview-2-edge-top{top:-1.05px!important}
+#projectModalCard .preview-2-edge-bottom{bottom:-1.05px!important}
+#projectModalCard .preview-2-edge-left{left:-1.05px!important}
+#projectModalCard .preview-2-edge-right{right:-1.05px!important}
 /* Tranches 3D : extrémités arrondies selon le rayon des faces (16px). */
 #projectModalCard .preview-2-edge-top{border-radius:16px 16px 0 0!important}
 #projectModalCard .preview-2-edge-bottom{border-radius:0 0 16px 16px!important}
