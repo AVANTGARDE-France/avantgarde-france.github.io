@@ -1862,7 +1862,7 @@ async function runShare(actionButton){
   }
   try{
    document.documentElement.classList.add("inspiration-gif-capturing");
-   capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
+   capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:60,max:60}},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
   }catch(captureError){
    restoreCapturePosition();
    if(restoreVersoAfterCapture){
@@ -1933,7 +1933,7 @@ async function runShare(actionButton){
   }
   if(!isMobileDownload&&hasGif){
    if(label)label.textContent="Extraction du GIF en MP4…";
-   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20270102-60fps");
+   const gifVideoShare=await import("./js/inspirations-gif-video-share.js?v=20270102-60fps-fast-buffer");
    const blob=await gifVideoShare.generateGifVideoShare({
     source,capturePromise,
     onProgress:message=>{if(label)label.textContent=message}
