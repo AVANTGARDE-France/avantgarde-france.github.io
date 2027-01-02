@@ -90,31 +90,47 @@ function buildInspirationBack(item){
  const content=document.createElement("div");content.className="project-modal-content";content.innerHTML=item.html||"<p>Cette inspiration ne comporte pas encore de verso.</p>";
  back.append(title,content);return back;
 }
-/* Fige les GIF du fan pendant l’inspection : une capture canvas par image,
-   puis restauration des mêmes éléments img à la fermeture (pas de nouvelle URL). */
+/* Fige les GIF du fan pendant l’inspection. On attend le décodage des images
+   déjà chargées, puis on capture leur frame courante dans un canvas. Les img
+   d’origine sont conservées en mémoire et restaurées à la fermeture : aucune
+   nouvelle URL ni nouvelle requête n’est créée pour retrouver l’animation. */
 let frozenFanImages=[];
-function freezeFanGifAnimations(){
+let fanFreezeGeneration=0;
+async function freezeFanGifAnimations(){
  restoreFanGifAnimations();
- ui.hand.querySelectorAll(".hand-card .project-card-image").forEach(img=>{
-  const src=img.currentSrc||img.src;
-  if(!/\.gif(?:[?#]|$)/i.test(src)||!img.complete||!img.naturalWidth||!img.naturalHeight)return;
+ const generation=fanFreezeGeneration;
+ const images=[...ui.hand.querySelectorAll(".hand-card .project-card-image")]
+  .filter(img=>/\.gif(?:[?#]|$)/i.test(img.currentSrc||img.src));
+ await Promise.all(images.map(img=>{
+  if(img.complete&&img.naturalWidth)return Promise.resolve();
+  if(typeof img.decode==="function")return img.decode().catch(()=>{});
+  return new Promise(resolve=>{
+   img.addEventListener("load",resolve,{once:true});
+   img.addEventListener("error",resolve,{once:true});
+  });
+ }));
+ if(generation!==fanFreezeGeneration||phase!=="preview")return;
+ images.forEach(img=>{
+  if(!img.isConnected||!img.complete||!img.naturalWidth||!img.naturalHeight)return;
+  const parent=img.parentNode;
+  if(!parent)return;
   try{
    const canvas=document.createElement("canvas");
    canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
    canvas.className=img.className;canvas.style.cssText=img.style.cssText;
    canvas.setAttribute("aria-hidden","true");
-   canvas.getContext("2d",{alpha:true}).drawImage(img,0,0,canvas.width,canvas.height);
-   const parent=img.parentNode;
-   if(!parent)return;
+   const context=canvas.getContext("2d",{alpha:true});
+   if(!context)return;
+   context.drawImage(img,0,0,canvas.width,canvas.height);
    parent.replaceChild(canvas,img);
    frozenFanImages.push({parent,img,canvas});
   }catch(error){
-   /* Une image distante sans autorisation CORS ne peut pas être capturée :
-      on la laisse intacte plutôt que de casser le visuel de la carte. */
+   /* En cas d’échec de capture, conserver l’image animée plutôt que l’altérer. */
   }
-  });
+ });
 }
 function restoreFanGifAnimations(){
+ fanFreezeGeneration++;
  frozenFanImages.forEach(({parent,img,canvas})=>{
   if(canvas.parentNode===parent)parent.replaceChild(img,canvas);
  });
