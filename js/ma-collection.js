@@ -56,28 +56,32 @@ function buildInspirationFront(item){
  template.innerHTML=buildInspirationCardMarkup(item,{menuName,subName,interactive:false});
  return template.content.firstElementChild;
 }
-/* Scale the complete native card as one unit to its actual destination frame.
-   Native preview reference: 330px desktop, 285px mobile. */
+/* Reproduit les dimensions réelles du recto dans Inspirations, puis réduit
+   toute la carte d'un seul bloc. Le container query doit rester sur la carte
+   source, pas sur son petit cadre de destination, pour conserver la typo native. */
 function fitNativeCardToFrame(front,frame){
  const card=front?.querySelector(":scope > .project-card");
  if(!card||!frame)return;
  const mobile=window.matchMedia("(max-width:620px)").matches;
- const nativeFrameWidth=mobile?Math.min(window.innerWidth*.66,270):Math.max(230,Math.min(window.innerWidth*.34,330));
- const nativeWidth=nativeFrameWidth*1.25; // include the 1.25 preview zoom used by Inspirations
+ const previewWidth=mobile?Math.min(window.innerWidth*.66,270):Math.max(230,Math.min(window.innerWidth*.34,330));
+ const sourceWidth=previewWidth*1.25;
  const targetWidth=frame.getBoundingClientRect().width;
  if(!targetWidth){requestAnimationFrame(()=>fitNativeCardToFrame(front,frame));return;}
- const factor=targetWidth/nativeWidth;
+ const scale=targetWidth/sourceWidth;
  card.style.setProperty("position","absolute","important");
  card.style.setProperty("left","0","important");
  card.style.setProperty("top","0","important");
- card.style.setProperty("width",nativeWidth+"px","important");
- card.style.setProperty("height",(nativeWidth*5/4)+"px","important");
- card.style.setProperty("min-width",nativeWidth+"px","important");
+ card.style.setProperty("width",sourceWidth+"px","important");
+ card.style.setProperty("height",(sourceWidth*5/4)+"px","important");
+ card.style.setProperty("min-width",sourceWidth+"px","important");
  card.style.setProperty("max-width","none","important");
  card.style.setProperty("aspect-ratio","4/5","important");
+ card.style.setProperty("box-sizing","border-box","important");
+ card.style.setProperty("container-type","inline-size","important");
  card.style.setProperty("margin","0","important");
- card.style.setProperty("zoom",String(factor),"important");
- card.style.setProperty("transform","none","important");
+ card.style.setProperty("transform-origin","top left","important");
+ card.style.setProperty("transform","scale("+scale+")","important");
+ card.style.removeProperty("zoom");
 }
 function buildInspirationBack(item){
  const back=document.createElement("div");back.className="collection-inspiration-back";
