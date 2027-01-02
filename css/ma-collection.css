@@ -431,7 +431,7 @@ main.collection-page{padding-top:0!important}
  top:0!important;width:6px!important;height:100%!important;
 }
 .preview-2-edge-left{left:-3px!important;transform:rotateY(-90deg)!important;transform-origin:50% 50%!important}
-.preview-2-edge-left,.preview-2-edge-right{background:linear-gradient(180deg,#0055a4 0 33.333%,#f5f3ed 33.333% 66.666%,#ef4135 66.666% 100%)!important}
+.preview-2-edge-left{background:linear-gradient(180deg,#0055a4 0 33.333%,#f5f3ed 33.333% 66.666%,#ef4135 66.666% 100%)!important}.preview-2-edge-right{background:linear-gradient(180deg,#ef4135 0 33.333%,#f5f3ed 33.333% 66.666%,#0055a4 66.666% 100%)!important}
 .preview-2-edge-right{right:-3px!important;transform:rotateY(90deg)!important;transform-origin:50% 50%!important}
 .preview-2-front{transform:translateZ(3px)!important}
 .preview-2-back{transform:rotateY(180deg) translateZ(3px)!important}
