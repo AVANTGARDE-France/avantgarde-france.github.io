@@ -224,6 +224,7 @@ function openPreview(index){
 }
 function closePreview(){
  if(phase!=="preview")return;
+ restoreFanGifAnimations();
  ui.detailFront.replaceChildren();ui.detailBack.replaceChildren();ui.previewDescription.replaceChildren();
  ui.previewCard.onpointerdown=null;ui.previewCard.onpointermove=null;ui.previewCard.onpointerup=null;ui.previewCard.onpointercancel=null;ui.previewCard.onpointerleave=null;ui.previewCard.onclick=null;ui.previewCard.onkeydown=null;
  ui.previewInner.style.transform="";ui.previewCard.dataset.flipped="false";ui.previewCard.style.removeProperty("--preview-x");ui.previewCard.style.removeProperty("--preview-y");
