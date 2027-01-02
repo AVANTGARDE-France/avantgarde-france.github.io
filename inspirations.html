@@ -1843,16 +1843,8 @@ async function runShare(actionButton){
  const label=actionButton.querySelector(".inspiration-share-label");
  let capturePromise=null;
  let restoreVersoAfterCapture=false;
- let capturePositionVars=null;
  const restoreCapturePosition=()=>{
-  const root=document.documentElement;
-  root.classList.remove("inspiration-gif-capturing");
-  if(capturePositionVars){
-   for(const [name,value,priority] of capturePositionVars){
-    if(value)root.style.setProperty(name,value,priority);else root.style.removeProperty(name);
-   }
-   capturePositionVars=null;
-  }
+  document.documentElement.classList.remove("inspiration-gif-capturing");
  };
  const hasGif=[...source.querySelectorAll("img")].some(img=>/\.gif(?:$|[?#])/i.test(img.currentSrc||img.src));
  const hasVideo=!!source.querySelector(".project-card-image-wrap[data-inspiration-media-url]");
@@ -1869,15 +1861,6 @@ async function runShare(actionButton){
    document.getElementById("projectModalFront")?.setAttribute("aria-label","Recto de la carte.");
   }
   try{
-   if(hasGif){
-    const root=document.documentElement,modalCard=document.getElementById("projectModalCard");
-    const rect=modalCard?.getBoundingClientRect();
-    if(rect){
-     capturePositionVars=["--gif-capture-center-x","--gif-capture-center-y"].map(name=>[name,root.style.getPropertyValue(name),root.style.getPropertyPriority(name)]);
-     root.style.setProperty("--gif-capture-center-x",(rect.left+rect.width/2)+"px");
-     root.style.setProperty("--gif-capture-center-y",(rect.top+rect.height/2)+"px");
-    }
-   }
    document.documentElement.classList.add("inspiration-gif-capturing");
    capturePromise=navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true,selfBrowserSurface:"include",surfaceSwitching:"exclude"});
   }catch(captureError){
