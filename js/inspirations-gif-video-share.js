@@ -102,14 +102,20 @@ export async function generateGifVideoShare({source,capturePromise,onProgress=()
   // et on encode un cycle entier à partir de cette frontière.
   const signatures=[],bufferedFrames=[],minLag=15,windowSize=6,started=performance.now();
   let encodedFrames=0,cycleLag=0;
+  let outputTimestamp=0;
   const encodeFrame=async(frame,index)=>{
    const bitmap=frame.bitmap;
    try{
     ctx.clearRect(0,0,width,height);
     ctx.drawImage(bitmap,0,0,width,height);
     const next=bufferedFrames[index+1];
-    const duration=next?Math.max(0.001,(next.elapsed-frame.elapsed)/1000):Math.max(0.001,(frameMs)/1000);
-    await videoSource.add(frame.elapsed/1000,duration);encodedFrames++;
+    // Utiliser une timeline MP4 qui commence strictement à zéro.
+    // Les écarts réels entre captures déterminent la durée, avec un plancher
+    // d'une image à 60 i/s pour éviter les timestamps nuls ou non monotones.
+    const duration=next?Math.max(1/60,(next.elapsed-frame.elapsed)/1000):1/60;
+    await videoSource.add(outputTimestamp,duration);
+    outputTimestamp+=duration;
+    encodedFrames++;
    }finally{bitmap.close?.()}
   };
   // Analyser uniquement la zone réellement animée du GIF, pas toute la carte :
