@@ -1174,7 +1174,7 @@ body.inspiration-create-open{overflow:hidden}
 <button id="projectModalClose" class="project-modal-close" type="button" aria-label="Fermer">×</button>
 <div class="inspiration-preview-layout">
  <div class="inspiration-preview-card-column">
-  <div class="project-modal-card" id="projectModalCard"><div class="project-modal-card-inner"><div class="project-modal-face project-modal-front" id="projectModalFront"></div><div class="project-modal-face project-modal-back"><img id="projectModalBackGif" class="project-modal-back-gif" src="image/verso%20effect.gif" alt="" aria-hidden="true"></div></div></div>
+  <div class="project-modal-card" id="projectModalCard"><div class="project-modal-card-inner"><div class="project-modal-face project-modal-front" id="projectModalFront"></div><div class="project-modal-face project-modal-back"><img id="projectModalBackGif" class="project-modal-back-gif" alt="" aria-hidden="true"></div></div></div>
   <div class="inspiration-preview-description" id="inspirationPreviewDescription"><h2 id="projectModalTitle"></h2><div id="projectModalContent" class="project-modal-content"></div><div id="projectModalCreator" class="project-modal-creator"></div></div>
  </div>
  <aside class="inspiration-preview-toolbar" aria-label="Actions de la carte">
@@ -1577,6 +1577,7 @@ function closeInspirationModal(){
  if(shareStatus){shareStatus.textContent="";shareStatus.classList.remove("visible");}
  if(!modal)return;
  modal.dataset.cardStage="FERME";
+ const backGif=document.getElementById("projectModalBackGif");if(backGif){backGif.removeAttribute("src");backGif.alt="";}
  modal.classList.remove("open","is-flipped");
  document.querySelector("#projectModalCard .project-modal-card-inner")?.classList.remove("is-flipped");
  const card=activeInspirationCard,placeholder=activeInspirationPlaceholder;
